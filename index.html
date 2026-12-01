@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Fingerboard Lab</title>
+<title>Strings Coach</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Spectral:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
 <style>
@@ -103,7 +103,7 @@ label.chk input{width:20px;height:20px;accent-color:var(--acc)}
 </head>
 <body>
 <header class="band" style="padding-bottom:0">
- <p class="eyebrow">Fingerboard lab · cello, double bass and acoustic guitar</p>
+ <p class="eyebrow">Strings Coach · cello, double bass and acoustic guitar</p>
  <h1>See where every note sits</h1>
  <p class="sub">Load a MusicXML or MIDI file and watch the fingering play out on the board.</p>
 </header>
@@ -166,7 +166,7 @@ label.chk input{width:20px;height:20px;accent-color:var(--acc)}
 
  <section class="practice" aria-labelledby="prH">
   <p class="eyebrow">Practice</p>
-  <h2 id="prH">Play along: the lab listens</h2>
+  <h2 id="prH">Play along: Strings Coach listens</h2>
   <p class="lede">Turn on the microphone, then pick a mode. Works best with the instrument close to the microphone and the room quiet.</p>
   <div class="bar">
    <div class="fld"><span>Microphone</span><button type="button" id="mic" aria-pressed="false">🎙 Start listening</button></div>
@@ -218,7 +218,7 @@ label.chk input{width:20px;height:20px;accent-color:var(--acc)}
     <li>Sounds are real recordings from the tonejs-instruments collection (CC BY 3.0): cello from Freesound user flcellogrl, double bass from Versilian Studios VSCO 2, steel-string acoustic guitar from the University of Iowa Musical Instrument Samples. Notes between recordings are retuned from the nearest one. If they can’t load, a simple synthesiser plays instead.</li>
     <li>Pitch detection is the Note Pong detector (McLeod Pitch Method, written for this school’s Music Theory Tools). Sound is analysed in the browser and never recorded or sent anywhere.</li>
     <li>The hand is the open-source WebXR Input Profiles hand model (MIT licence), posed live from the fingering.</li>
-    <li>3D instruments (CC BY 4.0): <a href="https://sketchfab.com/3d-models/cello-ece053225f3a42f1939528b9c9014775">“Cello”</a> by VM-Models and <a href="https://sketchfab.com/3d-models/old-double-bass-low-poly-decimated-66ab8bded2d54dcd97ceb60aebc13f04">“Old Double Bass Low Poly Decimated”</a> by Musicmastermatt, both on Sketchfab, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Changes: textures resized, strings replaced with the lab’s own, scaled to a 69 cm and 106 cm string length.</li>
+    <li>3D instruments (CC BY 4.0): <a href="https://sketchfab.com/3d-models/cello-ece053225f3a42f1939528b9c9014775">“Cello”</a> by VM-Models and <a href="https://sketchfab.com/3d-models/old-double-bass-low-poly-decimated-66ab8bded2d54dcd97ceb60aebc13f04">“Old Double Bass Low Poly Decimated”</a> by Musicmastermatt, both on Sketchfab, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Changes: textures resized, strings replaced with Strings Coach’s own, scaled to a 69 cm and 106 cm string length.</li>
     <li>Hand shapes follow common teaching: cello thumb opposite the 2nd finger with fingers left down; bass thumb between the 1st and 2nd fingers, with the 3rd finger moving with the 4th; guitar knuckles parallel to the neck with fingertips just behind the fret.</li>
     <li>Cello and bass fingerboards are curved across their width (cello about 64–70 mm radius, with the flatter Romberg bevel under the C string). The bass curve is an estimate. Widths are exaggerated on screen so the fingers are easier to see.</li>
    </ul>
@@ -1839,7 +1839,7 @@ function demo(){
   {name:'D major scale, two octaves',notes:demoNotes(inst,'scale')}],measures:buildMeasures(32,[{q:0,beats:4,bt:4}],[{q:0,fifths:2}])});
 }
 
-/* ---------- Practice: the lab listens ----------
+/* ---------- Practice: Strings Coach listens ----------
    Pitch detection is Josh's Note Pong detector (note-pong-pitch.js: McLeod Pitch Method, median filter,
    onset guard, octave-error repair), unchanged, set up per instrument: 4096-sample window for the double bass's
    low E (41 Hz), 2048 for cello and guitar. The browser's echo cancelling, noise suppression and auto gain are

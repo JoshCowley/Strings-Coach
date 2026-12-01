@@ -1,8 +1,8 @@
-# Fingerboard Lab
+# Strings Coach
 
 3D cello, double bass and guitar fingering lab with practice modes that listen through the microphone.
 
-- Live site: https://joshcowley.github.io/fingerboard-lab/
+- Live site: https://joshcowley.github.io/Strings-Coach/
 - `index.html` plus `models/` and `samples/` is the complete site. To run it locally, use a web server (for example `python3 -m http.server` in this folder, then http://localhost:8000), not a double-click: browsers block the 3D models and microphone on `file://` pages.
 - `source/` holds the template (`page.html`), the fingering and file-reading code (`core.js`), the practice code (`prac.js`) and the Note Pong pitch detector (`note-pong-pitch.js`, unchanged from Output/Music-Theory-Tools).
 - Practice modes: Find my note, Wait for me, Marked play-through, plus a scale and arpeggio builder. Levels: Beginner ±35 cents / ±250 ms, Intermediate ±25 / ±150, Advanced ±15 / ±90.

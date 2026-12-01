@@ -1,4 +1,4 @@
-/* ---------- Practice: the lab listens ----------
+/* ---------- Practice: Strings Coach listens ----------
    Pitch detection is Josh's Note Pong detector (note-pong-pitch.js: McLeod Pitch Method, median filter,
    onset guard, octave-error repair), unchanged, set up per instrument: 4096-sample window for the double bass's
    low E (41 Hz), 2048 for cello and guitar. The browser's echo cancelling, noise suppression and auto gain are

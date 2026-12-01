@@ -55,6 +55,9 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .tbar .tz{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.5}
 #tnNeedle{position:absolute;top:-4px;width:6px;height:22px;margin-left:-3px;border-radius:3px;background:var(--mute);left:50%;transition:left .08s}
 #tnNeedle.ok{background:#2f7d4f}#tnNeedle.off{background:var(--acc)}
+.tempo .trow,.trow{display:flex;gap:4px;align-items:center}.trow button{min-height:36px;padding:0 8px}#bpm{width:68px;min-height:36px;font:600 16px Inter,system-ui,sans-serif;text-align:center}
+#pct.chg{border-color:var(--acc);color:var(--acc)}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#refs{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0}#refs[hidden]{display:none}
 .practice button:disabled{opacity:.45;cursor:not-allowed}
 .practice{margin-top:22px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:18px 20px}
 .practice h2{margin:2px 0 4px}.practice h3{font-size:17px;margin:18px 0 6px}
@@ -124,8 +127,13 @@ label.chk input{width:20px;height:20px;accent-color:var(--acc)}
    <select id="line"><option value="all">All notes</option><option value="top">Top line only</option><option value="bottom">Bottom line only</option></select></div>
   <div class="fld"><label for="oct"><span style="font-size:13px;color:var(--mute);font-weight:500">Octave</span></label>
    <select id="oct"><option value="auto">Auto-fit</option><option value="-2">Down 2</option><option value="-1">Down 1</option><option value="0">As written</option><option value="1">Up 1</option><option value="2">Up 2</option></select></div>
-  <div class="fld"><label for="rate"><span style="font-size:13px;color:var(--mute);font-weight:500">Speed</span></label>
-   <select id="rate"><option value=".5">50%</option><option value=".75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option></select></div>
+  <div class="fld tempo"><label for="bpm"><span style="font-size:13px;color:var(--mute);font-weight:500">Tempo (♩ =)</span></label>
+   <div class="trow"><button type="button" data-pct="-10" aria-label="10 percent slower">−10%</button><button type="button" data-pct="-5" aria-label="5 percent slower">−5%</button>
+   <input id="bpm" type="number" min="20" max="300" step="1" value="100" inputmode="numeric">
+   <button type="button" data-pct="5" aria-label="5 percent faster">+5%</button><button type="button" data-pct="10" aria-label="10 percent faster">+10%</button>
+   <button type="button" id="pct" title="Back to the written tempo">100%</button></div></div>
+  <div class="fld"><span style="font-size:13px;color:var(--mute);font-weight:500">Metronome</span><div class="trow"><label class="chk"><input type="checkbox" id="metro"> On</label>
+   <label class="sr" for="mvol">Metronome volume</label><select id="mvol"><option value=".15">Soft</option><option value=".35" selected>Medium</option><option value=".7">Loud</option></select></div></div>
  </div>
  <p class="msg" id="msg" role="status" aria-live="polite"></p>
 
@@ -171,13 +179,14 @@ label.chk input{width:20px;height:20px;accent-color:var(--acc)}
   <div class="bar">
    <div class="fld"><span>Microphone</span><button type="button" id="mic" aria-pressed="false">🎙 Start listening</button></div>
    <div class="fld"><label for="pmode"><span>Mode</span></label><select id="pmode">
-    <option value="watch">Watch only</option><option value="live">Find my note</option><option value="wait">Wait for me</option><option value="mark">Marked play-through</option></select></div>
+    <option value="watch">Watch only</option><option value="tuner">Tuner</option><option value="live">Find my note</option><option value="wait">Wait for me</option><option value="mark">Marked play-through</option></select></div>
    <div class="fld"><label for="plevel"><span>Level</span></label><select id="plevel">
     <option value="beginner">Beginner (±35 cents, ±250 ms)</option><option value="intermediate" selected>Intermediate (±25 cents, ±150 ms)</option><option value="advanced">Advanced (±15 cents, ±90 ms)</option></select></div>
    <div class="fld"><label for="pgate"><span>Room</span></label><select id="pgate"><option value="-56">Quiet room</option><option value="-50" selected>Classroom</option><option value="-42">Noisy room</option></select></div>
    <label class="chk"><input type="checkbox" id="pback"> Hear the music while marked (use headphones)</label>
    <button type="button" id="pstart" class="primary">Start</button>
   </div>
+  <div id="refs" hidden></div>
   <div class="meter" aria-hidden="true"><i id="lvl"></i></div>
   <div class="pres" id="pres" role="status" aria-live="polite"></div>
   <h3>Scales and arpeggios</h3>
@@ -185,8 +194,11 @@ label.chk input{width:20px;height:20px;accent-color:var(--acc)}
    <div class="fld"><label for="skey"><span>Key</span></label><select id="skey">
     <option value="0">C</option><option value="1">C♯ / D♭</option><option value="2" selected>D</option><option value="3">E♭</option><option value="4">E</option><option value="5">F</option><option value="6">F♯</option><option value="7">G</option><option value="8">A♭</option><option value="9">A</option><option value="10">B♭</option><option value="11">B</option></select></div>
    <div class="fld"><label for="stype"><span>Type</span></label><select id="stype">
-    <option value="major">Major scale</option><option value="natural">Natural minor</option><option value="harmonic">Harmonic minor</option><option value="melodic">Melodic minor</option><option value="chromatic">Chromatic</option><option value="arpM">Major arpeggio</option><option value="arpm">Minor arpeggio</option><option value="dom7">Dominant 7th arpeggio</option></select></div>
+    <optgroup label="Scales"><option value="major">Major</option><option value="harmonic">Harmonic minor</option><option value="melodic">Melodic minor</option><option value="natural">Natural minor</option><option value="chromatic">Chromatic</option><option value="whole">Whole-tone</option><option value="pentM">Major pentatonic</option><option value="pentm">Minor pentatonic</option></optgroup>
+    <optgroup label="Modes"><option value="dorian">Dorian</option><option value="phrygian">Phrygian</option><option value="lydian">Lydian</option><option value="mixolydian">Mixolydian</option><option value="aeolian">Aeolian</option><option value="locrian">Locrian</option></optgroup>
+    <optgroup label="Arpeggios"><option value="arpM">Major</option><option value="arpm">Minor</option><option value="aug">Augmented</option><option value="dom7">Dominant 7th (on this note)</option><option value="dim7">Diminished 7th</option></optgroup></select></div>
    <div class="fld"><label for="soct"><span>Octaves</span></label><select id="soct"><option>1</option><option selected>2</option><option>3</option></select></div>
+   <div class="fld"><label for="spat"><span>Pattern</span></label><select id="spat"><option value="straight">Straight</option><option value="thirds">Broken thirds</option></select></div>
    <div class="fld"><label for="sbpm"><span>Tempo (♩ =)</span></label><select id="sbpm"><option>50</option><option>60</option><option selected>72</option><option>88</option><option>100</option><option>120</option></select></div>
    <button type="button" id="sload">Load scale</button>
   </div>
@@ -746,6 +758,7 @@ function rebuild(keepT){
  msg(t+'.');
  renderScore();
  setCur(keepT?findEv(off):0,true);
+ buildBeats();$('bpm').value=Math.round(baseBpm()*RATE);$('pct').textContent=Math.round(RATE*100)+'%';
 }
 function isShift(i){const a=sol[i-1],b=sol[i];return a&&b&&!b.allOpen&&!a.allOpen&&(a.fr.p!==b.fr.p||a.fr.kind!==b.fr.kind)}
 /* ---------- Notation (VexFlow, MIT) ---------- */
@@ -925,7 +938,7 @@ function synth(m,when,d){
   for(const x of[o,o2]){x.start(when);x.stop(e+.05)}
  }
 }
-const rate=()=>+$('rate').value;
+const rate=()=>RATE;
 const sndOn=()=>$('snd').checked&&!(typeof PR!=='undefined'&&PR.running&&$('pmode').value==='mark'&&!$('pback').checked);
 let prep=-1;
 function animVib(now){let on=false;for(const v of vibs){if(!playing||!$('snd').checked){v.m.material.opacity=0;continue}const e=(now-v.t0)/1000,env=v.bowed?(now-v.t0<v.d?1:0):Math.exp(-e*2.2);const w=env*(.55+.45*Math.sin(now*.09));v.m.material.opacity=.32*env;v.m.scale.x=v.m.scale.z=.7+.6*Math.abs(w);if(env>.02)on=true}return on}
@@ -936,6 +949,7 @@ async function play(){
  if(off>=dur-.05)off=0;
  audio();t0=ac?ac.currentTime+.05:performance.now()/1000;
  sched=playNotes.findIndex(n=>n.t>=off-1e-6);if(sched<0)sched=playNotes.length;
+ mIdx=metroBeats.findIndex(b=>b.t>=off-1e-6);if(mIdx<0)mIdx=metroBeats.length;
  playing=true;$('play').textContent='❚❚ Pause';
 }
 function stop(){if(playing){off=songT();playing=false}$('play').textContent='▶ Play'}
@@ -943,6 +957,7 @@ function tick(){
  const t=songT();
  if(ac&&sndOn())while(sched<playNotes.length&&playNotes[sched].t<t+.25){const n=playNotes[sched++];voice(n.m,t0+(n.t-off)/rate(),n.d/rate())}
  else while(sched<playNotes.length&&playNotes[sched].t<t+.25)sched++;
+ metroTick();
  if(t>=dur){stop();off=dur;}
  $('seek').value=Math.min(t,dur);showTime(Math.min(t,dur));
  const i=findEv(t);if(i!==cur)setCur(i);slideBow(t);
@@ -991,7 +1006,7 @@ const LV={beginner:{c:35,ms:250},intermediate:{c:25,ms:150},advanced:{c:15,ms:90
 const PR={on:false,stream:null,src:null,an:null,det:null,cfg:null,buf:null,running:false,mode:'watch',
  st:{m:null,since:0},cs:[],need:false,liveM:null,liveC:null,reads:[],res:[],judged:-1,wrongSince:0,raf:0};
 let liveOv=null;
-const keyF=()=>{const k=song&&song.measures&&song.measures.length?keyAt(song.measures,events[cur]?events[cur].q:0):null;return k?k.fifths||0:0};
+const keyF=()=>song&&song.measures&&song.measures.length?keyAt(song.measures,events[cur]?events[cur].q:0)||0:0;
 function prMsg(t){$('pres').innerHTML=t}
 function detCfg(){
  const lo=Math.min(...inst.open),hi=Math.max(...inst.open)+inst.maxOff,minHz=PP.midiToHz(lo-1)*.97,maxHz=PP.midiToHz(hi+2);
@@ -1023,6 +1038,7 @@ function tuner(r){
  if(!r.voiced||r.smoothedMidi==null){n.textContent='–';c.textContent='';nd.style.left='50%';nd.className='';return}
  const mf=r.smoothedMidi,m=Math.round(mf),ct=Math.round((mf-m)*100),L=LV[$('plevel').value];
  n.textContent=wName(m);c.textContent=ct===0?'in tune':(ct>0?'+':'−')+Math.abs(ct)+' c '+(ct>0?'sharp':'flat');
+ if($('pmode').value==='tuner'){const t=tunerStrings(mf);if(Math.abs(t.d)<150){const d=Math.round(t.d);n.textContent=inst.str[t.i]+' string';c.textContent=Math.abs(d)<=3?'in tune':(d>0?'+':'−')+Math.abs(d)+' c · '+(d>0?'tune down':'tune up');nd.style.left=(50+Math.max(-50,Math.min(50,d)))+'%';nd.className=Math.abs(d)<=5?'ok':'off';return}}
  nd.style.left=(50+Math.max(-50,Math.min(50,ct)))+'%';nd.className=Math.abs(ct)<=L.c?'ok':'off';
 }
 function prLoop(now){
@@ -1128,7 +1144,7 @@ function countIn(){
 }
 async function prStart(){
  const mode=$('pmode').value;
- if(mode==='watch'||mode==='live'){prMsg(mode==='live'?'In <b>Find my note</b> just play: the board shows where each note sits and which finger to use.':'Choose <b>Wait for me</b> or <b>Marked play-through</b> to practise the music, or <b>Find my note</b> to explore.');return}
+ if(mode==='watch'||mode==='live'||mode==='tuner'){prMsg(mode==='live'?'In <b>Find my note</b> just play: the board shows where each note sits and which finger to use.':'Choose <b>Wait for me</b> or <b>Marked play-through</b> to practise the music, or <b>Find my note</b> to explore.');return}
  if(!events.length)return;
  if(!PR.on){await micOn();if(!PR.on)return}
  stop();clearPaint();PR.res=[];PR.reads=[];PR.judged=-1;PR.need=false;PR.needM=null;
@@ -1141,32 +1157,87 @@ async function prStart(){
 }
 function prStop(quiet){PR.running=false;stop();$('pstart').textContent='Start';if(!quiet)prMsg('Stopped.')}
 /* Scale and arpeggio builder */
-const SC={major:{n:'major scale',up:[0,2,4,5,7,9,11]},natural:{n:'natural minor scale',up:[0,2,3,5,7,8,10],mi:1},harmonic:{n:'harmonic minor scale',up:[0,2,3,5,7,8,11],mi:1},
- melodic:{n:'melodic minor scale',up:[0,2,3,5,7,9,11],dn:[0,2,3,5,7,8,10],mi:1},chromatic:{n:'chromatic scale',up:[0,1,2,3,4,5,6,7,8,9,10,11]},
- arpM:{n:'major arpeggio',up:[0,4,7]},arpm:{n:'minor arpeggio',up:[0,3,7],mi:1},dom7:{n:'dominant 7th arpeggio',up:[0,4,7,10]}};
+/* Scales, modes and arpeggios for classical study (AMEB / ABRSM / Trinity style).
+   iv: semitones above the tonic; lt: letter steps above the tonic letter, so every note is spelled by degree
+   (G harmonic minor shows F♯, never G♭); par: semitones from the tonic down to the parent major key (key signature). */
+const SC={
+ major:{n:'major scale',iv:[0,2,4,5,7,9,11],par:0},
+ natural:{n:'natural minor scale',iv:[0,2,3,5,7,8,10],par:9},
+ harmonic:{n:'harmonic minor scale',iv:[0,2,3,5,7,8,11],par:9},
+ melodic:{n:'melodic minor scale',iv:[0,2,3,5,7,9,11],dn:[0,2,3,5,7,8,10],par:9},
+ dorian:{n:'Dorian mode',iv:[0,2,3,5,7,9,10],par:2},phrygian:{n:'Phrygian mode',iv:[0,1,3,5,7,8,10],par:4},
+ lydian:{n:'Lydian mode',iv:[0,2,4,6,7,9,11],par:5},mixolydian:{n:'Mixolydian mode',iv:[0,2,4,5,7,9,10],par:7},
+ aeolian:{n:'Aeolian mode',iv:[0,2,3,5,7,8,10],par:9},locrian:{n:'Locrian mode',iv:[0,1,3,5,6,8,10],par:11},
+ chromatic:{n:'chromatic scale',iv:[0,1,2,3,4,5,6,7,8,9,10,11],par:0,chrom:1},
+ whole:{n:'whole-tone scale',iv:[0,2,4,6,8,10],lt:[0,1,2,3,4,5],par:0},
+ pentM:{n:'major pentatonic scale',iv:[0,2,4,7,9],lt:[0,1,2,4,5],par:0},
+ pentm:{n:'minor pentatonic scale',iv:[0,3,5,7,10],lt:[0,2,3,4,6],par:9},
+ arpM:{n:'major arpeggio',iv:[0,4,7],lt:[0,2,4],par:0},arpm:{n:'minor arpeggio',iv:[0,3,7],lt:[0,2,4],par:9},
+ aug:{n:'augmented arpeggio',iv:[0,4,8],lt:[0,2,4],par:0},
+ dom7:{n:'dominant 7th arpeggio',iv:[0,4,7,10],lt:[0,2,4,6],par:7,keyNote:'in the key of',kOff:5},
+ dim7:{n:'diminished 7th arpeggio',iv:[0,3,6,9],lt:[0,2,4,6],par:-3,lead:1}};
 const MAJF={0:0,7:1,2:2,9:3,4:4,11:5,6:6,5:-1,10:-2,3:-3,8:-4,1:-5};
-const KN=['C','C♯/D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+const KN=['C','C♯/D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'],LET='CDEFGAB',NAT=[0,2,4,5,7,9,11];
+function degName(m,li){const L=((li%7)+7)%7;let a=(m%12)-NAT[L];if(a>6)a-=12;if(a<-6)a+=12;return{step:LET[L],alt:a}}
 function makeScale(){
- const pc=+$('skey').value,ty=SC[$('stype').value],oct=+$('soct').value,bpm=+$('sbpm').value;
- const fifths=MAJF[ty.mi?(pc+3)%12:pc],lo=Math.min(...inst.open),hi=Math.max(...inst.open)+inst.maxOff-2;
- let root=lo+((pc-lo%12)+12)%12;let o=oct;while(o>1&&root+12*o>hi)o--;
- const up=[];for(let k=0;k<o;k++)for(const s of ty.up)up.push(root+12*k+s);up.push(root+12*o);
- const dset=ty.dn||ty.up,dn=[];for(let k=o-1;k>=0;k--)for(const s of dset.slice().reverse())dn.push(root+12*k+s);
- const seq=up.concat(dn);
+ const pc=+$('skey').value,ty=SC[$('stype').value],oct=+$('soct').value,bpm=+$('sbpm').value,pat=$('spat').value;
+ /* key signature: the parent major key (dim7: the harmonic minor whose leading note is the root) */
+ const parPc=ty.lead?((pc+1)+3)%12:((pc-ty.par)%12+12)%12,fifths=MAJF[parPc];
+ const kn=KN[pc].split('/'),tonic=kn.length>1?kn[fifths<0?1:0]:kn[0],tL=LET.indexOf(tonic[0]);
+ const lo=Math.min(...inst.open),hi=Math.max(...inst.open)+inst.maxOff-2;
+ const root=lo+((pc-lo%12)+12)%12;let o=oct;while(o>1&&root+12*o>hi)o--;
+ const lt=ty.lt||ty.iv.map((_,i)=>i),nm=(m,i,up)=>ty.chrom?spell(m,up?1:-1):degName(m,tL+lt[i%lt.length]+7*Math.floor(i/lt.length));
+ const A=[],D=[];
+ for(let k=0;k<o;k++)ty.iv.forEach((v,i)=>A.push({m:root+12*k+v,n:nm(root+12*k+v,k*lt.length+i,1)}));
+ A.push({m:root+12*o,n:{step:tonic[0],alt:degName(root,tL).alt}});
+ const dIv=ty.dn||ty.iv;
+ for(let k=o-1;k>=0;k--)for(let i=dIv.length-1;i>=0;i--){const m=root+12*k+dIv[i];D.push({m,n:ty.chrom?spell(m,-1):degName(m,tL+lt[i%lt.length]+7*Math.floor(i/lt.length))})}
+ let seq,step=1;
+ if(pat==='thirds'&&!ty.chrom&&ty.iv.length>=5){ /* broken thirds: 1-3, 2-4, 3-5 … then down the same way */
+  seq=[];for(let i=0;i+2<A.length;i++)seq.push(A[i],A[i+2]);           /* 1-3 2-4 … 6-8 */
+  const DD=[A[A.length-1]].concat(D);for(let i=1;i+2<DD.length;i++)seq.push(DD[i],DD[i+2]); /* 7-5 6-4 … 3-1 */
+  step=.5;
+ }else seq=A.concat(D);
+ if(pat==='thirds'&&(ty.chrom||ty.iv.length<5))msg('Broken thirds suit 7-note scales, so this one is played straight.');
  const spq=60/bpm,notes=[];let q=0;
- seq.forEach((m,i)=>{const last=i===seq.length-1,b=last?2:1;const sp=ty===SC.chromatic?spell(m,i<up.length?1:-1):spell(m,fifths);notes.push(Object.assign({t:q*spq,d:b*spq*.95,q,qd:b,m},sp));q+=b});
- const kn=KN[pc].split('/'),KNm=kn.length>1?kn[fifths<0?1:0]:kn[0];
- const title=`${KNm} ${ty.n}, ${o} octave${o>1?'s':''}`;
+ seq.forEach((x,i)=>{const last=i===seq.length-1,b=last?2:step;notes.push(Object.assign({t:q*spq,d:b*spq*.95,q,qd:b,m:x.m},x.n));q+=b});
+ const title=`${tonic} ${ty.n}, ${o} octave${o>1?'s':''}${pat==='thirds'&&!ty.chrom&&ty.iv.length>=5?', broken thirds':''}`;
  setSong({title,parts:[{name:title,notes}],measures:buildMeasures(Math.ceil(q/4)*4,[{q:0,beats:4,bt:4}],[{q:0,fifths}])});
- $('oct').value='0';rebuild();
+ setRate(1);$('oct').value='0';rebuild();
  if(o<oct)msg(`${title}: the top of ${oct} octaves is out of reach here, so it stops at ${o}.`);
 }
+/* Tempo: a beats-per-minute box plus percentage steps; the change takes effect mid-play without a jump */
+let RATE=1;
+function baseBpm(){const e0=events[0],e1=e0&&events.find(e=>e.q>e0.q+1e-6);return e1?60*(e1.q-e0.q)/(e1.t-e0.t):100}
+function setRate(r){
+ r=Math.max(.25,Math.min(2,r));
+ if(playing&&ac){off=songT();t0=ac.currentTime;sched=playNotes.findIndex(n=>n.t>=off-1e-6);if(sched<0)sched=playNotes.length;mIdx=metroBeats.findIndex(b=>b.t>=off-1e-6);if(mIdx<0)mIdx=metroBeats.length}
+ RATE=r;$('bpm').value=Math.round(baseBpm()*r);$('pct').textContent=Math.round(r*100)+'%';$('pct').className=Math.abs(r-1)<.005?'':'chg';
+}
+/* Metronome: locked to the music's beats while playing, free-running at the tempo box otherwise */
+let metroBeats=[],mIdx=0,mFree=null;
+function buildBeats(){
+ metroBeats=[];if(!song||!song.measures||!events.length)return;
+ const ev=events,qt=q=>{let i=0;while(i+1<ev.length&&ev[i+1].q<=q)i++;const a=ev[i],b=ev[i+1];if(!b||b.q===a.q){const sp=60/baseBpm();return a.t+(q-a.q)*sp}return a.t+(q-a.q)*(b.t-a.t)/(b.q-a.q)};
+ for(const M of song.measures){const step=4/M.bt;for(let b=0;b<M.beats;b++){const q=M.q+b*step,t=qt(q);if(t<=dur+.01)metroBeats.push({t,acc:b===0})}}
+}
+function click(at,acc){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=acc?1600:1050;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(+$('mvol').value,at+.002);g.gain.exponentialRampToValueAtTime(.0001,at+.05);o.start(at);o.stop(at+.06)}
+function metroTick(){
+ if(!$('metro').checked||!ac)return;
+ if(playing){while(mIdx<metroBeats.length&&metroBeats[mIdx].t<songT()+.2){const b=metroBeats[mIdx++];const at=t0+(b.t-off)/rate();if(at>ac.currentTime-.01)click(Math.max(at,ac.currentTime),b.acc)}return}
+ const per=60/Math.max(20,+$('bpm').value||60);if(!mFree)mFree={next:ac.currentTime+.05,n:0};
+ while(mFree.next<ac.currentTime+.2){click(mFree.next,mFree.n%4===0);mFree.next+=per;mFree.n++}
+}
+setInterval(()=>{if(!playing&&$('metro').checked)metroTick()},50);
+/* Tuner: nearest open string and a reference tone for each string */
+function tunerStrings(mf){let best=0,bd=1e9;inst.open.forEach((m,i)=>{const d=Math.abs(mf-m);if(d<bd){bd=d;best=i}});return{i:best,d:(mf-inst.open[best])*100}}
+function refRow(){$('refs').innerHTML='<span class="small">Reference: </span>'+inst.open.map((m,i)=>({m,i})).sort((a,b)=>a.m-b.m).map(({m,i})=>`<button type="button" data-ref="${m}">${esc(inst.str[i])}</button>`).join('')}
 $('mic').addEventListener('click',()=>PR.on?micOff():micOn());
 $('pstart').addEventListener('click',()=>PR.running?prStop():prStart());
 $('pmode').addEventListener('change',()=>{if(PR.running)prStop(true);PR.liveM=null;if(liveOv){liveOv=null;setCur(cur,true)}
- const m=$('pmode').value;$('pstart').disabled=m==='watch'||m==='live';
- prMsg({watch:'Watch the fingering and listen. Nothing is marked.',live:'Play any note: the board, hand and tuner follow you.',wait:'Press <b>Start</b>. The music waits until you play each note.',mark:'Press <b>Start</b>: after a count-in the music plays in time and every note is marked.'}[m]);
- if((m==='live')&&!PR.on)micOn();});
+ const m=$('pmode').value;$('pstart').disabled=m==='watch'||m==='live'||m==='tuner';$('refs').hidden=m!=='tuner';if(m==='tuner')refRow();
+ prMsg({watch:'Watch the fingering and listen. Nothing is marked.',live:'Play any note: the board, hand and tuner follow you.',tuner:'Play an open string. The tuner names the nearest string and says whether to tune up or down. The reference buttons play each string’s pitch.',wait:'Press <b>Start</b>. The music waits until you play each note.',mark:'Press <b>Start</b>: after a count-in the music plays in time and every note is marked.'}[m]);
+ if((m==='live'||m==='tuner')&&!PR.on)micOn();});
 $('pgate').addEventListener('change',()=>{if(PR.det){PR.cfg.noiseGateDb=+$('pgate').value;PR.det=PP.createDetector(PR.cfg)}});
 $('sload').addEventListener('click',makeScale);
 $('pres').addEventListener('click',ev=>{const b=ev.target.closest('[data-go]');if(b){stop();setCur(+b.dataset.go)}});
@@ -1181,7 +1252,11 @@ document.querySelectorAll('[data-inst]').forEach(b=>b.addEventListener('click',(
 }));
 $('file').addEventListener('change',e=>{loadFile(e.target.files[0]);e.target.value=''});
 ['part','line','oct'].forEach(id=>$(id).addEventListener('change',()=>rebuild()));
-$('rate').addEventListener('change',()=>{if(playing){stop();play()}});
+$('bpm').addEventListener('change',()=>{const v=+$('bpm').value;if(v>0)setRate(v/baseBpm());mFree=null});
+document.querySelectorAll('[data-pct]').forEach(b=>b.addEventListener('click',()=>{setRate(Math.round(RATE*100+ +b.dataset.pct)/100);mFree=null}));
+$('pct').addEventListener('click',()=>{setRate(1);mFree=null});
+$('metro').addEventListener('change',()=>{audio();mFree=null});
+$('refs').addEventListener('click',ev=>{const b=ev.target.closest('[data-ref]');if(!b)return;audio();const m=+b.dataset.ref,go=()=>voice(m,ac.currentTime+.02,2.5);const k=banks[inst.id];if(k&&k.state==='loading')k.p.then(go);else go()});
 $('play').addEventListener('click',()=>playing?stop():play());
 $('prev').addEventListener('click',()=>{stop();setCur(Math.max(0,cur-1))});
 $('next').addEventListener('click',()=>{stop();setCur(Math.min(events.length-1,cur+1))});

@@ -1,7 +1,6 @@
 /* ---------- Learning path ----------
-   A general Preliminary → Grade 1 sequence in the style of the AMEB syllabus, written from common string and
-   classical-guitar teaching practice. It is NOT the official AMEB technical work list (that is only in AMEB's
-   Technical Work books). Studies are original. Pitches are sounding MIDI (bass and guitar sound an octave below written).
+   A general Preliminary → Grade 1 sequence written from common string and classical-guitar teaching practice.
+   Studies are original. Pitches are sounding MIDI (bass and guitar sound an octave below written).
    Each step unlocks the next when Marked play-through scores at least the pass mark at full tempo. */
 const S=(t,o)=>Object.assign({k:'scale'},o,{t});            // scale or arpeggio from the builder
 const N=(t,o)=>Object.assign({k:'notes'},o,{t});            // a written exercise: seq of [midi, beats]
@@ -29,7 +28,7 @@ const PATHS={
    S('G major arpeggio, 1 octave',{f:'Arpeggio across the G and D strings.',pc:7,type:'arpM',oct:1,root:43,bpm:72}),
    S('A minor arpeggio, 1 octave',{f:'Minor arpeggio: the low C on the G string.',pc:9,type:'arpm',oct:1,root:45,bpm:72}),
    S('Study: G major in broken thirds (original)',{f:'Thirds pattern: hand frame stays still while the fingers move.',pc:7,type:'major',oct:1,root:43,bpm:66,pat:'thirds'}),
-   N('Study: Close fingers (original)',{f:'Half-step fingers 1-2-3-4 on the G and D strings.',fifths:0,bpm:66,seq:rep4([45,46,47,48,47,46,45,43,52,53,54,55,54,53,52,50]).concat([[43,4]])})]},
+   N('Study: Close fingers (original)',{chrom:1,f:'Half-step fingers 1-2-3-4 on the G and D strings.',fifths:0,bpm:66,seq:rep4([45,46,47,48,47,46,45,43,52,53,54,55,54,53,52,50]).concat([[43,4]])})]},
  bass:{
   prelim:[
    N('Open strings: D and G',{f:'Full, ringing open strings; weight from the arm into the string.',fifths:1,bpm:60,seq:rep4([38,38,43,43,38,43,38,43],2)}),
@@ -65,7 +64,7 @@ const PATHS={
    S('F major scale, 1 octave',{f:'Fret 1 on the 6th string: keep the first finger arched.',pc:5,type:'major',oct:1,root:41,bpm:72}),
    S('C major arpeggio, 1 octave',{f:'C, E, G, C.',pc:0,type:'arpM',oct:1,root:48,bpm:72}),
    S('G major arpeggio, 2 octaves',{f:'Two octaves across all strings.',pc:7,type:'arpM',oct:2,root:43,bpm:72}),
-   N('Study: Chromatic spider (original)',{f:'One finger per fret, 1-2-3-4, on the 1st and 2nd strings.',fifths:0,bpm:66,seq:rep4([64,65,66,67,68,67,66,65,59,60,61,62,63,62,61,60]).concat([[59,4]])})]}};
+   N('Study: Chromatic spider (original)',{chrom:1,f:'One finger per fret, 1-2-3-4, on the 1st and 2nd strings.',fifths:0,bpm:66,seq:rep4([64,65,66,67,68,67,66,65,59,60,61,62,63,62,61,60]).concat([[59,4]])})]}};
 const GRADES={prelim:{n:'Preliminary style',lv:'beginner',pass:80},g1:{n:'Grade 1 style',lv:'intermediate',pass:80}};
 const PATH={step:null,grade:'prelim'};
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -82,7 +81,7 @@ function loadStep(g,i){
  if(st.k==='scale')makeScale({pc:st.pc,type:st.type,oct:st.oct,root:st.root,bpm:st.bpm,pat:st.pat||'straight',title:st.t});
  else{
   const spq=60/st.bpm,notes=[];let q=0;
-  st.seq.forEach(([m,b])=>{notes.push(Object.assign({t:q*spq,d:b*spq*.95,q,qd:b,m},spell(m,st.fifths)));q+=b});
+  let pm=null;st.seq.forEach(([m,b])=>{const up=pm==null||m>=pm,sp=st.chrom&&m%12!==pm%12?spell(m,up?1:-1):spell(m,st.fifths);pm=m;notes.push(Object.assign({t:q*spq,d:b*spq*.95,q,qd:b,m},sp));q+=b}); /* chromatic studies: sharps going up, flats coming down */
   setSong({title:st.t,parts:[{name:st.t,notes}],measures:buildMeasures(Math.ceil(q/4)*4,[{q:0,beats:4,bt:4}],[{q:0,fifths:st.fifths}])});
   setRate(1);$('oct').value='0';rebuild();
  }
@@ -98,7 +97,7 @@ function recordPath(){
  P[k]={best:Math.max(was.best,full&&lvOk?pct:0),pass:was.pass||pass,tries:(was.tries||0)+1};store.set(progKey(),P);
  let h=`<p class="pathres ${pass?'ok':''}">${pass?'✓ Step passed':'Not passed yet'}: ${pct}% of notes green`;
  if(!full)h+=` (played at ${Math.round(RATE*100)}% speed: pass at 100%)`;else if(!lvOk)h+=` (set Level to ${GRADES[g].lv} to count)`;
- h+=pass&&PATHS[inst.id][g][i+1]?'. The next step is unlocked.':pass?'.':`. Aim for ${GRADES[g].pass}%.`;
+ h+=pass&&PATHS[inst.id][g][i+1]?'. The next step is unlocked.':pass||!full||!lvOk?'.':`. Aim for ${GRADES[g].pass}%.`;
  $('pres').insertAdjacentHTML('afterbegin',h+'</p>');drawPath();
 }
 function drawPath(){
@@ -121,3 +120,4 @@ $('preset').addEventListener('click',()=>{if(confirm('Clear this instrument’s 
 $('repadd').addEventListener('submit',e=>{e.preventDefault();const t=$('reptitle').value.trim();if(!t)return;const R=store.get(repKey(),{});(R[PATH.grade]=R[PATH.grade]||[]).push({t,done:false});store.set(repKey(),R);$('reptitle').value='';drawRep()});
 $('replist').addEventListener('change',e=>{const c=e.target.closest('[data-rep]');if(!c)return;const R=store.get(repKey(),{});R[PATH.grade][+c.dataset.rep].done=c.checked;store.set(repKey(),R)});
 $('replist').addEventListener('click',e=>{const b=e.target.closest('[data-rdel]');if(!b)return;const R=store.get(repKey(),{});R[PATH.grade].splice(+b.dataset.rdel,1);store.set(repKey(),R);drawRep()});
+

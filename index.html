@@ -198,12 +198,12 @@ label.chk input{width:20px;height:20px;accent-color:var(--acc)}
   <div class="meter" aria-hidden="true"><i id="lvl"></i></div>
   <div class="pres" id="pres" role="status" aria-live="polite"></div>
   <h3>Learning path</h3>
-  <p class="small">A step-by-step sequence in the style of AMEB Preliminary and Grade 1 for the chosen instrument. It follows common teaching order but <b>is not the official AMEB technical work list</b>: check the AMEB Technical Work book for exam requirements. Studies marked “original” were written for Strings Coach. Progress is saved on this computer only.</p>
+  <p class="small">A step-by-step sequence from first open strings to Grade 1 level for the chosen instrument, in a common teaching order. Studies marked “original” were written for Strings Coach. Progress is saved on this computer only.</p>
   <div class="bar"><div class="seg" role="group" aria-label="Grade"><button type="button" data-grade="prelim" aria-pressed="true">Preliminary style</button><button type="button" data-grade="g1" aria-pressed="false">Grade 1 style</button></div>
    <span class="small" id="pcount"></span><label class="chk"><input type="checkbox" id="punlock"> Teacher: unlock all steps</label><button type="button" id="preset">Clear progress</button></div>
   <ol class="steps" id="psteps"></ol>
   <details class="repc"><summary>Repertoire checklist for this grade</summary>
-   <p class="small">Add the pieces chosen for this student (for example from the AMEB grade book) and tick them off when they’re ready.</p>
+   <p class="small">Add the pieces chosen for this student and tick them off when they’re ready.</p>
    <ul id="replist"></ul>
    <form id="repadd" class="bar"><label class="sr" for="reptitle">Piece title</label><input id="reptitle" placeholder="Piece title and composer" maxlength="120"><button type="submit">Add piece</button></form>
   </details>
@@ -1393,7 +1393,7 @@ function loadHand(b64,done,pal){
  const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)).buffer;
  new THREE.GLTFLoader().parse(bin,'',gl=>{
   const root=new THREE.Group();root.add(gl.scene);
-  const skin=new THREE.MeshPhysicalMaterial({color:0x7f858d,roughness:.6,metalness:0,transparent:true,opacity:.55,depthWrite:false,skinning:true}); /* grey and see-through, so the strings and finger marks show through */
+  const skin=new THREE.MeshPhysicalMaterial({color:0xf4f2ee,roughness:.45,metalness:0,transmission:0,clearcoat:.3,clearcoatRoughness:.4,transparent:true,opacity:.72,depthWrite:false,skinning:true}); /* white and translucent: soft enough to see the strings and finger marks behind */
   const J={};let arm=null;
   gl.scene.traverse(o=>{if(o.name)J[o.name]=o;if(o.name==='Armature')arm=o;if(o.isMesh){o.material=skin;o.castShadow=false;o.renderOrder=2;o.frustumCulled=false}});
   gl.scene.updateMatrixWorld(true);
@@ -2037,7 +2037,7 @@ async function prStart(){
 }
 function prStop(quiet){PR.running=false;stop();$('pstart').textContent='Start';if(!quiet)prMsg('Stopped.')}
 /* Scale and arpeggio builder */
-/* Scales, modes and arpeggios for classical study (AMEB / ABRSM / Trinity style).
+/* Scales, modes and arpeggios for classical study.
    iv: semitones above the tonic; lt: letter steps above the tonic letter, so every note is spelled by degree
    (G harmonic minor shows F♯, never G♭); par: semitones from the tonic down to the parent major key (key signature). */
 const SC={
@@ -2113,9 +2113,8 @@ setInterval(()=>{if(!playing&&$('metro').checked)metroTick()},50);
 function tunerStrings(mf){let best=0,bd=1e9;inst.open.forEach((m,i)=>{const d=Math.abs(mf-m);if(d<bd){bd=d;best=i}});return{i:best,d:(mf-inst.open[best])*100}}
 function refRow(){$('refs').innerHTML='<span class="small">Reference: </span>'+inst.open.map((m,i)=>({m,i})).sort((a,b)=>a.m-b.m).map(({m,i})=>`<button type="button" data-ref="${m}">${esc(inst.str[i])}</button>`).join('')}
 /* ---------- Learning path ----------
-   A general Preliminary → Grade 1 sequence in the style of the AMEB syllabus, written from common string and
-   classical-guitar teaching practice. It is NOT the official AMEB technical work list (that is only in AMEB's
-   Technical Work books). Studies are original. Pitches are sounding MIDI (bass and guitar sound an octave below written).
+   A general Preliminary → Grade 1 sequence written from common string and classical-guitar teaching practice.
+   Studies are original. Pitches are sounding MIDI (bass and guitar sound an octave below written).
    Each step unlocks the next when Marked play-through scores at least the pass mark at full tempo. */
 const S=(t,o)=>Object.assign({k:'scale'},o,{t});            // scale or arpeggio from the builder
 const N=(t,o)=>Object.assign({k:'notes'},o,{t});            // a written exercise: seq of [midi, beats]

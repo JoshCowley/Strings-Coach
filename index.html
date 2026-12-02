@@ -1375,6 +1375,14 @@ function drawMarks(){
  }else bowObj=null;
  setHandGoal(c,liveOv?.2:playing&&events[cur+1]?(events[cur+1].t-events[cur].t)/rate()*.7:.22);
  /* the guide finger's slide, drawn on its string as a slim track with an arrowhead */
+ /* solid hand, but the strings show through the fingertips: faint copies of the strings drawn over the
+    fingertip zone only (from the 1st to the 4th fingertip, plus a little either side) */
+ if(hand&&hand.goal&&hand.root.visible){
+  const xs=FK.filter(k=>k!=='T').map(k=>hand.goal.tips[k].x),pad=.8*W(xs[0]),xa=Math.max(.2,Math.min(...xs)-pad),xb=Math.min(xEnd()-.2,Math.max(...xs)+pad);
+  const sm=new THREE.MeshBasicMaterial({color:0xd9d4ca,depthTest:false,transparent:true,opacity:.6});
+  inst.open.forEach((_,si)=>{const pts=[];for(let k=0;k<=10;k++){const x=xa+(xb-xa)*k/10;pts.push(new V3(x,yS(si,x)+.02,Z(si,x)))}
+   const tb=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),10,strR(si)*.9,6,false),sm);tb.renderOrder=3;marks.add(tb)});
+ }
  const nxs=!liveOv&&sol[cur+1]&&sol[cur]&&isShift(cur+1)?guideOf(sol[cur],sol[cur+1],handGoal(sol[cur+1])):null; /* the shift coming up next */
  if(nxs&&$('guides').checked){
   const gd=nxs,pts=[];for(let k=0;k<=16;k++){const x=gd.xa+(gd.xb-gd.xa)*k/16;pts.push(new V3(x,yS(gd.s,x)+.18,Z(gd.s,x)))}
@@ -1409,7 +1417,7 @@ function loadHand(b64,done,pal){
  const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)).buffer;
  new THREE.GLTFLoader().parse(bin,'',gl=>{
   const root=new THREE.Group();root.add(gl.scene);
-  const skin=new THREE.MeshPhysicalMaterial({color:0xf4f2ee,roughness:.45,metalness:0,transmission:0,clearcoat:.3,clearcoatRoughness:.4,transparent:true,opacity:.88,depthWrite:false,skinning:true}); /* white and translucent: soft enough to see the strings and finger marks behind */
+  const skin=new THREE.MeshPhysicalMaterial({color:0xf4f2ee,roughness:.45,metalness:0,transmission:0,clearcoat:.3,clearcoatRoughness:.4,transparent:false,opacity:1,depthWrite:true,skinning:true}); /* white and translucent: soft enough to see the strings and finger marks behind */
   const J={};let arm=null;
   gl.scene.traverse(o=>{if(o.name)J[o.name]=o;if(o.name==='Armature')arm=o;if(o.isMesh){o.material=skin;o.castShadow=false;o.renderOrder=2;o.frustumCulled=false}});
   gl.scene.updateMatrixWorld(true);

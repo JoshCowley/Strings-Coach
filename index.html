@@ -1428,8 +1428,8 @@ const handSide=()=>$('flip').checked?1:-1;
    to the strings, stopping with the pad (bass) or the front of the pad (cello); thumb behind, perpendicular to the neck;
    wrist below and outside the hand, forearm angling down and away. Mirrored board space: hand on the -z side, +x towards the bridge, +y out of the board. */
 const HP={
- cello:{arch:1.6,cp:[.85,1,.18],fw:[-.25,.8,.55],nrm:[.12,-.55,.8],ky:.4,kz:.36,thumb:'2',keep:true,hov:.11,sc:1.08,pad:0,slant:{'1':.1,'2':.05,'3':.02,'4':0},fore:[.6,-.3,-.75]},
- bass:{arch:1.6,cp:[.85,1,.18],fw:[-.3,.8,.5],nrm:[.12,-.52,.85],ky:.44,kz:.34,thumb:'12',keep:true,hov:.1,sc:1.08,pad:.07,padF:{'4':.015},cup:{'1':-.06,'2':0,'3':.04,'4':-.14},slant:{'1':.08,'2':.04,'4':0},fore:[.65,-.25,-.72]},
+ cello:{arch:1.6,cp:[.85,1,.18],fw:[0,.8,.58],nrm:[0,-.58,.8],ky:.4,kz:.36,thumb:'2',keep:true,hov:.11,sc:1.08,pad:0,slant:{'1':.1,'2':.05,'3':.02,'4':0},fore:[.6,-.3,-.75]},
+ bass:{arch:1.6,cp:[.85,1,.18],fw:[0,.8,.55],nrm:[0,-.55,.83],ky:.44,kz:.34,thumb:'12',keep:true,hov:.1,sc:1.08,pad:.07,padF:{'4':.015},cup:{'1':-.06,'2':0,'3':.04,'4':-.14},slant:{'1':.08,'2':.04,'4':0},fore:[.65,-.25,-.72]},
  guitar:{arch:1.6,cp:[.85,1,.2],fw:[-.15,.8,.58],nrm:[.08,-.58,.81],ky:.36,kz:.3,thumb:'2',keep:false,hov:.05,sc:1.05}
 };
 function handGoal(c){
@@ -1463,7 +1463,7 @@ function handGoal(c){
  /* the whole hand (and elbow) travels across towards lower strings rather than the fingers over-reaching */
  const zt=c.ss.length?c.ss.reduce((a,s)=>a+zf(Z(s,xm)),0)/c.ss.length:zf(Z(1,xm)),reach=Math.max(0,zt+Wb*.4);
  const offP=hand.rw['pinky-finger-phalanx-proximal'].p.clone().sub(hand.rw['middle-finger-phalanx-proximal'].p).applyQuaternion(G).multiplyScalar(sc);
- const kx=inst.bowed?hx('4')-offP.x:(hx('2')+hx('3'))/2; /* elbow – 4th knuckle – 4th fingertip in one line; 1st finger leans back to the scroll */
+ const kx=inst.bowed?(hx('1')+hx('2')+hx('3')+hx('4'))/4-offP.x*.17:(hx('2')+hx('3'))/2; /* bowed: knuckles centred on the fingers so the hand sits level (horizontal to the floor) */
  const K=P.fw?new V3(kx,P.ky*Hs+.05*reach,-Wb*.5-P.kz*Hs+.45*reach):new V3(kx,P.ky*Wb+.12*reach,-Wb*.5-P.kz*Wb+.55*reach);
  return{G,K,tips,hov,sc,mir,Wb:Hs,f1,fore:P.fore,cup:P.cup,arch:P.arch,cp:P.cp};
 }

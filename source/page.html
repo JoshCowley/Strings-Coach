@@ -532,7 +532,7 @@ function loadHand(b64,done,pal){
  const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)).buffer;
  new THREE.GLTFLoader().parse(bin,'',gl=>{
   const root=new THREE.Group();root.add(gl.scene);
-  const skin=new THREE.MeshPhysicalMaterial({color:0xf4f2ee,roughness:.45,metalness:0,transmission:0,clearcoat:.3,clearcoatRoughness:.4,transparent:true,opacity:.72,depthWrite:false,skinning:true}); /* white and translucent: soft enough to see the strings and finger marks behind */
+  const skin=new THREE.MeshPhysicalMaterial({color:0xf4f2ee,roughness:.45,metalness:0,transmission:0,clearcoat:.3,clearcoatRoughness:.4,transparent:true,opacity:.8,depthWrite:false,skinning:true}); /* white and translucent: soft enough to see the strings and finger marks behind */
   const J={};let arm=null;
   gl.scene.traverse(o=>{if(o.name)J[o.name]=o;if(o.name==='Armature')arm=o;if(o.isMesh){o.material=skin;o.castShadow=false;o.renderOrder=2;o.frustumCulled=false}});
   gl.scene.updateMatrixWorld(true);

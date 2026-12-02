@@ -1393,7 +1393,7 @@ function loadHand(b64,done,pal){
  const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)).buffer;
  new THREE.GLTFLoader().parse(bin,'',gl=>{
   const root=new THREE.Group();root.add(gl.scene);
-  const skin=new THREE.MeshPhysicalMaterial({color:0xf4f2ee,roughness:.45,metalness:0,transmission:0,clearcoat:.3,clearcoatRoughness:.4,transparent:true,opacity:.8,depthWrite:false,skinning:true}); /* white and translucent: soft enough to see the strings and finger marks behind */
+  const skin=new THREE.MeshPhysicalMaterial({color:0xf4f2ee,roughness:.45,metalness:0,transmission:0,clearcoat:.3,clearcoatRoughness:.4,transparent:true,opacity:.88,depthWrite:false,skinning:true}); /* white and translucent: soft enough to see the strings and finger marks behind */
   const J={};let arm=null;
   gl.scene.traverse(o=>{if(o.name)J[o.name]=o;if(o.name==='Armature')arm=o;if(o.isMesh){o.material=skin;o.castShadow=false;o.renderOrder=2;o.frustumCulled=false}});
   gl.scene.updateMatrixWorld(true);
@@ -1590,6 +1590,7 @@ function drawBow(c,e,dirn){
    Bow-group space: z along the stick (+fe towards the frog), y from the hair out to the stick, +x towards the bridge (the floor). */
 function poseBowHand(g,fe,m,BL){
  const h=rhand;if(!h)return;
+ h.root.visible=false;return; /* bow hand switched off: only the left hand is shown */
  if(!$('hand').checked||!inst.bowed){h.root.visible=false;return}
  if(h.root.parent!==g)g.add(h.root);h.root.visible=true;
  const Hs=whole()?(inst.id==='bass'?8.6:8):(hand&&hand.cur?hand.cur.Wb:W(X(3))),k=Hs/8,sc=Hs*1.06/h.midLen,ys=1.1*m;

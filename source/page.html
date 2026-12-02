@@ -156,6 +156,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
  <div class="seg inst" role="group" aria-label="Instrument">
     <button type="button" data-inst="cello" aria-pressed="true">Cello</button>
     <button type="button" data-inst="bass" aria-pressed="false">Double bass</button>
+    <button type="button" data-inst="violin" aria-pressed="false">Violin</button>
     <button type="button" data-inst="guitar" aria-pressed="false">Guitar</button>
    </div>
  <label class="btn primary" for="file">Open MusicXML or MIDI…</label>
@@ -367,8 +368,8 @@ function yS(s,x){
  const n=inst.open.length,xe=xEnd(),y0=hTop(0,Z(s,0))+.3,y1=hTop(xe,Z(s,xe))+(inst.bowed?.6+.25*s/(n-1):.45);
  return y0+(y1-y0)*(x/xe);
 }
-const neckEnd=()=>X(inst.id==='cello'?7:inst.id==='bass'?9:14);
-const neckD=()=>inst.id==='bass'?3.4:inst.id==='cello'?2.6:2;
+const neckEnd=()=>X(inst.id==='cello'?7:inst.id==='bass'?9:inst.id==='violin'?7:14);
+const neckD=()=>inst.id==='bass'?3.4:inst.id==='cello'?2.6:inst.id==='violin'?1.9:2;
 const yBot=x=>Math.min(hTop(x,-W(x)/2),hTop(x,W(x)/2))-.8;
 function loft(xs,section){
  const rings=xs.map(x=>section(x)),m=rings[0].length,pos=[],idx=[];
@@ -440,7 +441,7 @@ function init3d(){
 }
 function resize(){if(!renderer)return;const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(board)resetView();dirty=true}
 function resetView(){
- const vb=inst.bowed?(xEnd()+inst.L)/2+7:inst.L;let L=vb+(inst.bowed?4:12),cx=vb*.5-(inst.bowed?2:4);const asp=Math.max(.45,cam.aspect||1.6);
+ const vb=inst.bowed?(xEnd()+inst.L)/2+7:inst.L;let L=vb+(inst.bowed?4:12)+(inst.id==='violin'?14:0),cx=vb*.5-(inst.bowed?2:4);const asp=Math.max(.45,cam.aspect||1.6);
  if(whole()){const m=MD[inst.id];L=(m.bmax[0]-m.bmin[0])*1.05;cx=(m.bmax[0]+m.bmin[0])/2}
  const dist=(L*1.04/2)/(Math.tan(17*Math.PI/180)*asp);
  /* guitar lies across the page with the nut on the right (as you see a player facing you); cello and bass stand upright */
@@ -611,6 +612,7 @@ const handSide=()=>$('flip').checked?1:-1;
    wrist below and outside the hand, forearm angling down and away. Mirrored board space: hand on the -z side, +x towards the bridge, +y out of the board. */
 const HP={
  cello:{arch:1.6,cp:[.85,1,.18],fw:[0,.8,.58],nrm:[0,-.58,.8],ky:.4,kz:.36,thumb:'2',keep:true,hov:.11,sc:1.08,pad:0,slant:{'1':.1,'2':.05,'3':.02,'4':0},fore:[.6,-.3,-.75]},
+ violin:{arch:1.6,cp:[.85,1,.18],fw:[0,.8,.58],nrm:[0,-.58,.8],ky:.4,kz:.36,thumb:'2',keep:true,hov:.11,sc:1.08,pad:0,slant:{'1':.1,'2':.05,'3':.02,'4':0},fore:[.6,-.3,-.75]},
  bass:{arch:1.6,cp:[.85,1,.18],fw:[0,.8,.55],nrm:[0,-.55,.83],ky:.44,kz:.34,thumb:'12',keep:true,hov:.1,sc:1.08,pad:.07,padF:{'4':.015},cup:{'1':-.06,'2':0,'3':.04,'4':-.14},slant:{'1':.08,'2':.04,'4':0},fore:[.65,-.25,-.72]},
  guitar:{arch:1.6,cp:[.85,1,.2],fw:[-.15,.8,.58],nrm:[.08,-.58,.81],ky:.36,kz:.3,thumb:'2',keep:false,hov:.05,sc:1.05}
 };
@@ -901,7 +903,7 @@ function split16(n){const r=[];for(const[v,d]of DUR)while(n>=v){r.push(d);n-=v}r
 function wp(n){const wm=n.m+inst.wshift,alt=n.alt||0;return{step:n.step,alt,oct:Math.floor((wm-alt)/12)-1,wm,m:n.m}}
 const CLR={bass:[36,67],tenor:[50,74],treble:[57,96]};
 function pickClef(ps,prev){
- if(inst.id==='guitar')return 'treble';
+ if(inst.id==='guitar'||inst.id==='violin')return 'treble';
  if(!ps.length)return prev||'bass';
  const mn=Math.min(...ps),mx=Math.max(...ps),ok=c=>mn>=CLR[c][0]&&mx<=CLR[c][1];
  if(prev&&ok(prev))return prev;
@@ -1034,7 +1036,8 @@ function showTime(t){$('time').textContent=fmt(t)+' / '+fmt(dur)}
    Musical Instrument Samples. Each note plays the nearest recorded sample, retuned. A small room reverb is added. */
 const SMP={cello:['C2','Ds2','F2','Gs2','B2','D3','F3','Gs3','B3','D4','F4','Gs4','B4','C5'],
  bass:['Fs1','G1','As1','C2','D2','E2','Fs2','Gs2','A2','Cs3','E3','Gs3','B3'],
- guitar:['E2','G2','As2','Cs3','E3','G3','As3','Cs4','E4','G4','As4','Cs5']};
+ guitar:['E2','G2','As2','Cs3','E3','G3','As3','Cs4','E4','G4','As4','Cs5'],
+ violin:['G3','A3','C4','E4','G4','A4','C5','E5','G5','A5','C6','E6','G6','A6']};
 const nm2m=n=>{const L={C:0,D:2,E:4,F:5,G:7,A:9,B:11},m=n.match(/^([A-G])(s?)(\d)$/);return(+m[3]+1)*12+L[m[1]]+(m[2]?1:0)};
 const banks={};
 function sndStatus(){const b=banks[inst.id],el=$('sndst');if(!el)return;el.textContent=!b||b.state==='loading'?'Loading '+inst.name.toLowerCase()+' sounds…':b.state==='ready'?'Recorded '+inst.name.toLowerCase():'Simple synth (recordings unavailable)'}
@@ -1139,7 +1142,7 @@ async function loadFile(file){
 }
 function setSong(s){
  song=s;
- const re={cello:/cello|violoncell|vc/i,bass:/bass|contrabass|kontrabass|cb/i,guitar:/guitar|gtr|git/i}[inst.id];
+ const re={cello:/cello|violoncell|vc/i,bass:/bass|contrabass|kontrabass|cb/i,guitar:/guitar|gtr|git/i,violin:/violin|vln|vl\b|vn\b/i}[inst.id];
  let best=s.parts.findIndex(p=>re.test(p.name));if(best<0)best=0;
  $('part').innerHTML=s.parts.map((p,i)=>`<option value="${i}">${esc(p.name)} (${p.notes.length})</option>`).join('');
  $('part').value=best;rebuild();
@@ -1758,10 +1761,41 @@ function bowStrand(S,id){ /* S: open strings low → high */
 const BOWS={cello:bowStrand([36,43,50,57],'cello'),bass:bowStrand([28,33,38,43],'bass')};
 for(const id in BOWS)for(const g in BOWS[id])PATHS[id][g].push(...BOWS[id][g]);
 
+/* ---------- Violin course ----------
+   Violin strings sit an octave and a fifth above the cello's (cello C G D A → violin G D A E), so each cello exercise
+   moved up that interval keeps the same strings and finger layout in a key a fifth higher. Spellings are worked out
+   again by degree (a fifth up = four letter names), and key names in titles move with them. */
+const V5=19;
+const tpName=t=>t.replace(/\b([A-G])([♯♭]?)(?=[\s,:;.)\-–]|$)/g,(m0,l,a)=>{const li=(LET.indexOf(l)+4)%7,nl=LET[li],nat=NAT[LET.indexOf(l)]+(a==='♯'?1:a==='♭'?-1:0)+7,
+  d=((nat%12)-NAT[li]+12)%12,alt=d>6?d-12:d;return nl+(alt>0?'♯'.repeat(alt):'♭'.repeat(-alt))});
+function toViolin(st){
+ const o=Object.assign({},st,{t:st.t?tpName(st.t):st.t,f:tpName(st.f||'')});
+ if(st.k==='scale'){o.pc=(st.pc+7)%12;if(st.root!=null)o.root=st.root+V5}
+ else{o.fifths=(st.fifths||0)+1;if(o.fifths>6)o.fifths-=12;
+  o.seq=st.seq.map(([m,b,sp,x])=>[m+V5,b,sp?degName(m+V5,LET.indexOf(sp.step)+4):null,x]);}
+ return o;
+}
+PATHS.violin={};for(const g of GRADE_KEYS)PATHS.violin[g]=PATHS.cello[g].map(toViolin);
+/* violin fingering words replace the cello's thumb-position language */
+for(const g of GRADE_KEYS)PATHS.violin[g].forEach(st=>{st.f=st.f.replace(/thumb position/gi,'high positions').replace(/the thumb lies across the string at the harmonic; fingers 1-2-3 above it\./i,'Shift up to the octave harmonic; keep the hand frame the same shape.').replace(/Thumb on the harmonic, then on the [^.]*\./i,'High positions on the E string: the thumb moves under the neck towards the body.');
+ st.t=st.t?st.t.replace(/Into thumb position/g,'Into the high positions').replace(/thumb position/gi,'high positions'):st.t;
+ /* cello position numbers become the violin's: cello 4th position ≈ violin 3rd */
+ const pos=x=>x.replace(/1st to 4th position/g,'1st to 3rd position').replace(/1st–2nd–3rd–4th/g,'1st–2nd–3rd').replace(/4th–7th positions/g,'3rd–5th positions').replace(/Fourth position on every string/g,'Third position on every string').replace(/Second and fourth positions/g,'Second and third positions');
+ if(st.t)st.t=pos(st.t);st.f=pos(st.f);if(st.t)st.t=st.t[0].toUpperCase()+st.t.slice(1);
+ /* anything that would run off the top of the violin fingerboard comes down an octave */
+ if(st.seq&&Math.max(...st.seq.map(x=>x[0]))>95)st.seq=st.seq.map(([m,b,sp,x])=>[m-12,b,sp,x]);});
+
 const GINFO={cello:{prelim:{focus:['Holding the cello and bow; open strings','First-position finger patterns on each string','One-octave scales in D, G and C'],books:[]},g1:{focus:['First position on all four strings with extensions','Two-octave C major; first minor scales','Simple slurs and string crossings'],books:['Sebastian Lee: 40 Easy Studies, Op. 101 (first studies)']}},
  bass:{prelim:{focus:['Holding the bass and bow; open strings','Simandl first position (1-2-4)','One-octave G and F major'],books:[]},g1:{focus:['Half and first positions on all strings','Minor scales; first arpeggios','Even pizzicato and arco'],books:['Franz Simandl: New Method, Part 1 (first exercises)']}},
+ violin:{prelim:{focus:['Holding the violin and bow; open strings with straight bows','First-position finger patterns: 0-1-2-3 with a high 2nd finger','One-octave scales in A, D and G'],books:[]},g1:{focus:['First position on all four strings: high and low 2nd finger','Two-octave G major; first minor scales','Simple slurs and string crossings'],books:['Franz Wohlfahrt: 60 Studies, Op. 45, Book 1 (first studies)']}},
  guitar:{prelim:{focus:['Posture; rest stroke with i and m','Thumb (p) on the bass strings','First-position notes on the top three strings'],books:[]},g1:{focus:['First position on all six strings','Two-octave G major and E minor','p-i-m arpeggios'],books:['Fernando Sor: Op. 60 (first lessons)']}}};
 for(const id in GR)for(const g in GR[id])GINFO[id][g]={focus:GR[id][g].focus,books:GR[id][g].books};
+Object.assign(GINFO.violin,{
+ g2:{focus:['Low and high finger patterns on every string; 4th finger in place of the open string','Third position introduced; first shifts with a guide finger','Slurs of two to four notes; détaché','Dynamics with bow speed and weight'],books:['Franz Wohlfahrt: 60 Studies, Op. 45, Book 1']},
+ g3:{focus:['Third position on all strings; shifts between 1st, 2nd and 3rd','Two-octave scales with one shift','Spiccato preparation; martelé','Vibrato introduced'],books:['Franz Wohlfahrt: Op. 45','Hans Sitt: 100 Studies, Op. 32, Book 1']},
+ g4:{focus:['Positions up to 5th','Three-octave G major','Double stops with an open string, then stopped thirds and sixths','Spiccato and sautillé'],books:['Heinrich Ernst Kayser: 36 Studies, Op. 20','Hans Sitt: Op. 32, Books 2–3']},
+ g5:{focus:['Positions up to 7th; fluent shifts','Three-octave scales in several keys; broken thirds','Chords and double stops','Vibrato width and speed; tone colour'],books:['Heinrich Ernst Kayser: Op. 20','Jacques-Féréol Mazas: Études spéciales, Op. 36, Book 1']},
+ g6:{focus:['Three-octave scales and arpeggios in all reachable keys','Thirds, sixths and octaves','Spiccato, sautillé, ricochet and collé','Expressive shifting and dynamic shaping'],books:['Jacques-Féréol Mazas: Op. 36','Rodolphe Kreutzer: 42 Studies (early studies)']}});
 
 $('mic').addEventListener('click',()=>PR.on?micOff():micOn());
 /* drawer and quick tuner */

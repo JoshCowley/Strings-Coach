@@ -7,6 +7,7 @@ const PN=['Open','Half','1st','2nd','2½','3rd','3½','4th'];
 const INST={
   cello:{id:'cello',name:'Cello',str:['A','D','G','C'],open:[57,50,43,36],L:69,maxOff:26,bowed:true,nw:2.4,ew:4.4,wood:0x1c1815,wshift:0,h:.04,thumbC:1.2,shiftBase:1.2,shiftPer:.35,tapes:[2,4,5]},
   bass:{id:'bass',name:'Double bass',str:['G','D','A','E'],open:[43,38,33,28],L:106,maxOff:24,bowed:true,nw:3.4,ew:6.2,wood:0x1c1815,wshift:12,h:.2,thumbC:1.4,shiftBase:1.2,shiftPer:.3,tapes:[2,3,4]},
+  violin:{id:'violin',name:'Violin',str:['E','A','D','G'],open:[76,69,62,55],L:32.5,maxOff:24,bowed:true,nw:2.4,ew:4.2,wood:0x1c1815,wshift:0,h:.05,thumbC:0,shiftBase:1.1,shiftPer:.3,tapes:[2,4,5,7]},
   guitar:{id:'guitar',name:'Acoustic guitar',str:['E','B','G','D','A','E'],open:[64,59,55,50,45,40],L:65,maxOff:19,bowed:false,nw:4.4,ew:5.6,wood:0x3a2317,wshift:12,h:.08,thumbC:0,shiftBase:.9,shiftPer:.25,tapes:[]}
 };
 function makeFrames(id){
@@ -26,6 +27,15 @@ function makeFrames(id){
     for(let p=12;p<=21;p++){
       F.push({p,kind:'thumb',v:'t1',f:{T:0,1:1,2:2,3:3},c:0});
       F.push({p,kind:'thumb',v:'t2',f:{T:0,1:2,2:3,3:4},c:.1});
+    }
+  }else if(id==='violin'){
+    /* violin: four fingers in tones and semitones; p = semitone of the 1st finger above the open string.
+       Shapes: 2nd finger high or low, 3rd high, and a 4th-finger extension. */
+    for(let p=1;p<=20;p++){
+      F.push({p,kind:'neck',v:'hi2',f:{1:0,2:2,3:3,4:5},c:0});
+      F.push({p,kind:'neck',v:'lo2',f:{1:0,2:1,3:3,4:5},c:0});
+      F.push({p,kind:'neck',v:'hi3',f:{1:0,2:2,3:4,4:5},c:.1});
+      F.push({p,kind:'neck',v:'ext4',f:{1:0,2:2,3:4,4:6},c:.4});
     }
   }else{
     for(let p=1;p<=16;p++){
@@ -194,6 +204,7 @@ function posLabel(inst,c){
   if(c.allOpen)return 'Open strings';
   const fr=c.fr;
   if(inst.id==='guitar')return 'Position '+roman(fr.p)+(fr.v==='stretch'?' · stretch':'');
+  if(inst.id==='violin'){const VP=['','Half','1st','2nd','2nd','3rd','3rd','4th','5th','5th','6th','6th','7th','7th','8th','8th','9th','9th','10th','10th','10th'];return (VP[fr.p]||'High')+' position'}
   if(fr.kind==='thumb')return 'Thumb position';
   let s=fr.p<=7?PN[fr.p]+' position':'Upper neck position';
   if(fr.v==='fwd')s+=' · forward extension';

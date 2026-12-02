@@ -1,6 +1,6 @@
 # Strings Coach
 
-3D cello, double bass and guitar fingering lab with practice modes that listen through the microphone.
+3D cello, double bass, violin and guitar fingering lab with practice modes that listen through the microphone.
 
 - Live site: https://joshcowley.github.io/Strings-Coach/
 - `index.html` plus `models/` and `samples/` is the complete site. To run it locally, use a web server (for example `python3 -m http.server` in this folder, then http://localhost:8000), not a double-click: browsers block the 3D models and microphone on `file://` pages.

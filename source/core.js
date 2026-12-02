@@ -5,7 +5,7 @@ const NALT=[0,1,0,-1,0,0,1,0,-1,0,-1,0];
    for the lower positions). Method books differ: check against yours. */
 const PN=['Open','Half','1st','2nd','2½','3rd','3½','4th'];
 const INST={
-  cello:{id:'cello',name:'Cello',str:['A','D','G','C'],open:[57,50,43,36],L:69,maxOff:26,bowed:true,nw:2.4,ew:4.4,wood:0x1c1815,wshift:0,h:.16,thumbC:1.2,shiftBase:1.2,shiftPer:.35,tapes:[2,4,5]},
+  cello:{id:'cello',name:'Cello',str:['A','D','G','C'],open:[57,50,43,36],L:69,maxOff:26,bowed:true,nw:2.4,ew:4.4,wood:0x1c1815,wshift:0,h:.04,thumbC:1.2,shiftBase:1.2,shiftPer:.35,tapes:[2,4,5]},
   bass:{id:'bass',name:'Double bass',str:['G','D','A','E'],open:[43,38,33,28],L:106,maxOff:24,bowed:true,nw:3.4,ew:6.2,wood:0x1c1815,wshift:12,h:.2,thumbC:1.4,shiftBase:1.2,shiftPer:.3,tapes:[2,3,4]},
   guitar:{id:'guitar',name:'Acoustic guitar',str:['E','B','G','D','A','E'],open:[64,59,55,50,45,40],L:65,maxOff:19,bowed:false,nw:4.4,ew:5.6,wood:0x3a2317,wshift:12,h:.08,thumbC:0,shiftBase:.9,shiftPer:.25,tapes:[]}
 };
@@ -87,6 +87,7 @@ function cands(inst,ms){
       }
       if(!ok)continue;
       let c=allOpen?0:(inst.bowed?inst.h*Math.max(0,fr.p-2)+(fr.p===1?.2:0):inst.h*fr.p)+fr.c+(fr.kind==='thumb'?inst.thumbC:0);
+      if(inst.bowed&&!allOpen)os.forEach((o,i)=>{if(o>0&&inst.open.includes(ms[i]))c+=.35}); /* the same pitch as an open string: use the open string unless there's a reason not to */
       for(const f of fs){
         if(f==='4'){c+=.08;if(inst.id==='cello'&&fr.p>=8)c+=.6}
         if(f==='T')c+=.15;
@@ -115,7 +116,11 @@ function trans(inst,a,b,dt,gap){
   if(fa.p!==fb.p||fa.kind!==fb.kind){
     let s=inst.shiftBase+inst.shiftPer*Math.abs(fa.p-fb.p);
     if(fa.kind!==fb.kind)s+=.6;
-    if(a.k===1&&b.k===1&&a.ss[0]===b.ss[0]&&a.fs[0]===b.fs[0]&&a.fs[0]!==0)s=Math.max(.5,s-.5); /* same-finger (guide finger) shift */
+    if(a.k===1&&b.k===1&&a.ss[0]===b.ss[0]&&a.fs[0]===b.fs[0]&&a.fs[0]!==0){
+      /* same-finger (guide finger) shift: easy on fingers 1-3; sliding up and down on the 4th finger is a glissando,
+         not a way to move through a scale, so it costs more (one clean shift beats a chain of little slides) */
+      if(inst.bowed&&a.fs[0]===4)s+=.6;else s=Math.max(.5,s-.5);
+    }
     if(b.allOpen)s*=.4;                       /* the hand moves while an open string sounds */
     else{if(dt<.18)s*=1.6;if(gap>.5)s*=.6}
     c+=s;

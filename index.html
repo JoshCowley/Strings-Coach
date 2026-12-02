@@ -293,7 +293,7 @@ const NALT=[0,1,0,-1,0,0,1,0,-1,0,-1,0];
    for the lower positions). Method books differ: check against yours. */
 const PN=['Open','Half','1st','2nd','2½','3rd','3½','4th'];
 const INST={
-  cello:{id:'cello',name:'Cello',str:['A','D','G','C'],open:[57,50,43,36],L:69,maxOff:26,bowed:true,nw:2.4,ew:4.4,wood:0x1c1815,wshift:0,h:.16,thumbC:1.2,shiftBase:1.2,shiftPer:.35,tapes:[2,4,5]},
+  cello:{id:'cello',name:'Cello',str:['A','D','G','C'],open:[57,50,43,36],L:69,maxOff:26,bowed:true,nw:2.4,ew:4.4,wood:0x1c1815,wshift:0,h:.04,thumbC:1.2,shiftBase:1.2,shiftPer:.35,tapes:[2,4,5]},
   bass:{id:'bass',name:'Double bass',str:['G','D','A','E'],open:[43,38,33,28],L:106,maxOff:24,bowed:true,nw:3.4,ew:6.2,wood:0x1c1815,wshift:12,h:.2,thumbC:1.4,shiftBase:1.2,shiftPer:.3,tapes:[2,3,4]},
   guitar:{id:'guitar',name:'Acoustic guitar',str:['E','B','G','D','A','E'],open:[64,59,55,50,45,40],L:65,maxOff:19,bowed:false,nw:4.4,ew:5.6,wood:0x3a2317,wshift:12,h:.08,thumbC:0,shiftBase:.9,shiftPer:.25,tapes:[]}
 };
@@ -375,6 +375,7 @@ function cands(inst,ms){
       }
       if(!ok)continue;
       let c=allOpen?0:(inst.bowed?inst.h*Math.max(0,fr.p-2)+(fr.p===1?.2:0):inst.h*fr.p)+fr.c+(fr.kind==='thumb'?inst.thumbC:0);
+      if(inst.bowed&&!allOpen)os.forEach((o,i)=>{if(o>0&&inst.open.includes(ms[i]))c+=.35}); /* the same pitch as an open string: use the open string unless there's a reason not to */
       for(const f of fs){
         if(f==='4'){c+=.08;if(inst.id==='cello'&&fr.p>=8)c+=.6}
         if(f==='T')c+=.15;
@@ -403,7 +404,11 @@ function trans(inst,a,b,dt,gap){
   if(fa.p!==fb.p||fa.kind!==fb.kind){
     let s=inst.shiftBase+inst.shiftPer*Math.abs(fa.p-fb.p);
     if(fa.kind!==fb.kind)s+=.6;
-    if(a.k===1&&b.k===1&&a.ss[0]===b.ss[0]&&a.fs[0]===b.fs[0]&&a.fs[0]!==0)s=Math.max(.5,s-.5); /* same-finger (guide finger) shift */
+    if(a.k===1&&b.k===1&&a.ss[0]===b.ss[0]&&a.fs[0]===b.fs[0]&&a.fs[0]!==0){
+      /* same-finger (guide finger) shift: easy on fingers 1-3; sliding up and down on the 4th finger is a glissando,
+         not a way to move through a scale, so it costs more (one clean shift beats a chain of little slides) */
+      if(inst.bowed&&a.fs[0]===4)s+=.6;else s=Math.max(.5,s-.5);
+    }
     if(b.allOpen)s*=.4;                       /* the hand moves while an open string sounds */
     else{if(dt<.18)s*=1.6;if(gap>.5)s*=.6}
     c+=s;
@@ -1367,6 +1372,14 @@ function drawMarks(){
   drawBow(c,ev,liveOv?'down':bows[cur]);
  }else bowObj=null;
  setHandGoal(c,liveOv?.2:playing&&events[cur+1]?(events[cur+1].t-events[cur].t)/rate()*.7:.22);
+ /* the guide finger's slide, drawn on its string as a slim track with an arrowhead */
+ if(hand&&hand.guide&&$('guides').checked){
+  const gd=hand.guide,pts=[];for(let k=0;k<=16;k++){const x=gd.xa+(gd.xb-gd.xa)*k/16;pts.push(new V3(x,yS(gd.s,x)+.18,Z(gd.s,x)))}
+  const mat=new THREE.MeshBasicMaterial({color:cssCol('--acc'),depthTest:false,transparent:true,opacity:.85});
+  const ln=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),24,.12*MS(),8,false),mat);ln.renderOrder=4;marks.add(ln);
+  const end=pts[pts.length-1],dir=end.clone().sub(pts[pts.length-2]).normalize(),cone=new THREE.Mesh(new THREE.ConeGeometry(.35*MS(),.9*MS(),12),mat);
+  cone.position.copy(end);cone.quaternion.setFromUnitVectors(new V3(0,1,0),dir);cone.renderOrder=4;marks.add(cone);
+ }
  dirty=true;
 }
 /* ---------- Left hand: rigged glTF hand (WebXR Input Profiles "generic-hand", MIT licence) ----------
@@ -1469,12 +1482,37 @@ function handGoal(c){
 }
 /* Hand motion: the hand rides a critically damped spring along the neck; each fingertip travels on a short arc
    (lift, move, land) instead of sliding, and the next fingering is prepared a moment before its note sounds. */
+/* Guide-finger shifting (cello and bass teaching: the finger that played the last note stays on the string and slides
+   lightly to its place in the new position; the new finger then drops onto its note; one shift at a time, hand relaxed).
+   Returns {s, f, xa, xb} for the slide, or null when the hand doesn't change position or the last note was open. */
+function guideOf(prev,cand,g){
+ if(!prev||!cand)return null;
+ let i=prev.fs.findIndex(f=>f!==0&&f!=='T');if(i<0)return null;
+ const fo=String(prev.fs[i]),so=prev.ss[i],xa=stopX(prev.os[i]),xb=g.tips[fo]?g.tips[fo].x:null;
+ if(xb==null||Math.abs(xb-xa)<.35*W(xa))return null;           /* no real change of position */
+ return{s:so,f:fo,xa,xb};
+}
 function setHandGoal(cand,maxT){
  if(!hand)return;const g=handGoal(cand);if(!g){hand.root.visible=false;return}
  hand.root.visible=$('hand').checked;hand.goal=g;
+ const prev=hand.lastCand;hand.lastCand=cand;hand.guide=null;
  const snap=!hand.cur||hand.cur.mir!==g.mir||!$('anim').checked||matchMedia('(prefers-reduced-motion: reduce)').matches;
  if(snap){hand.cur={G:g.G.clone(),K:g.K.clone(),vK:new V3(),tips:Object.fromEntries(FK.map(k=>[k,g.tips[k].clone()])),arcs:{},sc:g.sc,mir:g.mir,Wb:g.Wb};poseHand();return}
  const c=hand.cur,shift=c.K.distanceTo(g.K)>.08*g.Wb,T0=Math.min(maxT||.22,.22);
+ const gd=shift?guideOf(prev,cand,g):null;
+ if(gd){
+  hand.guide=gd;
+  const Ts=Math.max(.14,Math.min(.34,(maxT||.3)*.55)),fo=gd.f,newF=String(cand.fs.find(f=>f!==0&&f!=='T')||'');
+  /* the guide slides in contact: same height above its string, moved along to the new position */
+  const from=c.tips[fo].clone(),dy=yS(gd.s,gd.xb)-yS(gd.s,gd.xa),slide=from.clone();slide.x=gd.xb;slide.y+=dy;
+  for(const k of FK){
+   if(k===fo){c.arcs[k]={a:from,b:slide,t:0,T:Ts,lift:0,next:newF===fo?null:{b:g.tips[k].clone(),T:.1,lift:.02*g.Wb}};continue}
+   const d=c.tips[k].distanceTo(g.tips[k]);
+   if(k===newF)c.arcs[k]={a:c.tips[k].clone(),b:g.tips[k].clone(),t:-Ts*.75,T:Math.max(.08,Ts*.5),lift:.025*g.Wb,hold:1}; /* drops once the guide has arrived */
+   else if(d>.01*g.Wb)c.arcs[k]={a:c.tips[k].clone(),b:g.tips[k].clone(),t:0,T:Ts,lift:.025*g.Wb};
+  }
+  return;
+ }
  for(const k of FK){
   const a=c.arcs[k],end=a?a.b:c.tips[k];
   if(end.distanceTo(g.tips[k])<.01*g.Wb)continue;
@@ -1485,15 +1523,18 @@ function setHandGoal(cand,maxT){
 }
 function stepHand(dt){
  if(!hand||!hand.goal||!hand.cur)return false;
- const g=hand.goal,c=hand.cur,w=24,k=1-Math.exp(-dt*18);
+ const g=hand.goal,c=hand.cur,w=24,k=1-Math.exp(-dt*18);if(!c.pK)c.pK=c.K.clone();
  /* critically damped spring for the whole hand */
  for(let i=0;i<4;i++){const h=dt/4,acc=g.K.clone().sub(c.K).multiplyScalar(w*w).addScaledVector(c.vK,-2*w);c.vK.addScaledVector(acc,h);c.K.addScaledVector(c.vK,h)}
  c.G.slerp(g.G,k);c.sc+=(g.sc-c.sc)*k;c.Wb+=(g.Wb-c.Wb)*k;
  let mv=c.vK.length()>.05||c.K.distanceTo(g.K)>.02;
  for(const f of FK){const a=c.arcs[f];if(!a)continue;
-  a.t+=dt;const u=Math.min(1,a.t/a.T),s=u*u*(3-2*u);
+  a.t+=dt;mv=true;
+  if(a.t<0){if(a.hold&&c.pK)c.tips[f].add(c.K.clone().sub(c.pK)),a.a.copy(c.tips[f]);continue} /* waiting: rides along with the hand */
+  const u=Math.min(1,a.t/a.T),s=u*u*(3-2*u);
   c.tips[f].copy(a.a).lerp(a.b,s);c.tips[f].y+=a.lift*Math.sin(Math.PI*u);
-  if(u>=1)delete c.arcs[f];else mv=true}
+  if(u>=1){if(a.next)c.arcs[f]={a:c.tips[f].clone(),b:a.next.b,t:0,T:a.next.T,lift:a.next.lift};else delete c.arcs[f]}}
+ c.pK=c.K.clone();
  poseHand();return mv;
 }
 /* string physics helpers: where a stopped string meets the board (or the fret on guitar) */
@@ -1738,7 +1779,9 @@ function setCur(i,force){
   const rows=c.ms.map((m,k)=>{const f=c.fs[k],n=e.ns.find(x=>x.m===m)||{m};
    return `<div class="row"><i class="badge b${f===0?'0':f}">${f===0?'0':f}</i>${esc(written(n))} · ${esc(inst.str[c.ss[k]])} string · ${f===0?'open':f==='T'?'thumb':'finger '+f}</div>`}).join('');
   let w='';
-  if(isShift(i)){const a=sol[i-1];w+=`<div class="warn">Shift ${c.fr.p>a.fr.p||c.fr.kind==='thumb'?'up':'down'} from ${esc(posLabel(inst,a).split(' ·')[0])}</div>`}
+  if(isShift(i)){const a=sol[i-1],gi=a.fs.findIndex(f=>f!==0&&f!=='T'),nf=c.fs.find(f=>f!==0&&f!=='T');
+   const gtxt=gi<0?' · from the open string, so no guide finger':` · guide finger ${a.fs[gi]} slides on the ${esc(inst.str[a.ss[gi]])} string`+(String(nf)===String(a.fs[gi])?' (same-finger shift)':`, then finger ${nf==null?'':nf} drops`);
+   w+=`<div class="warn">Shift ${c.fr.p>a.fr.p||c.fr.kind==='thumb'?'up':'down'} from ${esc(posLabel(inst,a).split(' ·')[0])}${gtxt}</div>`}
   if(e.ns.some(n=>n.moved))w+='<div class="warn">Moved by an octave to fit the instrument</div>';
   if(bows[i])w=`<div class="row"><b class="bowg">${bows[i]==='down'?'⊓':'V'}</b>${bows[i]==='down'?'Down-bow':'Up-bow'}</div>`+w;
   if(e.drop)w+=`<div class="warn">Chord trimmed: lowest ${e.drop>1?e.drop+' notes':'note'} left out</div>`;

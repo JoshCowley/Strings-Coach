@@ -114,7 +114,10 @@ label.chk input{width:20px;height:20px;accent-color:var(--acc)}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 /* ---- one-screen app layout ---- */
 html,body{height:100%}body{margin:0;overflow:hidden}
-.app{height:100vh;height:100dvh;display:flex;flex-direction:column}
+.app{height:100vh;height:100dvh;display:grid;grid-template-columns:minmax(380px,1fr) minmax(320px,44%);}
+.side{display:flex;flex-direction:column;min-height:0;min-width:0;border-right:1px solid var(--line)}
+.right{min-height:0;padding:10px;display:flex}.right .stage{flex:1;height:auto;margin:0;min-height:0}
+@media(max-width:820px){body{overflow:auto}.app{display:flex;flex-direction:column;height:auto}.right{height:70vh;order:-1}.side{border-right:0}}
 .appbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--card)}
 .brand{font:600 20px/1 Spectral,Georgia,serif;margin:0 8px 0 0;letter-spacing:-.01em}
 .appbar .seg button,.appbar .btn,.appbar select,.appbar summary,.appbar>button{min-height:38px}
@@ -127,7 +130,7 @@ html,body{height:100%}body{margin:0;overflow:hidden}
 .msg{margin:0;padding:0 14px;min-height:0;font-size:13.5px}.msg:empty{display:none}
 .work{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:8px 14px}
 .work .stage{flex:1;min-height:200px;height:auto;margin-top:0}
-.work .score{flex:0 0 auto;max-height:19vh;overflow:auto}.work .score svg{display:block}
+.work .score{flex:1;min-height:0;max-height:none;overflow:auto}.work .score svg{display:block}
 button:disabled{opacity:.45;cursor:not-allowed}
 .dock{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 14px;border-top:1px solid var(--line);background:var(--card)}
 .dock .grp{display:flex;align-items:center;gap:6px}.dock .gl{font-size:13px;color:var(--mute);font-weight:500}
@@ -147,6 +150,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 </head>
 <body>
 <div class="app">
+<div class="side">
 <header class="appbar">
  <h1 class="brand">Strings Coach</h1>
  <div class="seg inst" role="group" aria-label="Instrument">
@@ -186,15 +190,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
 </header>
 <p class="msg" id="msg" role="status" aria-live="polite"></p>
 <div class="work">
- <div class="stage" id="stage">
-  <canvas id="cv" aria-label="3D fingerboard showing the current note positions"></canvas>
-  <div class="now" id="now" aria-live="polite"></div>
-  <div class="tuner" id="tuner" hidden aria-live="off"><div class="tn" id="tnNote">–</div><div class="tbar" aria-hidden="true"><i class="tz"></i><i id="tnNeedle"></i></div><div class="tc" id="tnC"></div></div>
-  <div id="refs" hidden></div>
-  <div class="pres" id="pres" role="status" aria-live="polite"></div>
-  <div class="hint">Drag to turn · scroll or pinch to zoom · drop a file here to open it</div>
-  <div class="drop">Drop a MusicXML (.musicxml, .xml, .mxl) or MIDI (.mid) file</div>
- </div>
  <div class="score" id="score" aria-label="Notation with fingerings. Select a note to jump to it."></div>
 </div>
 <footer class="dock" aria-label="Playback and practice">
@@ -212,6 +207,18 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <option value="watch">Watch only</option><option value="tuner">Tuner</option><option value="live">Find my note</option><option value="wait">Wait for me</option><option value="mark">Marked play-through</option></select>
   <button type="button" id="pstart" class="primary">Start</button></div>
 </footer>
+</div>
+<div class="right">
+ <div class="stage" id="stage">
+  <canvas id="cv" aria-label="3D fingerboard showing the current note positions"></canvas>
+  <div class="now" id="now" aria-live="polite"></div>
+  <div class="tuner" id="tuner" hidden aria-live="off"><div class="tn" id="tnNote">–</div><div class="tbar" aria-hidden="true"><i class="tz"></i><i id="tnNeedle"></i></div><div class="tc" id="tnC"></div></div>
+  <div id="refs" hidden></div>
+  <div class="pres" id="pres" role="status" aria-live="polite"></div>
+  <div class="hint">Drag to turn · scroll or pinch to zoom · drop a file here to open it</div>
+  <div class="drop">Drop a MusicXML (.musicxml, .xml, .mxl) or MIDI (.mid) file</div>
+ </div>
+</div>
 <aside class="drawer" id="drawer" hidden aria-label="Learn">
  <div class="dhead"><h2>Learn</h2><button type="button" id="drawerX" aria-label="Close">✕</button></div>
  <section class="practice">
@@ -426,6 +433,7 @@ function init3d(){
   cam.position.sub(P).multiplyScalar(f).add(P);ctl.target.sub(P).multiplyScalar(f).add(P);ctl.update();dirty=true;
  },{capture:true,passive:false});
  new ResizeObserver(resize).observe(stage);
+ {let rt=0,lw=0;new ResizeObserver(()=>{const w=$('score').clientWidth;if(Math.abs(w-lw)<30)return;lw=w;clearTimeout(rt);rt=setTimeout(()=>{if(events.length){renderScore();markScore(cur)}},200)}).observe($('score'))}
  let lt=performance.now();const loop=()=>{requestAnimationFrame(loop);const now=performance.now(),dt=Math.min(.05,(now-lt)/1000);lt=now;if(playing)tick();if(hand&&stepHand(dt))dirty=true;followHand();if(vibs.length&&animVib(now))dirty=true;ctl.update();if(dirty){renderer.render(scene,cam);dirty=false}};loop();
  return true;
 }
@@ -886,13 +894,20 @@ function renderScore(){
   const c=pickClef(ps,clef),sc=c!==clef,sk=m.fifths!==prevKey,st=`${m.beats}/${m.bt}`!==prevTs;
   clef=c;prevKey=m.fifths;prevTs=`${m.beats}/${m.bt}`;
   const w=Math.max(96,34+items[mi].length*34+(sc?38:0)+(sk?10*Math.abs(m.fifths)+8:0)+(st?28:0));
-  return{c,sc,sk,st,w};
+  return{c,sc,sk,st,w,base:34+items[mi].length*34};
  });
- const H=200,total=plan.reduce((a,p)=>a+p.w,0)+24;
+ /* wrap bars into lines that fit the score panel; every line restates clef and key signature */
+ const avail=Math.max(320,box.clientWidth-24),ROWH=150;let row=0,x0=10;
+ plan.forEach((P,mi)=>{const m=M[mi];
+  if(x0>10&&x0+P.w>avail){row++;x0=10;P.sc=true;P.sk=!!m.fifths;P.w=Math.max(96,P.base+38+(m.fifths?10*Math.abs(m.fifths)+8:0)+(P.st?28:0))}
+  P.row=row;P.x=x0;x0+=P.w;});
+ /* stretch each line to the full width */
+ for(let r=0;r<=row;r++){const L=plan.filter(p=>p.row===r),used=L.reduce((a,p)=>a+p.w,0),k=r<row||used>avail*.6?avail/used:1;let x=10;L.forEach(p=>{p.w*=k;p.x=x;x+=p.w})}
+ const H=(row+1)*ROWH+20,total=avail+14;
  const R=new VF.Renderer(box,VF.Renderer.Backends.SVG);R.resize(total,H);const ctx=R.getContext();
- let x=10;const ties=[],last={};
+ const ties=[],last={};
  M.forEach((m,mi)=>{
-  const P=plan[mi],stv=new VF.Stave(x,52,P.w);x+=P.w;
+  const P=plan[mi],stv=new VF.Stave(P.x,52+P.row*ROWH,P.w);
   if(P.sc)stv.addClef(P.c,'default',inst.id==='guitar'?'8vb':undefined);
   if(P.sk&&m.fifths)stv.addKeySignature(KEYN[m.fifths]);
   if(P.st)stv.addTimeSignature(`${m.beats}/${m.bt}`);
@@ -928,7 +943,7 @@ function markScore(i){
  const box=$('score');box.querySelectorAll('g.cur').forEach(g=>g.classList.remove('cur'));
  const ids=noteEls[i]||[];let first=null;
  for(const id of ids){const g=document.getElementById(id);if(g){g.classList.add('cur');first=first||g}}
- if(first){const bb=first.getBBox();box.scrollLeft=Math.max(0,bb.x-box.clientWidth/2)}
+ if(first){const bb=first.getBBox();const top=bb.y-60;if(top<box.scrollTop||top>box.scrollTop+box.clientHeight-140)box.scrollTo({top:Math.max(0,top-20),behavior:'smooth'})}
 }
 function setCur(i,force){
  if(i===cur&&!force)return;cur=i;
@@ -1400,9 +1415,10 @@ function loadStep(g,i){
  PATH.step={g,i};$('plevel').value=GRADES[g].lv;
  if(st.k==='scale')makeScale({pc:st.pc,type:st.type,oct:st.oct,root:st.root,bpm:st.bpm,pat:st.pat||'straight',title:stTitle(st)});
  else{
-  const spq=60/st.bpm,notes=[];let q=0;
+  const spq=60/st.bpm,notes=[],ts=st.ts||[4,4],barQ=ts[0]*4/ts[1];let q=st.pick?barQ-st.pick:0; /* a pickup starts late in the first bar */
   let pm=null;st.seq.forEach(([m,b,sp0])=>{const up=pm==null||m>=pm,sp=sp0||(st.chrom&&pm!=null&&m%12!==pm%12?spell(m,up?1:-1):spell(m,st.fifths));pm=m;notes.push(Object.assign({t:q*spq,d:b*spq*.95,q,qd:b,m},sp));q+=b}); /* études carry their own degree spelling; chromatic studies: sharps up, flats down */
-  setSong({title:st.t,parts:[{name:st.t,notes}],measures:buildMeasures(Math.ceil(q/4)*4,[{q:0,beats:4,bt:4}],[{q:0,fifths:st.fifths}])});
+  notes.forEach(n=>n.t=(n.q-(st.pick?barQ-st.pick:0))*spq); /* time from the first note */
+  setSong({title:st.t,parts:[{name:st.t,notes}],measures:buildMeasures(Math.ceil(q/barQ-1e-6)*barQ,[{q:0,beats:ts[0],bt:ts[1]}],[{q:0,fifths:st.fifths}])});
   setRate(1);$('oct').value='0';rebuild();
  }
  $('pmode').value='mark';$('pmode').dispatchEvent(new Event('change'));
@@ -1429,7 +1445,7 @@ function drawPath(){
  const sec=(k,h)=>{const its=list.map((st,i)=>({st,i})).filter(x=>x.st.sec===k);return its.length?`<h4>${h}</h4><ol class="steps">${its.map(x=>card(x.st,x.i)).join('')}</ol>`:''};
  $('psteps').innerHTML=(info.focus.length?`<div class="focus"><b>Technique introduced in ${esc(GRADES[g].n)}</b><ul>${info.focus.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'')
   +(open?'':`<p class="small">🔒 Pass every step in ${esc(GRADES[GRADE_KEYS[GRADE_KEYS.indexOf(g)-1]].n)} to open this grade (or tick “Teacher: unlock all steps”).</p>`)
-  +sec('tech','Technical studies')+sec('scale','Scales and arpeggios')+sec('etude','Études (original, playable here)')
+  +sec('song','🎄 Christmas song')+sec('tech','Technical studies')+sec('scale','Scales and arpeggios')+sec('etude','Études (original, playable here)')
   +(info.books.length?`<div class="books"><b>Published études to choose from</b> <span class="small">(public-domain collections; approximate level, teacher’s choice — not playable in the app)</span><ul>${info.books.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'');
  const done=list.filter((_,i)=>P[stepId(g,i)]&&P[stepId(g,i)].pass).length;$('pcount').textContent=`${done} of ${list.length} passed in ${GRADES[g].n}`;
  drawRep();
@@ -1577,6 +1593,71 @@ for(const id of ['cello','bass','guitar']){
  for(const g of ['prelim','g1'])PATHS[id][g].forEach(st=>{st.sec=st.k==='scale'&&!/^Study/.test(st.t)?'scale':/^Study/.test(st.t)?'etude':'tech'});
  for(const g of ['g2','g3','g4','g5','g6']){PATHS[id][g]=GR[id][g].items}
 }
+/* ---------- Christmas songs (traditional carols, public domain) ----------
+   Melodies are written in semitones above the tonic (C = 0) with lengths in crotchets.
+   Grades 5 and 6 use original variations: the melody kept on the beat, with quaver or semiquaver
+   figuration built from the scale around it. */
+const CAROLS={
+ jingle:{n:'Jingle Bells',ts:[4,4],pick:0,mel:[[4,1],[4,1],[4,2],[4,1],[4,1],[4,2],[4,1],[7,1],[0,1.5],[2,.5],[4,4],[5,1],[5,1],[5,1.5],[5,.5],[5,1],[4,1],[4,1],[4,.5],[4,.5],[4,1],[2,1],[2,1],[4,1],[2,2],[7,2],
+   [4,1],[4,1],[4,2],[4,1],[4,1],[4,2],[4,1],[7,1],[0,1.5],[2,.5],[4,4],[5,1],[5,1],[5,1],[5,1],[5,1],[4,1],[4,1],[4,.5],[4,.5],[7,1],[7,1],[5,1],[2,1],[0,4]]},
+ wish:{n:'We Wish You a Merry Christmas',ts:[3,4],pick:1,mel:[[-5,1],[0,1],[0,.5],[2,.5],[0,.5],[-1,.5],[-3,1],[-3,1],[-3,1],[2,1],[2,.5],[4,.5],[2,.5],[0,.5],[-1,1],[-5,1],[-5,1],[4,1],[4,.5],[5,.5],[4,.5],[2,.5],[0,1],[-3,1],[-5,.5],[-5,.5],[-3,1],[2,1],[-1,1],[0,2],
+   [-5,1],[0,1],[0,1],[0,1],[-1,2],[-1,1],[0,1],[-1,1],[-3,1],[-5,2],[2,1],[4,1],[2,.5],[2,.5],[0,.5],[0,.5],[7,1],[-5,1],[-5,.5],[-5,.5],[-3,1],[2,1],[-1,1],[0,3]]},
+ deck:{n:'Deck the Halls',ts:[4,4],pick:0,mel:[[7,1.5],[5,.5],[4,1],[2,1],[0,1],[2,1],[4,1],[0,1],[2,.5],[4,.5],[5,.5],[2,.5],[4,1.5],[2,.5],[0,1],[-1,1],[0,2],
+   [7,1.5],[5,.5],[4,1],[2,1],[0,1],[2,1],[4,1],[0,1],[2,.5],[4,.5],[5,.5],[2,.5],[4,1.5],[2,.5],[0,1],[-1,1],[0,2],
+   [2,1.5],[4,.5],[5,1],[2,1],[4,1.5],[5,.5],[7,1],[2,1],[4,.5],[6,.5],[7,1],[9,.5],[11,.5],[12,1],[11,1],[9,1],[7,2],
+   [7,1.5],[5,.5],[4,1],[2,1],[0,1],[2,1],[4,1],[0,1],[9,.5],[9,.5],[9,.5],[9,.5],[7,1.5],[5,.5],[4,1],[2,1],[0,2]]},
+ silent:{n:'Silent Night',ts:[6,8],pick:0,mel:[[7,1.5],[9,.5],[7,1],[4,3],[7,1.5],[9,.5],[7,1],[4,3],[14,2],[14,1],[11,3],[12,2],[12,1],[7,3],
+   [9,2],[9,1],[12,1.5],[11,.5],[9,1],[7,1.5],[9,.5],[7,1],[4,3],[9,2],[9,1],[12,1.5],[11,.5],[9,1],[7,1.5],[9,.5],[7,1],[4,3],
+   [14,2],[14,1],[17,1.5],[14,.5],[11,1],[12,3],[16,3],[12,1.5],[7,.5],[4,1],[7,1.5],[5,.5],[2,1],[0,3]]},
+ joy:{n:'Joy to the World',ts:[4,4],pick:0,mel:[[12,1],[11,.75],[9,.25],[7,1.5],[5,.5],[4,1],[2,1],[0,1.5],[7,.5],[9,1.5],[9,.5],[11,1.5],[11,.5],[12,3],[12,.5],[12,.5],[11,.5],[9,.5],[7,.5],[7,.75],[5,.25],[4,.5],
+   [12,.5],[12,.5],[11,.5],[9,.5],[7,.5],[7,.75],[5,.25],[4,.5],[4,.5],[4,.5],[4,.5],[4,.5],[4,.25],[5,.25],[7,1.5],[5,.25],[4,.25],[2,.5],[2,.5],[2,.5],[2,.25],[4,.25],[5,1.5],[4,.25],[2,.25],
+   [0,.5],[12,1],[9,.5],[7,.75],[5,.25],[4,.5],[5,.5],[4,1],[2,1],[0,2]]}};
+const MAJ=[0,2,4,5,7,9,11];
+function scaleStep(rel,k){ /* the scale tone k steps above (or below) rel, in a major key */
+ const o=Math.floor(rel/12),r=((rel%12)+12)%12;let i=MAJ.indexOf(r);if(i<0){i=MAJ.findIndex(x=>x>r);if(i<0)i=7}
+ const j=i+k;return 12*(o+Math.floor(j/7))+MAJ[((j%7)+7)%7];
+}
+function vary(mel,kind){
+ if(!kind)return mel;const out=[];
+ for(const [m,b] of mel){
+  if(kind==='q'){ /* quavers: note, upper neighbour, note, lower neighbour … */
+   const n=Math.round(b/.5);if(n<2){out.push([m,b]);continue}const fig=[m,scaleStep(m,1),m,scaleStep(m,-1)];for(let i=0;i<n;i++)out.push([fig[i%4],.5]);
+  }else{ /* semiquavers: a run up a third and back on each beat */
+   const n=Math.round(b/.25);if(n<4){out.push([m,b]);continue}const fig=[m,scaleStep(m,1),scaleStep(m,2),scaleStep(m,1)];for(let i=0;i<n;i++)out.push([fig[i%4],.25]);
+  }
+ }
+ out[out.length-1]=[mel[mel.length-1][0],mel[mel.length-1][1]];return out;
+}
+function CAROL(id,o){
+ const c=CAROLS[id],kn=KN[o.pc].split('/'),fifths=MAJF[o.pc];
+ const seq=vary(c.mel,o.v).map(([r,b])=>[o.root+r,b]);
+ return{k:'notes',sec:'song',t:`${c.n}${o.v==='q'?' (variation in quavers)':o.v==='s'?' (variation in semiquavers)':''} in ${kn.length>1?kn[fifths<0?1:0]:kn[0]} major`,
+  f:o.f,fifths,bpm:o.bpm,seq,ts:c.ts,pick:c.pick};
+}
+const XMAS={
+ cello:{prelim:CAROL('jingle',{pc:2,root:50,bpm:80,f:'Two strings, first position: crisp, bouncy crotchets.'}),
+  g1:CAROL('wish',{pc:7,root:55,bpm:96,f:'Three-four time with a pickup; light quavers on the D and A strings.'}),
+  g2:CAROL('deck',{pc:0,root:48,bpm:84,f:'Dotted rhythms and a forward extension for the F♯.'}),
+  g3:CAROL('silent',{pc:2,root:50,bpm:60,f:'Six-eight lilt; shift to 4th position for the high notes.'}),
+  g4:CAROL('joy',{pc:9,root:57,bpm:72,f:'Descending scale from the top of the A string: one clean shift down.'}),
+  g5:CAROL('deck',{pc:3,root:63,bpm:76,v:'q',f:'Melody on the beat with neighbour-note quavers, in thumb position.'}),
+  g6:CAROL('jingle',{pc:9,root:69,bpm:84,v:'s',f:'Brilliant semiquaver runs high on the A string.'})},
+ bass:{prelim:CAROL('jingle',{pc:7,root:31,bpm:80,f:'E and A strings: even, ringing crotchets.'}),
+  g1:CAROL('wish',{pc:0,root:36,bpm:96,f:'Three-four with a pickup across three strings.'}),
+  g2:CAROL('deck',{pc:5,root:29,bpm:84,f:'Dotted rhythms in half and first position.'}),
+  g3:CAROL('silent',{pc:7,root:31,bpm:60,f:'Long phrases; shifts up the G string for the high notes.'}),
+  g4:CAROL('joy',{pc:2,root:38,bpm:72,f:'A descending scale from the neck heel.'}),
+  g5:CAROL('deck',{pc:9,root:45,bpm:72,v:'q',f:'Neighbour-note quavers around the tune, up to thumb position.'}),
+  g6:CAROL('jingle',{pc:9,root:45,bpm:80,v:'s',f:'Semiquaver runs across the upper register.'})},
+ guitar:{prelim:CAROL('jingle',{pc:0,root:60,bpm:80,f:'Top two strings, first position: i-m alternation.'}),
+  g1:CAROL('wish',{pc:7,root:55,bpm:96,f:'Three-four with a pickup; rest strokes.'}),
+  g2:CAROL('deck',{pc:2,root:50,bpm:84,f:'Dotted rhythms across four strings.'}),
+  g3:CAROL('silent',{pc:0,root:48,bpm:60,f:'Singing six-eight melody, legato.'}),
+  g4:CAROL('joy',{pc:2,root:62,bpm:72,f:'A descending scale from the upper positions down to first position.'}),
+  g5:CAROL('deck',{pc:9,root:57,bpm:72,v:'q',f:'Neighbour-note quavers around the tune: even i-m, positions I to IV.'}),
+  g6:CAROL('jingle',{pc:11,root:59,bpm:84,v:'s',f:'Semiquaver runs up a third and back on every beat: fast, even i-m.'})}};
+for(const id in XMAS)for(const g in XMAS[id])PATHS[id][g].push(XMAS[id][g]);
+
 const GINFO={cello:{prelim:{focus:['Holding the cello and bow; open strings','First-position finger patterns on each string','One-octave scales in D, G and C'],books:[]},g1:{focus:['First position on all four strings with extensions','Two-octave C major; first minor scales','Simple slurs and string crossings'],books:['Sebastian Lee: 40 Easy Studies, Op. 101 (first studies)']}},
  bass:{prelim:{focus:['Holding the bass and bow; open strings','Simandl first position (1-2-4)','One-octave G and F major'],books:[]},g1:{focus:['Half and first positions on all strings','Minor scales; first arpeggios','Even pizzicato and arco'],books:['Franz Simandl: New Method, Part 1 (first exercises)']}},
  guitar:{prelim:{focus:['Posture; rest stroke with i and m','Thumb (p) on the bass strings','First-position notes on the top three strings'],books:[]},g1:{focus:['First position on all six strings','Two-octave G major and E minor','p-i-m arpeggios'],books:['Fernando Sor: Op. 60 (first lessons)']}}};

@@ -1375,13 +1375,13 @@ function drawMarks(){
  }else bowObj=null;
  setHandGoal(c,liveOv?.2:playing&&events[cur+1]?(events[cur+1].t-events[cur].t)/rate()*.7:.22);
  /* the guide finger's slide, drawn on its string as a slim track with an arrowhead */
- /* solid hand, but the strings show through the fingertips: faint copies of the strings drawn over the
-    fingertip zone only (from the 1st to the 4th fingertip, plus a little either side) */
- if(hand&&hand.goal&&hand.root.visible){
-  const xs=FK.filter(k=>k!=='T').map(k=>hand.goal.tips[k].x),pad=.8*W(xs[0]),xa=Math.max(.2,Math.min(...xs)-pad),xb=Math.min(xEnd()-.2,Math.max(...xs)+pad);
-  const sm=new THREE.MeshBasicMaterial({color:0xd9d4ca,depthTest:false,transparent:true,opacity:.6});
-  inst.open.forEach((_,si)=>{const pts=[];for(let k=0;k<=10;k++){const x=xa+(xb-xa)*k/10;pts.push(new V3(x,yS(si,x)+.02,Z(si,x)))}
-   const tb=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),10,strR(si)*.9,6,false),sm);tb.renderOrder=3;marks.add(tb)});
+ /* solid hand; only the fingertip pads are see-through: a short piece of string shows directly under each
+    fingertip that is on (or just above) a string, nowhere else on the fingers */
+ if(hand&&hand.goal&&hand.root.visible&&c){
+  const sm=new THREE.MeshBasicMaterial({color:0xd9d4ca,depthTest:false,transparent:true,opacity:.65});
+  c.ss.forEach((si,i)=>{const o=c.os[i];if(!o)return;const x0=stopX(o),h=.35*Math.max(.9,W(x0)/4),pts=[];
+   for(let k=0;k<=4;k++){const x=x0-h+2*h*k/4;pts.push(new V3(x,yS(si,x)+.02,Z(si,x)))}
+   const tb=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),4,strR(si)*.9,6,false),sm);tb.renderOrder=3;marks.add(tb)});
  }
  const nxs=!liveOv&&sol[cur+1]&&sol[cur]&&isShift(cur+1)?guideOf(sol[cur],sol[cur+1],handGoal(sol[cur+1])):null; /* the shift coming up next */
  if(nxs&&$('guides').checked){

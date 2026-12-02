@@ -509,11 +509,12 @@ function drawMarks(){
  }else bowObj=null;
  setHandGoal(c,liveOv?.2:playing&&events[cur+1]?(events[cur+1].t-events[cur].t)/rate()*.7:.22);
  /* the guide finger's slide, drawn on its string as a slim track with an arrowhead */
- if(hand&&hand.guide&&$('guides').checked){
-  const gd=hand.guide,pts=[];for(let k=0;k<=16;k++){const x=gd.xa+(gd.xb-gd.xa)*k/16;pts.push(new V3(x,yS(gd.s,x)+.18,Z(gd.s,x)))}
+ const nxs=!liveOv&&sol[cur+1]&&sol[cur]&&isShift(cur+1)?guideOf(sol[cur],sol[cur+1],handGoal(sol[cur+1])):null; /* the shift coming up next */
+ if(nxs&&$('guides').checked){
+  const gd=nxs,pts=[];for(let k=0;k<=16;k++){const x=gd.xa+(gd.xb-gd.xa)*k/16;pts.push(new V3(x,yS(gd.s,x)+.18,Z(gd.s,x)))}
   const mat=new THREE.MeshBasicMaterial({color:cssCol('--acc'),depthTest:false,transparent:true,opacity:.85});
-  const ln=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),24,.12*MS(),8,false),mat);ln.renderOrder=4;marks.add(ln);
-  const end=pts[pts.length-1],dir=end.clone().sub(pts[pts.length-2]).normalize(),cone=new THREE.Mesh(new THREE.ConeGeometry(.35*MS(),.9*MS(),12),mat);
+  const ln=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),24,.18*MS(),8,false),mat);ln.renderOrder=4;marks.add(ln);
+  const end=pts[pts.length-1],dir=end.clone().sub(pts[pts.length-2]).normalize(),cone=new THREE.Mesh(new THREE.ConeGeometry(.45*MS(),1.1*MS(),12),mat);
   cone.position.copy(end);cone.quaternion.setFromUnitVectors(new V3(0,1,0),dir);cone.renderOrder=4;marks.add(cone);
  }
  dirty=true;
@@ -918,6 +919,8 @@ function setCur(i,force){
   if(isShift(i)){const a=sol[i-1],gi=a.fs.findIndex(f=>f!==0&&f!=='T'),nf=c.fs.find(f=>f!==0&&f!=='T');
    const gtxt=gi<0?' · from the open string, so no guide finger':` · guide finger ${a.fs[gi]} slides on the ${esc(inst.str[a.ss[gi]])} string`+(String(nf)===String(a.fs[gi])?' (same-finger shift)':`, then finger ${nf==null?'':nf} drops`);
    w+=`<div class="warn">Shift ${c.fr.p>a.fr.p||c.fr.kind==='thumb'?'up':'down'} from ${esc(posLabel(inst,a).split(' ·')[0])}${gtxt}</div>`}
+  if(sol[i+1]&&isShift(i+1)){const b=sol[i+1],gi=c.fs.findIndex(f=>f!==0&&f!=='T');
+   w+=`<div class="warn">Get ready to shift ${b.fr.p>c.fr.p||b.fr.kind==='thumb'?'up':'down'} to ${esc(posLabel(inst,b).split(' ·')[0])}${gi<0?'':`: finger ${c.fs[gi]} will guide on the ${esc(inst.str[c.ss[gi]])} string (red arrow)`}</div>`}
   if(e.ns.some(n=>n.moved))w+='<div class="warn">Moved by an octave to fit the instrument</div>';
   if(bows[i])w=`<div class="row"><b class="bowg">${bows[i]==='down'?'⊓':'V'}</b>${bows[i]==='down'?'Down-bow':'Up-bow'}</div>`+w;
   if(e.drop)w+=`<div class="warn">Chord trimmed: lowest ${e.drop>1?e.drop+' notes':'note'} left out</div>`;

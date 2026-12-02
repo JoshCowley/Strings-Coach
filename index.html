@@ -1812,7 +1812,9 @@ function renderScore(){
  for(let r=0;r<=row;r++){const L=plan.filter(p=>p.row===r),used=L.reduce((a,p)=>a+p.w,0),k=r<row||used>avail*.6?avail/used:1;let x=10;L.forEach(p=>{p.w*=k;p.x=x;x+=p.w})}
  const H=(row+1)*ROWH+20,total=avail+14;
  const R=new VF.Renderer(box,VF.Renderer.Backends.SVG);R.resize(total,H);const ctx=R.getContext();
- const ties=[],last={},firstSn={},snRow={};
+ const ties=[],last={},firstSn={},snRow={},fingL=[];
+ /* from Grade 3 on, learning-path pieces are read without finger numbers in the notation (the 3D board still shows them) */
+ const noFing=(()=>{try{return !!PATH.step&&GRADE_KEYS.indexOf(PATH.step.g)>=3}catch(_){return false}})();
  M.forEach((m,mi)=>{
   const P=plan[mi],stv=new VF.Stave(P.x,52+P.row*ROWH,P.w);
   if(P.sc)stv.addClef(P.c,'default',inst.id==='guitar'?'8vb':undefined);
@@ -1831,8 +1833,7 @@ function renderScore(){
     ps.forEach((p,k)=>{const kk=p.step+p.oct,cur=kk in state?state[kk]:(ka[p.step]||0);
      if(!it.cont&&p.alt!==cur)sn.addModifier(new VF.Accidental(ACC[p.alt]),k);state[kk]=p.alt});
     if(!it.cont&&bows[it.i]&&(!bowPlan[it.i]||bowPlan[it.i].ix[0]===it.i))sn.addModifier(new VF.Articulation(bows[it.i]==='down'?'am':'a|').setPosition(VF.Modifier.Position.ABOVE),0);
-    if(!it.cont&&c)ps.forEach(p=>{const f=c.fs[c.ms.indexOf(p.m)];
-     sn.addModifier(new VF.Annotation(f==='T'?'T':String(f)).setFont('Inter, Arial, sans-serif',11,'bold').setVerticalJustification(VF.Annotation.VerticalJustify.TOP),0)});
+    if(!it.cont&&c&&!noFing)fingL.push({sn,i:it.i,row:P.row,stv,fs:ps.map(p=>{const f=c.fs[c.ms.indexOf(p.m)];return f==='T'?'T':String(f)})});
     sn.setAttribute('id','e'+it.i+'_'+noteEls[it.i].length);noteEls[it.i].push('vf-e'+it.i+'_'+noteEls[it.i].length);
     if(it.cont&&last[it.i])ties.push([last[it.i],sn,ps.length]);last[it.i]=sn;if(!it.cont){firstSn[it.i]=sn;snRow[it.i]=P.row}
    }
@@ -1845,11 +1846,20 @@ function renderScore(){
   v.draw(ctx,stv);beams.forEach(b=>b.setContext(ctx).draw());
  });
  for(const[a,b,n]of ties){const ix=[...Array(n).keys()];try{new VF.StaveTie({first_note:a,last_note:b,first_indices:ix,last_indices:ix}).setContext(ctx).draw()}catch(_){}}
+ const inSlur=new Set();{let st=null;events.forEach((e,i)=>{if(e.ns.some(n=>n.sl)&&st==null)st=i;if(st!=null)inSlur.add(i);if(e.ns.some(n=>n.sle)&&st!=null&&i>st)st=null})}
  /* slurs: one curve per slurred group (split where a slur runs onto the next line) */
  {let st=null;events.forEach((e,i)=>{const sl=e.ns.some(n=>n.sl),se=e.ns.some(n=>n.sle);
   if(sl&&st==null)st=i;
   if(se&&st!=null&&i>st){let a=st;for(let k=st+1;k<=i;k++){if(snRow[k]!==snRow[a]||k===i){const z=snRow[k]===snRow[a]?k:k-1;
      if(z>a&&firstSn[a]&&firstSn[z])try{new VF.Curve(firstSn[a],firstSn[z],{cps:[{x:0,y:10},{x:0,y:10}]}).setContext(ctx).draw()}catch(_){};a=k}}st=null}});}
+ /* finger numbers: drawn last, on their own level above the note, its bow mark and any slur, so nothing covers them */
+ ctx.save();ctx.setFont('Inter, Arial, sans-serif',11,'bold');
+ for(const L of fingL){let top=Math.min(L.stv.getYForLine(0)-6,...L.sn.getYs())-12;
+  if(bows[L.i]&&(!bowPlan[L.i]||bowPlan[L.i].ix[0]===L.i))top-=16;if(inSlur.has(L.i))top-=14;L.top=top}
+ const rowTop={};for(const L of fingL)rowTop[L.row]=Math.min(rowTop[L.row]??1e9,L.top); /* one tidy level per line of music */
+ for(const L of fingL){const x=L.sn.getAbsoluteX()+(L.sn.getGlyphWidth?L.sn.getGlyphWidth()/2:5)-3;
+  L.fs.slice().reverse().forEach((f,k)=>ctx.fillText(f,x,rowTop[L.row]-k*12));}
+ ctx.restore();
 }
 function markScore(i){
  const box=$('score');box.querySelectorAll('g.cur').forEach(g=>g.classList.remove('cur'));
@@ -1979,6 +1989,7 @@ function tick(){
 
 /* ---------- Loading ---------- */
 async function loadFile(file){
+ try{PATH.step=null}catch(_){}
  if(!file)return;
  msg('Reading '+file.name+'…');
  try{
@@ -2000,6 +2011,7 @@ function setSong(s){
  $('part').value=best;rebuild();
 }
 function demo(){
+ try{PATH.step=null}catch(_){}
  setSong({title:'Demo',parts:[
   {name:'Ode to Joy (Beethoven) in D',notes:demoNotes(inst,'ode')},
   {name:'D major scale, two octaves',notes:demoNotes(inst,'scale')}],measures:buildMeasures(32,[{q:0,beats:4,bt:4}],[{q:0,fifths:2}])});

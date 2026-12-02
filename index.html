@@ -1212,6 +1212,55 @@ const X=o=>inst.L*(1-Math.pow(2,-o/12));
    M maps the model into board space (origin at the nut centre, +x to the bridge, +y out of the fingerboard, real centimetres);
    strings[] are each string's nut and bridge points in that space, highest string first. */
 const MD={"cello":{"unit":1,"M":[0.00012030952348141,-2.1415769879240543e-05,-102.694091796875,0,-101.10478210449219,17.99721908569336,-0.0001222007122123614,0,17.99721908569336,101.10478210449219,2.7182899762597093e-21,0,124.003662109375,-27.64803695678711,-0.02599986083805561,1],"mir":false,"hide":["strings"],"strings":[{"nut":[0.002,0.01,-1.013],"br":[68.96,-0.227,-2.477]},{"nut":[0.007,0.038,-0.356],"br":[69.041,0.232,-0.917]},{"nut":[0.006,0.035,0.355],"br":[69.041,0.229,0.917]},{"nut":[-0.015,-0.083,1.013],"br":[68.958,-0.234,2.477]}],"xEnd":58.42,"wNut":2.82,"wEnd":6.04,"bmin":[-18.3,-30.4,-24.5],"bmax":[124.1,0.4,24.5]},"bass":{"unit":1,"M":[0.00020068000594619662,-5.701900226995349e-05,-0.7508403658866882,0,-0.7222526669502258,0.20521289110183716,-0.0002086231834255159,0,0.20521290600299835,0.7222526669502258,0,0,156.10853576660156,-50.56040573120117,0.032724808901548386,1],"mir":false,"hide":["strings.001","strings.002","strings.003","strings.004"],"strings":[{"nut":[0,0,-1.896],"br":[105.972,-0.101,-4.198]},{"nut":[0,0,-0.571],"br":[106.045,0.156,-1.374]},{"nut":[0,0,0.597],"br":[106.044,0.156,1.381]},{"nut":[-0.001,0,1.87],"br":[105.939,-0.21,4.19]}],"xEnd":80.68,"wNut":4.82,"wEnd":10.23,"bmin":[-25.6,-55.3,-37.1],"bmax":[163.4,3.8,37.2]}};
+/* ---------- Violin: an original model built in code ----------
+   Proportions follow a full-size violin: string length 32.5 cm, fingerboard 27 cm, body 35.5 cm long
+   (upper bout about 16.8 cm, waist 11 cm, lower bout 20.6 cm), bridge level with the f-hole notches.
+   Board space as for the other instruments: origin at the nut centre, +x to the bridge, +y out of the fingerboard. */
+/*MDV*/MD.violin={proc:true,unit:1,xEnd:27,wNut:2.35,wEnd:4.2,bmin:[-12,-6,-11],bmax:[49,2,11],
+ strings:[{nut:[0,.1,-.8],br:[32.5,.95,-1.7]},{nut:[0,.1,-.27],br:[32.5,1.0,-.57]},{nut:[0,.1,.27],br:[32.5,1.0,.57]},{nut:[0,.1,.8],br:[32.5,.95,1.7]}]};
+function violinModel(){
+ const g=new THREE.Group(),f=$('flip').checked?-1:1;
+ const varnish=new THREE.MeshPhysicalMaterial({color:0x5e2610,roughness:.38,clearcoat:.5,clearcoatRoughness:.25}),
+  ebony=mat(0x15110e,{roughness:.35}),maple=mat(0xd9b77e,{roughness:.6}),dark=new THREE.MeshBasicMaterial({color:0x140a05});
+ /* body outline: half-width along the body (t = 0 at the neck end) */
+ const pts=[[0,3.2],[.03,6.2],[.1,8.1],[.19,8.4],[.29,7.6],[.38,5.9],[.47,5.5],[.56,6.2],[.66,9.0],[.77,10.3],[.88,9.7],[.96,7.2],[1,3.0]];
+ const curve=new THREE.SplineCurve(pts.map(([t,w])=>new THREE.Vector2(t,w))),BL=35.5,x0=13,topY=-2.1,depth=3.0;
+ const side=curve.getPoints(60),sh=new THREE.Shape();
+ sh.moveTo(x0,0);side.forEach(p=>sh.lineTo(x0+p.x*BL,p.y));sh.lineTo(x0+BL,0);side.slice().reverse().forEach(p=>sh.lineTo(x0+p.x*BL,-p.y));sh.closePath();
+ const bodyG=new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:true,bevelThickness:.45,bevelSize:.35,bevelSegments:4,curveSegments:48});
+ bodyG.rotateX(-Math.PI/2);bodyG.translate(0,topY-depth-.45,0);
+ const body=new THREE.Mesh(bodyG,varnish);body.castShadow=body.receiveShadow=true;g.add(body);
+ /* f-holes: S-curves with round eyes, either side of the bridge */
+ for(const s of [-1,1]){
+  const c=new THREE.CatmullRomCurve3([[28.3,3.3],[29.6,4.2],[31.4,4.4],[33.4,3.9],[35.2,4.1],[36.3,4.8]].map(([x,z])=>new THREE.Vector3(x,topY+.02,s*z)));
+  const fh=new THREE.Mesh(new THREE.TubeGeometry(c,40,.17,6,false),dark);fh.scale.y=.15;fh.position.y=topY*.85;g.add(fh);
+  for(const [x,z,r] of [[28.3,3.3,.32],[36.3,4.8,.36]]){const e=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.06,16),dark);e.position.set(x,topY+.03,s*z);g.add(e)}
+ }
+ /* fingerboard and neck (from the shared board shapes), nut */
+ const fb=new THREE.Mesh(boardGeom(),ebony);fb.castShadow=fb.receiveShadow=true;g.add(fb);
+ const nk=new THREE.Mesh(neckGeom(),varnish);nk.castShadow=true;g.add(nk);
+ const nut=new THREE.Mesh(new THREE.BoxGeometry(.5,.6,2.5),ebony);nut.position.set(-.25,-.15,0);g.add(nut);
+ /* bridge: maple, curved top under the strings */
+ const br=new THREE.Mesh(new THREE.BoxGeometry(.4,3.1,4.1),maple);br.position.set(32.5,topY+1.55-.05,0);br.castShadow=true;g.add(br);
+ /* tailpiece (wide end at the bridge), saddle, end button, chinrest on the G-string side */
+ const tp=new THREE.Shape();tp.moveTo(0,-2.1);tp.lineTo(11,-1.0);tp.lineTo(11,1.0);tp.lineTo(0,2.1);tp.closePath();
+ const tpG=new THREE.ExtrudeGeometry(tp,{depth:.55,bevelEnabled:true,bevelThickness:.12,bevelSize:.12,bevelSegments:2});tpG.rotateX(-Math.PI/2);tpG.translate(36,topY+.9,0);
+ const tail=new THREE.Mesh(tpG,ebony);tail.castShadow=true;g.add(tail);
+ const btn=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,1,14),ebony);btn.rotation.z=Math.PI/2;btn.position.set(x0+BL+.3,topY-1.4,0);g.add(btn);
+ const chin=new THREE.Mesh(new THREE.CylinderGeometry(2.9,3.1,.8,32),ebony);chin.scale.set(1,1,.7);chin.position.set(45,topY+.3,f*5.2);chin.castShadow=true;g.add(chin);
+ /* strings beyond the bridge to the tailpiece */
+ MD.violin.strings.forEach(s=>{const a=new V3(...s.br),b=new V3(37,topY+1.5,s.br[2]*.62);a.z*=f;b.z*=f;g.add(cyl(a,b,.05,mat(0xbfb7a6,{metalness:.7,roughness:.3})))});
+ /* pegbox, pegs and scroll */
+ const pb=new THREE.Mesh(new THREE.BoxGeometry(7.2,2.3,2.4),varnish);pb.position.set(-4.4,-1.4,0);pb.castShadow=true;g.add(pb);
+ const pbo=new THREE.Mesh(new THREE.BoxGeometry(6.2,.1,1.5),dark);pbo.position.set(-4.4,-.24,0);g.add(pbo);
+ [-1.6,-3.2,-4.8,-6.4].forEach((x,i)=>{const s=i%2?1:-1;
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.22,.3,4.4,10),ebony);shaft.rotation.x=Math.PI/2;shaft.position.set(x,-1.3,s*.6);g.add(shaft);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),ebony);head.scale.set(.9,1.05,.32);head.position.set(x,-1.3,s*3.1);g.add(head)});
+ for(const [r,t] of [[1.55,.5],[.95,.42],[.45,.35]]){const sc=new THREE.Mesh(new THREE.TorusGeometry(r,t,10,28),varnish);sc.scale.z=2.6;sc.position.set(-9.6,-1.3,0);sc.castShadow=true;g.add(sc)}
+ const sd=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.7,1.4,24),varnish);sd.rotation.x=Math.PI/2;sd.position.set(-9.6,-1.3,0);g.add(sd);
+ return g;
+}
+
 const whole=()=>inst.bowed&&!!MD[inst.id]&&$('whole').checked;
 const MS0=(s,x,k)=>{const m=MD[inst.id].strings[s],t=x/inst.L;return m.nut[k]+(m.br[k]-m.nut[k])*t};
 const xEnd=()=>whole()?MD[inst.id].xEnd:X(inst.maxOff)+1.2;
@@ -1271,6 +1320,7 @@ function neckGeom(){
 const models={};
 function addModel(parent){
  const id=inst.id,m=MD[id];
+ if(m.proc){parent.add(violinModel());dirty=true;return}
  const place=sc=>{const w=new THREE.Group();w.matrixAutoUpdate=false;w.matrix.fromArray(m.M);if($('flip').checked)w.matrix.premultiply(new THREE.Matrix4().makeScale(1,1,-1));w.add(sc);parent.add(w);dirty=true};
  if(models[id]&&models[id].scene){place(models[id].scene);return}
  if(models[id]&&models[id].loading){models[id].wait.push(place);return}
@@ -1489,7 +1539,7 @@ const handSide=()=>$('flip').checked?1:-1;
    wrist below and outside the hand, forearm angling down and away. Mirrored board space: hand on the -z side, +x towards the bridge, +y out of the board. */
 const HP={
  cello:{arch:1.6,cp:[.85,1,.18],fw:[0,.8,.58],nrm:[0,-.58,.8],ky:.4,kz:.36,thumb:'2',keep:true,hov:.11,sc:1.08,pad:0,slant:{'1':.1,'2':.05,'3':.02,'4':0},fore:[.6,-.3,-.75]},
- violin:{arch:1.6,cp:[.85,1,.18],fw:[0,.8,.58],nrm:[0,-.58,.8],ky:.4,kz:.36,thumb:'2',keep:true,hov:.11,sc:1.08,pad:0,slant:{'1':.1,'2':.05,'3':.02,'4':0},fore:[.6,-.3,-.75]},
+ violin:{arch:1.6,cp:[.85,1,.2],fw:[0,.88,.48],nrm:[0,-.48,.88],ky:.2,kz:.27,thumb:'2',keep:true,hov:.09,sc:1.05,pad:0,slant:{'1':.08,'2':.04,'3':.02,'4':0},fore:[.25,-.55,-.8]}, /* violin: palm below the neck on the G-string side, low knuckles, fingers rising from underneath to land on their tips; thumb opposite the 1st–2nd finger */
  bass:{arch:1.6,cp:[.85,1,.18],fw:[0,.8,.55],nrm:[0,-.55,.83],ky:.44,kz:.34,thumb:'12',keep:true,hov:.1,sc:1.08,pad:.07,padF:{'4':.015},cup:{'1':-.06,'2':0,'3':.04,'4':-.14},slant:{'1':.08,'2':.04,'4':0},fore:[.65,-.25,-.72]},
  guitar:{arch:1.6,cp:[.85,1,.2],fw:[-.15,.8,.58],nrm:[.08,-.58,.81],ky:.36,kz:.3,thumb:'2',keep:false,hov:.05,sc:1.05}
 };
@@ -1501,7 +1551,7 @@ function handGoal(c){
  for(const k of['2','3','4'])if(o[k]===undefined)o[k]=k==='3'&&o['4']!==undefined?o['4']-(inst.id==='bass'?.5:.45):o[String(k-1)]+1;
  const hx=k=>{const t=fr.p+o[k];return t>.2?stopX(Math.max(1,Math.round(t)))+(t-Math.round(t))*(X(t+1)-X(t)):X(.4)};
  /* Wb: fingerboard width here; Hs: hand-size unit (the close-up board is drawn wider than life, so the hand scales with it; on the real instrument the hand is life-size) */
- const xm=(hx('1')+hx('4'))/2,Wb=W(xm),Hs=whole()?(inst.id==='bass'?8.6:8):Wb,sc=Hs*P.sc/hand.midLen;
+ const xm=(hx('1')+hx('4'))/2,Wb=W(xm),Hs=whole()?({bass:8.6,cello:8,violin:7.2}[inst.id]||8):Wb,sc=Hs*P.sc/hand.midLen;
  let n1,a1,f1;
  if(P.fw){n1=new V3(...P.nrm).normalize();const fq=new V3(...P.fw).normalize();fq.addScaledVector(n1,-fq.dot(n1)).normalize();a1=new V3().crossVectors(fq,n1).normalize();f1=new V3().crossVectors(n1,a1)}
  else{n1=new V3(...P.nrm).normalize();a1=new V3(1,0,0);a1.addScaledVector(n1,-a1.dot(n1)).normalize();f1=new V3().crossVectors(n1,a1)}
@@ -1648,7 +1698,7 @@ function poseHandFor(h){
 /* ---------- Bow ---------- */
 function drawBow(c,e,dirn){
  bowObj=null;if(rhand)rhand.root.visible=false;if(!inst.bowed||!c||!dirn)return;
- const xb=(xEnd()+inst.L)*.5,zs=c.ss.map(s=>Z(s,xb)),zc=(Math.min(...zs)+Math.max(...zs))/2,Wb=whole()?(inst.id==='bass'?29:30):W(xEnd()); /* real bow is about 70–72 cm */
+ const xb=(xEnd()+inst.L)*.5,zs=c.ss.map(s=>Z(s,xb)),zc=(Math.min(...zs)+Math.max(...zs))/2,Wb=whole()?({bass:29,cello:30,violin:31}[inst.id]||30):W(xEnd()); /* real bow is about 70–72 cm */
  const f=$('flip').checked?-1:1,sg=(dirn==='down'?1:-1)*f; /* the frog leads on a down-bow */
  const g=new THREE.Group();marks.add(g);
  const stick=new THREE.Mesh(new THREE.CylinderGeometry(.11*MS(),.14*MS(),Wb*2.4,10),mat(0x5a3b22));stick.rotation.x=Math.PI/2;stick.position.y=1.1*MS();g.add(stick);

@@ -112,93 +112,109 @@ label.chk{display:inline-flex;gap:8px;align-items:center;min-height:44px;font-si
 label.chk input{width:20px;height:20px;accent-color:var(--acc)}
 @media(max-width:600px){.now .nm{font-size:22px}.hint{display:none}.stage{height:clamp(440px,66vh,620px)}.now{top:auto;bottom:10px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+/* ---- one-screen app layout ---- */
+html,body{height:100%}body{margin:0;overflow:hidden}
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column}
+.appbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--card)}
+.brand{font:600 20px/1 Spectral,Georgia,serif;margin:0 8px 0 0;letter-spacing:-.01em}
+.appbar .seg button,.appbar .btn,.appbar select,.appbar summary,.appbar>button{min-height:38px}
+.appbar #part{max-width:260px}
+.menu{position:relative}.menu summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-weight:500}
+.menu summary::after{content:'▾';margin-left:6px;font-size:12px}.menu summary::-webkit-details-marker{display:none}
+.menu .pop{position:absolute;z-index:30;top:calc(100% + 6px);left:0;min-width:300px;max-width:min(92vw,420px);background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:10px 14px;display:flex;flex-direction:column;gap:2px}
+.menu .pop .legend{margin-top:8px;font-size:13px}.row2{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;font-size:15px}
+#learnBtn{margin-left:auto}
+.msg{margin:0;padding:0 14px;min-height:0;font-size:13.5px}.msg:empty{display:none}
+.work{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:8px 14px}
+.work .stage{flex:1;min-height:200px;height:auto;margin-top:0}
+.work .score{flex:0 0 auto;max-height:19vh;overflow:auto}.work .score svg{display:block}
+button:disabled{opacity:.45;cursor:not-allowed}
+.dock{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 14px;border-top:1px solid var(--line);background:var(--card)}
+.dock .grp{display:flex;align-items:center;gap:6px}.dock .gl{font-size:13px;color:var(--mute);font-weight:500}
+.dock button,.dock select{min-height:38px}.dock #seek{width:clamp(90px,11vw,240px)}.dock .gl{font-size:13px}.dock .tempo .gl{font-size:18px;color:var(--ink)}
+.dock button{padding:0 10px}.dock #bpm{width:56px}
+.dock .meter{width:44px;margin:0}.dock .tempo .trow button{padding:0 7px}
+.dock #pmode{max-width:190px}
+.stage .pres{position:absolute;left:12px;bottom:12px;max-width:min(440px,60%);max-height:45%;overflow:auto;background:color-mix(in srgb,var(--card) 94%,transparent);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px;z-index:4}
+.stage .pres:empty{display:none}
+.stage #refs{position:absolute;right:12px;top:118px;background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:10px;padding:6px 8px;z-index:4;margin:0}
+.drawer{position:fixed;z-index:40;top:0;right:0;bottom:0;width:min(560px,100vw);background:var(--card);border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.12);overflow:auto;padding:12px 18px 24px}
+.drawer .dhead{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-12px;background:var(--card);padding:8px 0;z-index:2}
+.drawer .practice{border:0;padding:0;margin:0;background:none}.drawer .cols{display:block;margin-top:18px}.drawer .cols>div{margin-bottom:16px}
+.drawer .steps{grid-template-columns:1fr}
+@media(max-width:700px){.brand{display:none}.dock{gap:6px 10px}.hint{display:none}}
 </style>
 </head>
 <body>
-<header class="band" style="padding-bottom:0">
- <p class="eyebrow">Strings Coach · cello, double bass and acoustic guitar</p>
- <h1>See where every note sits</h1>
- <p class="sub">Load a MusicXML or MIDI file and watch the fingering play out on the board.</p>
-</header>
-<main class="band" style="padding-top:18px">
- <div class="bar" role="group" aria-label="Setup">
-  <div class="fld"><span id="instLbl">Instrument</span>
-   <div class="seg" role="group" aria-labelledby="instLbl">
+<div class="app">
+<header class="appbar">
+ <h1 class="brand">Strings Coach</h1>
+ <div class="seg inst" role="group" aria-label="Instrument">
     <button type="button" data-inst="cello" aria-pressed="true">Cello</button>
     <button type="button" data-inst="bass" aria-pressed="false">Double bass</button>
     <button type="button" data-inst="guitar" aria-pressed="false">Guitar</button>
-   </div></div>
-  <div class="fld"><span>Music</span>
-   <label class="btn primary" for="file">Open MusicXML or MIDI…</label>
+   </div>
+ <label class="btn primary" for="file">Open MusicXML or MIDI…</label>
    <input id="file" type="file">
-  </div>
-  <div class="fld"><label for="part"><span style="font-size:13px;color:var(--mute);font-weight:500">Part or track</span></label><select id="part"></select></div>
-  <div class="fld"><label for="line"><span style="font-size:13px;color:var(--mute);font-weight:500">Notes to show</span></label>
-   <select id="line"><option value="all">All notes</option><option value="top">Top line only</option><option value="bottom">Bottom line only</option></select></div>
-  <div class="fld"><label for="oct"><span style="font-size:13px;color:var(--mute);font-weight:500">Octave</span></label>
-   <select id="oct"><option value="auto">Auto-fit</option><option value="-2">Down 2</option><option value="-1">Down 1</option><option value="0">As written</option><option value="1">Up 1</option><option value="2">Up 2</option></select></div>
-  <div class="fld tempo"><label for="bpm"><span style="font-size:13px;color:var(--mute);font-weight:500">Tempo (♩ =)</span></label>
-   <div class="trow"><button type="button" data-pct="-10" aria-label="10 percent slower">−10%</button><button type="button" data-pct="-5" aria-label="5 percent slower">−5%</button>
-   <input id="bpm" type="number" min="20" max="300" step="1" value="100" inputmode="numeric">
-   <button type="button" data-pct="5" aria-label="5 percent faster">+5%</button><button type="button" data-pct="10" aria-label="10 percent faster">+10%</button>
-   <button type="button" id="pct" title="Back to the written tempo">100%</button></div></div>
-  <div class="fld"><span style="font-size:13px;color:var(--mute);font-weight:500">Metronome</span><div class="trow"><label class="chk"><input type="checkbox" id="metro"> On</label>
-   <label class="sr" for="mvol">Metronome volume</label><select id="mvol"><option value=".15">Soft</option><option value=".35" selected>Medium</option><option value=".7">Loud</option></select></div></div>
- </div>
- <p class="msg" id="msg" role="status" aria-live="polite"></p>
-
- <div class="stage" id="stage">
-  <canvas id="cv" aria-label="3D fingerboard showing the current note positions"></canvas>
-  <div class="now" id="now" aria-live="polite"></div>
-  <div class="tuner" id="tuner" hidden aria-live="off"><div class="tn" id="tnNote">–</div><div class="tbar" aria-hidden="true"><i class="tz"></i><i id="tnNeedle"></i></div><div class="tc" id="tnC"></div></div>
-  <div class="hint">Drag to turn · scroll or pinch to zoom · drop a file here to open it</div>
-  <div class="drop">Drop a MusicXML (.musicxml, .xml, .mxl) or MIDI (.mid) file</div>
- </div>
-
- <div class="score" id="score" aria-label="Notation with fingerings. Select a note to jump to it."></div>
-
- <div class="transport">
-  <button type="button" id="prev" aria-label="Previous note">◀</button>
-  <button type="button" id="play" class="primary">▶ Play</button>
-  <button type="button" id="next" aria-label="Next note">▶︎|</button>
-  <input type="range" id="seek" min="0" max="1" step="0.01" value="0" aria-label="Position in the piece">
-  <span class="time" id="time">0:00 / 0:00</span>
-  <label class="chk"><input type="checkbox" id="snd" checked> Sound</label>
-  <span class="time" id="sndst" aria-live="polite"></span>
-  <label class="chk"><input type="checkbox" id="guides" checked> Finger guides</label>
+ <label class="sr" for="part">Part or track</label><select id="part"></select>
+ <details class="menu"><summary>View</summary><div class="pop">
+  <label class="row2"><span>Notes to show</span><select id="line"><option value="all">All notes</option><option value="top">Top line only</option><option value="bottom">Bottom line only</option></select></label>
+  <label class="row2"><span>Octave</span><select id="oct"><option value="auto">Auto-fit</option><option value="-2">Down 2</option><option value="-1">Down 1</option><option value="0">As written</option><option value="1">Up 1</option><option value="2">Up 2</option></select></label>
+  <label class="chk"><input type="checkbox" id="snd" checked> Sound <span class="time" id="sndst" aria-live="polite"></span></label>
+  <label class="chk"><input type="checkbox" id="guides" checked> Finger guides and shift arrows</label>
+  <label class="chk"><input type="checkbox" id="names"> Note names instead of finger numbers</label>
   <label class="chk"><input type="checkbox" id="whole" checked> Whole instrument</label>
-  <label class="chk"><input type="checkbox" id="hand" checked> Hands</label>
-  <label class="chk"><input type="checkbox" id="names"> Note names</label>
+  <label class="chk"><input type="checkbox" id="hand" checked> Hand</label>
   <label class="chk"><input type="checkbox" id="anim" checked> Smooth moves</label>
   <label class="chk"><input type="checkbox" id="flip"> <span id="flipLbl">Flip strings</span></label>
   <button type="button" id="view">Reset view</button>
- </div>
-
- <div class="legend" aria-label="Finger colours">
+  <div class="legend" aria-label="Finger colours">
   <span><i class="badge b0">0</i> Open string</span>
   <span><i class="badge b1">1</i> Index</span><span><i class="badge b2">2</i> Middle</span>
   <span><i class="badge b3">3</i> Ring</span><span><i class="badge b4">4</i> Little</span>
   <span><i class="badge bT">T</i> Thumb</span>
   <span>Finger numbers are written above the notes.</span>
  </div>
-
- <section class="practice" aria-labelledby="prH">
-  <p class="eyebrow">Practice</p>
-  <h2 id="prH">Play along: Strings Coach listens</h2>
-  <p class="lede">Turn on the microphone, then pick a mode. Works best with the instrument close to the microphone and the room quiet.</p>
-  <div class="bar">
-   <div class="fld"><span>Microphone</span><button type="button" id="mic" aria-pressed="false">🎙 Start listening</button></div>
-   <div class="fld"><label for="pmode"><span>Mode</span></label><select id="pmode">
-    <option value="watch">Watch only</option><option value="tuner">Tuner</option><option value="live">Find my note</option><option value="wait">Wait for me</option><option value="mark">Marked play-through</option></select></div>
-   <div class="fld"><label for="plevel"><span>Level</span></label><select id="plevel">
-    <option value="beginner">Beginner (±35 cents, ±250 ms)</option><option value="intermediate" selected>Intermediate (±25 cents, ±150 ms)</option><option value="advanced">Advanced (±15 cents, ±90 ms)</option></select></div>
-   <div class="fld"><label for="pgate"><span>Room</span></label><select id="pgate"><option value="-56">Quiet room</option><option value="-50" selected>Classroom</option><option value="-42">Noisy room</option></select></div>
-   <label class="chk"><input type="checkbox" id="pback"> Hear the music while marked (use headphones)</label>
-   <button type="button" id="pstart" class="primary">Start</button>
-  </div>
+ </div></details>
+ <details class="menu"><summary>Practice settings</summary><div class="pop">
+  <label class="row2"><span>Level</span><select id="plevel">
+    <option value="beginner">Beginner (±35 cents, ±250 ms)</option><option value="intermediate" selected>Intermediate (±25 cents, ±150 ms)</option><option value="advanced">Advanced (±15 cents, ±90 ms)</option></select></label>
+  <label class="row2"><span>Room</span><select id="pgate"><option value="-56">Quiet room</option><option value="-50" selected>Classroom</option><option value="-42">Noisy room</option></select></label>
+  <label class="chk"><input type="checkbox" id="pback"> Hear the music while marked (use headphones)</label>
+ </div></details>
+ <button type="button" id="learnBtn" class="primary" aria-expanded="false" aria-controls="drawer">Learn ▸</button>
+</header>
+<p class="msg" id="msg" role="status" aria-live="polite"></p>
+<div class="work">
+ <div class="stage" id="stage">
+  <canvas id="cv" aria-label="3D fingerboard showing the current note positions"></canvas>
+  <div class="now" id="now" aria-live="polite"></div>
+  <div class="tuner" id="tuner" hidden aria-live="off"><div class="tn" id="tnNote">–</div><div class="tbar" aria-hidden="true"><i class="tz"></i><i id="tnNeedle"></i></div><div class="tc" id="tnC"></div></div>
   <div id="refs" hidden></div>
-  <div class="meter" aria-hidden="true"><i id="lvl"></i></div>
   <div class="pres" id="pres" role="status" aria-live="polite"></div>
+  <div class="hint">Drag to turn · scroll or pinch to zoom · drop a file here to open it</div>
+  <div class="drop">Drop a MusicXML (.musicxml, .xml, .mxl) or MIDI (.mid) file</div>
+ </div>
+ <div class="score" id="score" aria-label="Notation with fingerings. Select a note to jump to it."></div>
+</div>
+<footer class="dock" aria-label="Playback and practice">
+ <div class="grp"><button type="button" id="prev" aria-label="Previous note">◀</button><button type="button" id="play" class="primary">▶ Play</button><button type="button" id="next" aria-label="Next note">▶︎|</button>
+  <input type="range" id="seek" min="0" max="1" step="0.01" value="0" aria-label="Position in the piece"><span class="time" id="time">0:00 / 0:00</span></div>
+ <div class="grp tempo"><span class="gl">♩ =</span><div class="trow"><button type="button" data-pct="-10" aria-label="10 percent slower">−10%</button><button type="button" data-pct="-5" aria-label="5 percent slower">−5%</button>
+   <input id="bpm" type="number" min="20" max="300" step="1" value="100" inputmode="numeric">
+   <button type="button" data-pct="5" aria-label="5 percent faster">+5%</button><button type="button" data-pct="10" aria-label="10 percent faster">+10%</button>
+   <button type="button" id="pct" title="Back to the written tempo">100%</button></div></div>
+ <div class="grp"><span class="gl">Metronome</span><label class="chk"><input type="checkbox" id="metro"> On</label>
+   <label class="sr" for="mvol">Metronome volume</label><select id="mvol"><option value=".15">Soft</option><option value=".35" selected>Medium</option><option value=".7">Loud</option></select></div>
+ <div class="grp"><button type="button" id="mic" aria-pressed="false">🎙 Start listening</button><div class="meter" aria-hidden="true"><i id="lvl"></i></div>
+  <button type="button" id="tunerBtn">Tuner</button>
+  <label class="sr" for="pmode">Practice mode</label><select id="pmode">
+    <option value="watch">Watch only</option><option value="tuner">Tuner</option><option value="live">Find my note</option><option value="wait">Wait for me</option><option value="mark">Marked play-through</option></select>
+  <button type="button" id="pstart" class="primary">Start</button></div>
+</footer>
+<aside class="drawer" id="drawer" hidden aria-label="Learn">
+ <div class="dhead"><h2>Learn</h2><button type="button" id="drawerX" aria-label="Close">✕</button></div>
+ <section class="practice">
   <h3>Learning path</h3>
   <p class="small">A graded course from first open strings to Grade 6 for the chosen instrument. Each grade introduces new technique and sets technical studies, scales and arpeggios, and études. Not an official exam syllabus. Studies marked “original” were written for Strings Coach. Progress is saved on this computer only.</p>
   <div class="bar"><div class="seg" role="group" aria-label="Grade" id="pgrades"></div>
@@ -224,8 +240,6 @@ label.chk input{width:20px;height:20px;accent-color:var(--acc)}
   </div>
   <p class="small">Scales start on the lowest tonic the instrument has. The fingering is worked out the same way as for pieces, so shifts and string crossings follow the usual conventions.</p>
  </section>
-
- <hr>
  <section class="cols">
   <div>
    <h2>How the fingering is worked out</h2>
@@ -256,7 +270,8 @@ label.chk input{width:20px;height:20px;accent-color:var(--acc)}
    </ul>
   </div>
  </section>
-</main>
+</aside>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -1417,7 +1432,7 @@ function loadHand(b64,done,pal){
  const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)).buffer;
  new THREE.GLTFLoader().parse(bin,'',gl=>{
   const root=new THREE.Group();root.add(gl.scene);
-  const skin=new THREE.MeshPhysicalMaterial({color:0xf4f2ee,roughness:.45,metalness:0,transmission:0,clearcoat:.3,clearcoatRoughness:.4,transparent:false,opacity:1,depthWrite:true,skinning:true}); /* white and translucent: soft enough to see the strings and finger marks behind */
+  const skin=new THREE.MeshPhysicalMaterial({color:0xf4f2ee,roughness:.45,metalness:0,transmission:0,clearcoat:.3,clearcoatRoughness:.4,transparent:false,opacity:1,depthWrite:true,side:THREE.DoubleSide,skinning:true}); /* white and translucent: soft enough to see the strings and finger marks behind */
   const J={};let arm=null;
   gl.scene.traverse(o=>{if(o.name)J[o.name]=o;if(o.name==='Armature')arm=o;if(o.isMesh){o.material=skin;o.castShadow=false;o.renderOrder=2;o.frustumCulled=false}});
   gl.scene.updateMatrixWorld(true);
@@ -2258,7 +2273,7 @@ function loadStep(g,i){
  }
  $('pmode').value='mark';$('pmode').dispatchEvent(new Event('change'));
  prMsg(`<b>${esc(stTitle(st))}</b> · ${esc(st.f)}<br>Practise with <b>Wait for me</b> if it’s new, then pass it in <b>Marked play-through</b>: ${GRADES[g].pass}% of notes green at ♩ = ${st.bpm}, ${GRADES[g].lv} level${st.k==='scale'||st.sec==='etude'&&st.seq&&st.seq.some(x=>x[1]<1)?' (quavers count as half beats)':''}.`);
- drawPath();$('stage').scrollIntoView({behavior:'smooth',block:'start'});
+ drawPath();setDrawer(false);
 }
 function recordPath(){
  if(!PATH.step||$('pmode').value!=='mark')return;
@@ -2434,6 +2449,13 @@ const GINFO={cello:{prelim:{focus:['Holding the cello and bow; open strings','Fi
 for(const id in GR)for(const g in GR[id])GINFO[id][g]={focus:GR[id][g].focus,books:GR[id][g].books};
 
 $('mic').addEventListener('click',()=>PR.on?micOff():micOn());
+/* drawer and quick tuner */
+const drawer=$('drawer');
+function setDrawer(o){drawer.hidden=!o;$('learnBtn').setAttribute('aria-expanded',o);$('learnBtn').textContent=o?'Learn ◂':'Learn ▸';if(o){drawPath();$('drawerX').focus()}}
+$('learnBtn').addEventListener('click',()=>setDrawer(drawer.hidden));$('drawerX').addEventListener('click',()=>{setDrawer(false);$('learnBtn').focus()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!drawer.hidden)setDrawer(false);document.querySelectorAll('details.menu[open]').forEach(d=>d.open=false)}});
+document.addEventListener('click',e=>{document.querySelectorAll('details.menu[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})});
+$('tunerBtn').addEventListener('click',()=>{const on=$('pmode').value==='tuner';$('pmode').value=on?'watch':'tuner';$('pmode').dispatchEvent(new Event('change'));$('tunerBtn').setAttribute('aria-pressed',!on)});
 $('pstart').addEventListener('click',()=>PR.running?prStop():prStart());
 $('pmode').addEventListener('change',()=>{if(PR.running)prStop(true);PR.liveM=null;if(liveOv){liveOv=null;setCur(cur,true)}
  const m=$('pmode').value;$('pstart').disabled=m==='watch'||m==='live'||m==='tuner';$('refs').hidden=m!=='tuner';if(m==='tuner')refRow();

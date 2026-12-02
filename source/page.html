@@ -851,10 +851,9 @@ function bowWords(pl){if(!pl)return'';const amt=Math.abs(pl.b-pl.a),lo=Math.min(
 function bowPos(p){const o=bowObj;return o.base.clone().addScaledVector(o.axis,o.fe*o.BL*.9*(2*p-1))}
 function slideBow(t){if(!bowObj)return;const o=bowObj,u=Math.min(1,Math.max(0,(t-o.t)/o.d)),p=o.a+(o.b-o.a)*u;
  o.g.position.copy(bowPos(p));
- /* the arrow lies along the bow from the point now on the string to the point where this note's travel stops:
-    at the start of a down-bow that is from the frog (or wherever the stroke begins) to the stopping place; it
-    shortens as that part of the bow passes the string, and disappears at the end of the note */
- const zl=q=>-o.fe*o.BL*.9*(2*q-1),z0=zl(p),z1=zl(o.b),len=Math.abs(z1-z0),dir=Math.sign(z1-z0)||1,ar=o.ar;
+ /* the arrow runs along the bow from the frog to the point on the bow where this note's travel stops; it rides
+    with the bow, so the arrowhead closes in on the string and reaches it as the note ends */
+ const zl=q=>-o.fe*o.BL*.9*(2*q-1),z0=zl(0),z1=zl(o.b),len=Math.abs(z1-z0),dir=Math.sign(z1-z0)||1,ar=o.ar;
  ar.visible=len>.3*MS();const sh=Math.max(.001,len-1.4*MS());
  ar.userData.shaft.scale.y=sh;ar.userData.shaft.position.z=z0+dir*sh/2;
  ar.userData.head.position.z=z0+dir*(sh+.7*MS());ar.userData.head.rotation.x=dir>0?Math.PI/2:-Math.PI/2;

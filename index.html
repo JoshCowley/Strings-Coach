@@ -44,7 +44,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .now{position:absolute;left:12px;top:12px;max-width:min(360px,calc(100% - 24px));background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:12px;padding:10px 14px;pointer-events:none}
 .now .nm{font:600 28px/1.1 Spectral,Georgia,serif}
 .now .row{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:4px}
-.bowg{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--acc);color:var(--acc-ink);font:700 15px Inter,sans-serif;flex:none}
+.bowg{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#1a8f86;color:#fff;font:700 15px Inter,sans-serif;flex:none}
 .now .pos{font-size:14px;color:var(--mute);margin-top:6px}
 .warn{font-size:13px;color:var(--acc);margin-top:4px}
 .drop{position:absolute;inset:0;display:none;place-items:center;background:color-mix(in srgb,var(--acc) 18%,transparent);font:600 20px Inter,sans-serif;border:3px dashed var(--acc);border-radius:14px}
@@ -1652,13 +1652,19 @@ function drawBow(c,e,dirn){
  const yb=Math.max(...c.ss.map(s=>yS(s,xb)));g.position.set(xb,yb+.25,zc);
  g.rotation.y=0; /* square across the strings: with the instrument upright on screen the stick is level with the floor */
  const axis=new V3(0,0,1).applyAxisAngle(new V3(0,1,0),g.rotation.y),pl=bowPlan[cur]||{a:dirn==='down'?0:1,b:dirn==='down'?1:0};
- const ac=cssCol('--acc'),ar=new THREE.Group();marks.add(ar);
- const am=new THREE.MeshBasicMaterial({color:ac,depthTest:false,transparent:true,opacity:.92});
- const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.22*MS(),.22*MS(),1,10),am);shaft.rotation.x=Math.PI/2;ar.add(shaft);shaft.renderOrder=4;
- const dirS=(pl.b>pl.a?1:-1)*f; /* the way the bow travels: towards the frog's side as the contact point heads for the tip */
- const head=new THREE.Mesh(new THREE.ConeGeometry(.6*MS(),1.4*MS(),18),am);head.rotation.x=dirS>0?Math.PI/2:-Math.PI/2;head.renderOrder=4;ar.add(head);
- ar.userData={shaft,head};marks.remove(ar);g.add(ar);ar.position.set(-1.6*MS(),.6*MS(),0); /* rides on the bow, just beside the stick (towards the fingerboard) */
- const sp=label(dirn==='down'?'⊓':'V','#fff',ac);sp.position.set(xb-3.2*MS(),yb+.6,zc);sp.scale.set(2.6*MS(),2.6*MS(),1);marks.add(sp);
+ const ac=cssCol('--acc'),TQ=0x1fb5a8,ar=new THREE.Group();g.add(ar);ar.position.set(-1.6*MS(),.6*MS(),0); /* rides on the bow, beside the stick */
+ /* bowing arrow (turquoise): anchored at the tip on a down-bow and at the frog on an up-bow, it runs along the bow to
+    where this note's travel stops and points the way the bow moves. When more notes follow in the same bow direction,
+    small breaks mark where each of them will stop. */
+ {const zl=q=>-f*BL*.9*(2*q-1),down=pl.b>pl.a,z0=zl(down?1:0),z1=zl(pl.b),dir=Math.sign(z1-z0)||1,am=new THREE.MeshBasicMaterial({color:TQ,depthTest:false,transparent:true,opacity:.95});
+  const brk=(pl.ix||[]).filter(j=>j>cur&&bowPlan[j]).map(j=>zl(bowPlan[j].b)).filter(z=>(z-z0)*dir>.6*MS()&&(z1-z)*dir>.6*MS()).sort((p,q)=>(p-q)*dir);
+  const pts=[z0,...brk,z1-dir*1.4*MS()],gap=.45*MS();
+  for(let k=0;k+1<pts.length;k++){const za=pts[k]+(k?gap/2:0)*dir,zb=pts[k+1]-(k+1<pts.length-1?gap/2:0)*dir,L=(zb-za)*dir;if(L<=.05)continue;
+   const seg=new THREE.Mesh(new THREE.CylinderGeometry(.22*MS(),.22*MS(),L,10),am);seg.rotation.x=Math.PI/2;seg.position.z=(za+zb)/2;seg.renderOrder=4;ar.add(seg)}
+  const head=new THREE.Mesh(new THREE.ConeGeometry(.6*MS(),1.4*MS(),18),am);head.rotation.x=dir>0?Math.PI/2:-Math.PI/2;head.position.z=Math.abs(z1-z0)>1.4*MS()?z1-dir*.7*MS():z1;head.renderOrder=4;ar.add(head);
+  ar.visible=true;} /* even when the stroke ends at the anchor end, the head still marks the stopping point */
+ const dirS=(pl.b>pl.a?1:-1)*f;
+ const sp=label(dirn==='down'?'⊓':'V','#fff','#1fb5a8');sp.position.set(xb-3.2*MS(),yb+.6,zc);sp.scale.set(2.6*MS(),2.6*MS(),1);marks.add(sp);
  bowObj={g,base:new V3(xb,yb+.25,zc),axis,fe:f,BL,a:pl.a,b:pl.b,ar,dirS,t:e.t,d:Math.max(.12,e.d)};
  slideBow(e.t);
 
@@ -1707,7 +1713,7 @@ function planBow(){
  for(const s of strokes){
   const amt=Math.max(.2,Math.min(1,s.T/Tmax)),dn=s.dir==='down';
   if(dn&&p+amt>1)p=Math.max(0,1-amt);if(!dn&&p-amt<0)p=Math.min(1,amt); /* not enough bow left: start where it fits */
-  for(const i of s.ix){const a=p,b=p+(dn?1:-1)*amt*Math.max(.1,events[i].d)/s.T;P[i]={a,b};p=b}
+  for(const i of s.ix){const a=p,b=p+(dn?1:-1)*amt*Math.max(.1,events[i].d)/s.T;P[i]={a,b,ix:s.ix};p=b}
  }
  return P;
 }
@@ -1717,12 +1723,6 @@ function bowWords(pl){if(!pl)return'';const amt=Math.abs(pl.b-pl.a),lo=Math.min(
 function bowPos(p){const o=bowObj;return o.base.clone().addScaledVector(o.axis,o.fe*o.BL*.9*(2*p-1))}
 function slideBow(t){if(!bowObj)return;const o=bowObj,u=Math.min(1,Math.max(0,(t-o.t)/o.d)),p=o.a+(o.b-o.a)*u;
  o.g.position.copy(bowPos(p));
- /* the arrow runs along the bow from the frog to the point on the bow where this note's travel stops; it rides
-    with the bow, so the arrowhead closes in on the string and reaches it as the note ends */
- const zl=q=>-o.fe*o.BL*.9*(2*q-1),z0=zl(0),z1=zl(o.b),len=Math.abs(z1-z0),dir=Math.sign(z1-z0)||1,ar=o.ar;
- ar.visible=len>.3*MS();const sh=Math.max(.001,len-1.4*MS());
- ar.userData.shaft.scale.y=sh;ar.userData.shaft.position.z=z0+dir*sh/2;
- ar.userData.head.position.z=z0+dir*(sh+.7*MS());ar.userData.head.rotation.x=dir>0?Math.PI/2:-Math.PI/2;
  dirty=true}
 function applyTheme(){if(!scene)return;scene.background=new THREE.Color(cssCol('--stage'));buildBoard();drawMarks()}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);

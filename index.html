@@ -49,7 +49,11 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .warn{font-size:13px;color:var(--acc);margin-top:4px}
 .drop{position:absolute;inset:0;display:none;place-items:center;background:color-mix(in srgb,var(--acc) 18%,transparent);font:600 20px Inter,sans-serif;border:3px dashed var(--acc);border-radius:14px}
 .stage.over .drop{display:grid}
-.tuner{position:absolute;right:12px;top:12px;width:190px;background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:12px;padding:8px 12px;text-align:center;pointer-events:none}
+.vseg{position:absolute;right:12px;top:12px;display:flex;background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;z-index:3}
+.vseg button{min-height:36px;padding:0 12px;border:0;border-radius:7px;background:transparent;font:500 13px/1 'IBM Plex Mono',ui-monospace,monospace;color:var(--mute);cursor:pointer}
+.vseg button[aria-pressed=true]{background:var(--ink);color:var(--paper,#f7f6f2)}.vseg button:disabled{opacity:.35;cursor:default}
+.vseg button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.tuner{position:absolute;right:12px;top:60px;width:190px;background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:12px;padding:8px 12px;text-align:center;pointer-events:none}
 .tuner .tn{font:600 30px/1.1 Spectral,Georgia,serif}.tuner .tc{font-size:13px;color:var(--mute);min-height:18px}
 .tbar{position:relative;height:14px;margin:6px 0 2px;border-radius:7px;background:linear-gradient(90deg,var(--line),color-mix(in srgb,#2f7d4f 35%,var(--card)) 42%,color-mix(in srgb,#2f7d4f 35%,var(--card)) 58%,var(--line))}
 .tbar .tz{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.5}
@@ -170,7 +174,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <label class="chk"><input type="checkbox" id="snd" checked> Sound <span class="time" id="sndst" aria-live="polite"></span></label>
   <label class="chk"><input type="checkbox" id="guides" checked> Finger guides and shift arrows</label>
   <label class="chk"><input type="checkbox" id="names" checked> Note names instead of finger numbers</label>
-  <label class="chk"><input type="checkbox" id="whole" checked> Whole instrument</label>
   <label class="chk"><input type="checkbox" id="hand" checked> Hand</label>
   <label class="chk"><input type="checkbox" id="anim" checked> Smooth moves</label>
   <label class="chk"><input type="checkbox" id="flip"> <span id="flipLbl">Flip strings</span></label>
@@ -215,6 +218,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
  <div class="stage" id="stage">
   <canvas id="cv" aria-label="3D fingerboard showing the current note positions"></canvas>
   <div class="now" id="now" aria-live="polite"></div>
+  <div class="vseg" role="group" aria-label="Instrument view"><button type="button" data-v="whole" aria-pressed="true">Whole</button><button type="button" data-v="neck" aria-pressed="false">Neck</button><button type="button" data-v="strings" aria-pressed="false">Strings</button></div>
   <div class="tuner" id="tuner" hidden aria-live="off"><div class="tn" id="tnNote">–</div><div class="tbar" aria-hidden="true"><i class="tz"></i><i id="tnNeedle"></i></div><div class="tc" id="tnC"></div></div>
   <div id="refs" hidden></div>
   <div class="pres" id="pres" role="status" aria-live="polite"></div>
@@ -999,7 +1003,12 @@ const X=o=>inst.L*(1-Math.pow(2,-o/12));
 const MD={"cello":{"unit":1,"M":[0.00012030952348141,-2.1415769879240543e-05,-102.694091796875,0,-101.10478210449219,17.99721908569336,-0.0001222007122123614,0,17.99721908569336,101.10478210449219,2.7182899762597093e-21,0,124.003662109375,-27.64803695678711,-0.02599986083805561,1],"mir":false,"hide":["strings"],"strings":[{"nut":[0.002,0.01,-1.013],"br":[68.96,-0.227,-2.477]},{"nut":[0.007,0.038,-0.356],"br":[69.041,0.232,-0.917]},{"nut":[0.006,0.035,0.355],"br":[69.041,0.229,0.917]},{"nut":[-0.015,-0.083,1.013],"br":[68.958,-0.234,2.477]}],"xEnd":58.42,"wNut":2.82,"wEnd":6.04,"bmin":[-18.3,-30.4,-24.5],"bmax":[124.1,0.4,24.5]},"bass":{"unit":1,"M":[0.00020068000594619662,-5.701900226995349e-05,-0.7508403658866882,0,-0.7222526669502258,0.20521289110183716,-0.0002086231834255159,0,0.20521290600299835,0.7222526669502258,0,0,156.10853576660156,-50.56040573120117,0.032724808901548386,1],"mir":false,"hide":["strings.001","strings.002","strings.003","strings.004"],"strings":[{"nut":[0,0,-1.896],"br":[105.972,-0.101,-4.198]},{"nut":[0,0,-0.571],"br":[106.045,0.156,-1.374]},{"nut":[0,0,0.597],"br":[106.044,0.156,1.381]},{"nut":[-0.001,0,1.87],"br":[105.939,-0.21,4.19]}],"xEnd":80.68,"wNut":4.82,"wEnd":10.23,"bmin":[-25.6,-55.3,-37.1],"bmax":[163.4,3.8,37.2]}};
 /* Violin: the user's supplied 3D model (models/violin.json), strings removed and simplified to about 70k triangles. */
 MD.violin={"unit":1,"M":[45.41020584106445,59.36947250366211,-39.04479217529297,0,-63.21864700317383,54.91175842285156,9.970870018005371,0,32.444305419921875,23.901487350463867,74.0770034790039,0,23.228012084960938,-3.791025161743164,7.6935811042785645,1],"mir":false,"hide":[],"strings":[{"nut":[-0.001,-0.019,-0.662],"br":[32.493,-0.172,-1.698]},{"nut":[0.001,0.017,-0.262],"br":[32.505,0.102,-0.532]},{"nut":[0.002,0.054,0.241],"br":[32.507,0.154,0.548]},{"nut":[-0.003,-0.052,0.683],"br":[32.495,-0.083,1.682]}],"xEnd":26.95,"wNut":2.47,"wEnd":4.15,"bmin":[-9.8,-9.6,-10.1],"bmax":[48.2,0.1,10]};
-const whole=()=>inst.bowed&&!!MD[inst.id]&&$('whole').checked;
+/* three views: the whole instrument (bowed instruments with a model), the neck close up, or the strings alone
+   (no wood: frets, tapes and position marks stay as the reference for where the fingers land) */
+let VIEW='whole';
+const whole=()=>VIEW==='whole'&&inst.bowed&&!!MD[inst.id],stringsOnly=()=>VIEW==='strings';
+function vsegSync(){const v=VIEW==='whole'&&!(inst.bowed&&MD[inst.id])?'neck':VIEW;document.querySelectorAll('.vseg button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.v===v));if(b.dataset.v==='whole')b.disabled=!(inst.bowed&&MD[inst.id])})}
+function setView(v){VIEW=v;vsegSync();if(hand)hand.cur=null;buildBoard();drawMarks()}
 const MS0=(s,x,k)=>{const m=MD[inst.id].strings[s],t=x/inst.L;return m.nut[k]+(m.br[k]-m.nut[k])*t};
 const xEnd=()=>whole()?MD[inst.id].xEnd:X(inst.maxOff)+1.2;
 /* String 0 is the highest string. Guitar: highest string on top (chart and tab view). Cello and bass: nut at the top, strings lowest to highest from left to right (C G D A, E A D G), left hand from the right. */
@@ -1066,7 +1075,7 @@ function addModel(parent){
   const sc=gl.scene;sc.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.DoubleSide}}if(/^strings/.test(o.name))o.visible=false});
   models[id].scene=sc;models[id].loading=false;const w=models[id].wait;models[id].wait=[];
   if(inst.id===id&&whole()){for(const f of w)f(sc)}msg('');resetView();
- },undefined,()=>{models[id]={failed:true};msg('The 3D '+inst.name.toLowerCase()+' could not load, so the close-up board is shown.',1);$('whole').checked=false;buildBoard();drawMarks()});
+ },undefined,()=>{models[id]={failed:true};msg('The 3D '+inst.name.toLowerCase()+' could not load, so the close-up board is shown.',1);setView('neck')});
 }
 function across(x,col,lift){
  const w=W(x),pts=[];for(let j=0;j<=20;j++){const z=-w/2+w*j/20;pts.push(new THREE.Vector3(x,hTop(x,z)+lift,z))}
@@ -1125,25 +1134,27 @@ function buildBoard(){
  board=new THREE.Group();rig.add(board);
  const xe=xEnd(),L=inst.L;
  if(whole()){addModel(board)}else{
+ if(!stringsOnly()){
  const bm=new THREE.Mesh(boardGeom(),mat(inst.wood,{roughness:.38}));bm.receiveShadow=true;bm.castShadow=true;board.add(bm);
  const nk=new THREE.Mesh(neckGeom(),mat(inst.id==='guitar'?0x6b3a1e:0x7a4a26,{roughness:.45}));nk.receiveShadow=true;board.add(nk);
+ }
  const nut=new THREE.Mesh(new THREE.BoxGeometry(.6,1,W(0)),mat(0xe8dfcc));nut.position.set(-.7,Math.max(...inst.open.map((_,s)=>yS(s,0)))-.55,0);board.add(nut);
  const yL=Math.max(...inst.open.map((_,s)=>yS(s,L))),br=new THREE.Mesh(new THREE.BoxGeometry(.5,yL+1.3,W(xe)*1.05),mat(0xc9a46a));br.position.set(L,yL-(yL+1.3)/2+.05,0);board.add(br);
  if(inst.id==='guitar'){
-  const fm=mat(0xc9c4b8,{metalness:.6,roughness:.35});
+  const so=stringsOnly(),fm=mat(so?0x8d8473:0xc9c4b8,{metalness:so?.2:.6,roughness:.35});
   for(let n=1;n<=inst.maxOff;n++){const x=X(n),f=new THREE.Mesh(new THREE.BoxGeometry(.18,.22,W(x)*.98),fm);f.position.set(x,.08,0);board.add(f)}
-  const dm=mat(0xefe7d6);
+  const dm=mat(so?0x8c3b2e:0xefe7d6);
   for(const n of [3,5,7,9,12,15,17,19]){const x=(X(n)+X(n-1))/2;for(const z of n===12?[-W(x)*.2,W(x)*.2]:[0]){const d=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.04,20),dm);d.position.set(x,.02,z);board.add(d)}}
- }else if($('guides').checked&&!whole()){
+ }else if(($('guides').checked||stringsOnly())&&!whole()){
   const gm=new THREE.MeshBasicMaterial({color:0xe9e2d0,transparent:true,opacity:.75});
-  for(const o of inst.tapes)board.add(across(X(o),0xe9e2d0,.02));
-  const tm=new THREE.MeshBasicMaterial({color:0x8d8473});
+  for(const o of inst.tapes)board.add(across(X(o),stringsOnly()?0x8c3b2e:0xe9e2d0,.02));
+  const tm=new THREE.MeshBasicMaterial({color:stringsOnly()?0x4a4740:0x8d8473});
   for(let o=1;o<=inst.maxOff;o++){const x=X(o);for(const sgn of[-1,1]){const t=new THREE.Mesh(new THREE.BoxGeometry(.08,.02,o%12===0?.7:.35),tm);const z=sgn*(W(x)/2-.25);t.position.set(x,hTop(x,z)+.01,z);board.add(t)}}
  }
  }
  strMeshes=inst.open.map((_,s)=>{
   const r=.06+.05*s/(inst.open.length-1)*(inst.bowed?1.6:1);
-  const m=cyl(new THREE.Vector3(-.7,yS(s,-.7),Z(s,-.7)),new THREE.Vector3(L,yS(s,L),Z(s,xe)*1.05),r,mat(0xbfb7a6,{metalness:.7,roughness:.3}));m.castShadow=true;
+  const m=cyl(new THREE.Vector3(-.7,yS(s,-.7),Z(s,-.7)),new THREE.Vector3(L,yS(s,L),Z(s,xe)*1.05),r,stringsOnly()?mat(0x4a4740,{metalness:.3,roughness:.4}):mat(0xbfb7a6,{metalness:.7,roughness:.3}));m.castShadow=true;
   board.add(m);return m;
  });
  const lc=cssCol('--mute');
@@ -1170,7 +1181,7 @@ function drawMarks(){
  strMeshes.forEach(m=>{m.material.emissive=new THREE.Color(0);m.visible=true});vibs=[];
  const c=liveOv?liveOv.c:sol[cur],nx=liveOv?null:sol[cur+1],ev=liveOv?liveOv.e:events[cur];
  if(c)c.ss.forEach((s,i)=>{
-  const o=c.os[i],L=inst.L,xe=xEnd(),r=strR(s),sm=mat(0xbfb7a6,{metalness:.7,roughness:.3,emissive:inst.bowed||!o?0x6a2a10:0x2a1a08});
+  const o=c.os[i],L=inst.L,xe=xEnd(),r=strR(s),sm=mat(stringsOnly()?0x4a4740:0xbfb7a6,{metalness:stringsOnly()?.3:.7,roughness:.3,emissive:inst.bowed||!o?0x6a2a10:0x2a1a08});
   const nutP=new THREE.Vector3(-.7,yS(s,-.7),Z(s,-.7)),brP=new THREE.Vector3(L,yS(s,L),Z(s,xe)*1.05);let from=nutP;
   if(o){const P=pressPt(s,o);strMeshes[s].visible=false;const a=cyl(nutP,P,r,sm),b=cyl(P,brP,r,sm);a.castShadow=b.castShadow=true;marks.add(a,b);from=P}
   /* vibrating length: from the stopping point (or nut) to the bridge */
@@ -2608,7 +2619,7 @@ $('pstart').disabled=true;drawPath();
 /* ---------- Events ---------- */
 document.querySelectorAll('[data-inst]').forEach(b=>b.addEventListener('click',()=>{
  document.querySelectorAll('[data-inst]').forEach(x=>x.setAttribute('aria-pressed',x===b));
- inst=INST[b.dataset.inst];$('flip').checked=false;$('whole').disabled=!MD[inst.id];loadBank(inst.id);sndStatus();stage.classList.toggle('tall',inst.bowed);resize();buildBoard();
+ inst=INST[b.dataset.inst];$('flip').checked=false;vsegSync();loadBank(inst.id);sndStatus();stage.classList.toggle('tall',inst.bowed);resize();buildBoard();
  if(PR.running)prStop(true);liveOv=null;PR.liveC=null;PR.liveM=null;PR.liveSet=null;if(PR.on)engineSetup();PATH.step=null;drawPath();
  if(!song||song.title==='Demo')demo();else rebuild();
 }));
@@ -2625,7 +2636,7 @@ $('next').addEventListener('click',()=>{stop();setCur(Math.min(events.length-1,c
 $('seek').addEventListener('input',e=>{const was=playing;stop();off=+e.target.value;setCur(findEv(off));off=+e.target.value;showTime(off);if(was)play()});
 $('score').addEventListener('click',e=>{const g=e.target.closest('g[id^="vf-e"]');if(g){stop();setCur(+g.id.slice(4).split('_')[0])}});
 $('flip').addEventListener('change',()=>{buildBoard();drawMarks()});
-$('whole').addEventListener('change',()=>{if(hand)hand.cur=null;buildBoard();drawMarks()});
+document.querySelectorAll('.vseg button').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.v)));
 $('names').addEventListener('change',()=>{if(sol[cur]){drawMarks();dirty=true}});
 $('hand').addEventListener('change',()=>{if(hand){hand.root.visible=$('hand').checked;dirty=true}if(rhand&&sol[cur])drawMarks()});
 $('guides').addEventListener('change',()=>{buildBoard();drawMarks()});

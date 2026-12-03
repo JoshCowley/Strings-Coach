@@ -123,12 +123,14 @@ html,body{height:100%}body{margin:0;overflow:hidden}
 .app{height:100vh;height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto}
 .right{min-height:0;padding:8px 8px 0;display:flex}.right .stage{flex:1;height:auto;margin:0;min-height:0}
 .menuBtn{position:absolute;left:12px;top:12px;z-index:5;min-height:40px;padding:0 14px;font-weight:600;background:var(--card);border:1px solid var(--line);border-radius:10px}
-.stage .now{top:62px}
+.stage .now{top:60px;max-width:240px;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--card) 80%,transparent)}
+.stage .now:empty{display:none}.stage .now .nm{font-size:19px}.stage .now .row{font-size:12.5px;margin-top:2px;gap:6px}.stage .now .row .badge{transform:scale(.85)}.stage .now .pos{font-size:12px;margin-top:3px}.stage .now .warn,.stage .now .shift{font-size:12px}
+@media(max-width:700px){.stage .now{top:auto;bottom:8px;left:8px;max-width:calc(100% - 16px)}.stage .now .row,.stage .now .pos{display:none}}
 .ribbon{border-top:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;min-width:0}
 .rbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:6px 12px}
 .rbar .grp{display:flex;align-items:center;gap:6px}.rbar button{min-height:38px;padding:0 10px}.rbar #bpm{width:58px;min-height:38px}
 .rbar .tempo .gl{font-size:18px}.rbar .msg{flex:1;padding:0;min-width:120px}
-.ribbon .score{margin:0 8px 8px;height:214px;min-height:0;overflow-x:auto;overflow-y:hidden;border-radius:10px}
+.ribbon .score{margin:0 8px 6px;height:184px;min-height:0;overflow-x:auto;overflow-y:hidden;border-radius:10px}
 .side{position:fixed;left:0;top:0;bottom:0;width:min(400px,92vw);z-index:45;background:var(--card);border-right:1px solid var(--line);box-shadow:8px 0 30px rgba(0,0,0,.14);overflow:auto}
 .side[hidden]{display:none}
 .side .appbar{flex-direction:column;align-items:stretch;flex-wrap:nowrap;border:0;padding:12px 16px 20px;gap:10px}
@@ -1126,7 +1128,9 @@ function init3d(){
  let lt=performance.now();const loop=()=>{requestAnimationFrame(loop);const now=performance.now(),dt=Math.min(.05,(now-lt)/1000);lt=now;if(playing)tick();if(hand&&stepHand(dt))dirty=true;followHand();if(vibs.length&&animVib(now))dirty=true;ctl.update();if(dirty){renderer.render(scene,cam);dirty=false}};loop();
  return true;
 }
-function resize(){if(!renderer)return;const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(board)resetView();dirty=true}
+function resize(){if(!renderer)return;const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;
+ /* the note card sits top-left: on wider screens the 3D picture is shifted right by half the card's width so the instrument stays clear of it */
+ const off=w>700?126:0;if(off)cam.setViewOffset(w,h,-off,0,w,h);else cam.clearViewOffset();cam.updateProjectionMatrix();if(board)resetView();dirty=true}
 function resetView(){
  const vb=inst.bowed?(xEnd()+inst.L)/2+7:inst.L;let L=vb+(inst.bowed?4:12)+(inst.id==='violin'?14:0),cx=vb*.5-(inst.bowed?2:4);const asp=Math.max(.45,cam.aspect||1.6);
  if(whole()){const m=MD[inst.id];L=(m.bmax[0]-m.bmin[0])*1.05;cx=(m.bmax[0]+m.bmin[0])/2}
@@ -1648,13 +1652,13 @@ function renderScore(){
   P.row=row;P.x=x0;x0+=P.w;});
  /* stretch each line to the full width */
  for(let r=0;r<=row;r++){const L=plan.filter(p=>p.row===r),used=L.reduce((a,p)=>a+p.w,0),k=r<row||used>avail*.6?avail/used:1;let x=10;L.forEach(p=>{p.w*=k;p.x=x;x+=p.w})}
- const H=(row+1)*ROWH+40,total=x0+24; /* room for the worm under the last line */
+ const H=176,total=x0+24; /* one line: finger numbers and bowings above, the worm below */ /* room for the worm under the last line */
  const R=new VF.Renderer(box,VF.Renderer.Backends.SVG);R.resize(total,H);const ctx=R.getContext();
  const ties=[],last={},firstSn={},snRow={},fingL=[];
  /* from Grade 3 on, learning-path pieces are read without finger numbers in the notation (the 3D board still shows them) */
  const noFing=(()=>{try{return !!PATH.step&&GRADE_KEYS.indexOf(PATH.step.g)>=3}catch(_){return false}})();
  M.forEach((m,mi)=>{
-  const P=plan[mi],stv=new VF.Stave(P.x,52+P.row*ROWH,P.w);
+  const P=plan[mi],stv=new VF.Stave(P.x,34+P.row*ROWH,P.w);
   if(P.sc)stv.addClef(P.c,'default',inst.id==='guitar'?'8vb':undefined);
   if(P.sk&&m.fifths)stv.addKeySignature(KEYN[m.fifths]);
   if(P.st)stv.addTimeSignature(`${m.beats}/${m.bt}`);
@@ -1701,7 +1705,7 @@ function renderScore(){
  /* where each note sits, for the marking worm under the staff */
  const rows={};M.forEach((m,mi)=>{const P=plan[mi];rows[P.row]=rows[P.row]||{x0:P.x,x1:0};rows[P.row].x1=Math.max(rows[P.row].x1,P.x+P.w)});
  SCG={x:events.map((_,i)=>firstSn[i]?firstSn[i].getAbsoluteX()+(firstSn[i].getGlyphWidth?firstSn[i].getGlyphWidth()/2:5):null),row:events.map((_,i)=>snRow[i]),
-  rows,base:r=>52+r*ROWH+80+50,svg:box.querySelector('svg')};
+  rows,base:r=>34+r*ROWH+80+34,svg:box.querySelector('svg')};
  for(const k in PAINT)paintNote(+k,PAINT[k]); /* the score re-draws when the panel changes size: keep the marks */
  drawWorm();
 }

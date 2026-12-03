@@ -162,6 +162,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .stage .pres:empty{display:none}
 .stage #refs{position:absolute;right:12px;top:118px;background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:10px;padding:6px 8px;z-index:4;margin:0}
 .drawer{position:fixed;z-index:40;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.16);overflow:auto;padding:4px 18px 20px}
+.drawer .ofile{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:4px 0 12px;border-bottom:1px solid var(--line);margin-bottom:8px}.drawer .ofile .btn{min-height:40px}
 .drawer .dhead{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-4px;background:var(--card);padding:8px 0;z-index:2}
 .drawer .practice{border:0;padding:0;margin:0;background:none}.drawer .cols{display:block;margin-top:18px}.drawer .cols>div{margin-bottom:16px}
 .drawer .steps{grid-template-columns:1fr}
@@ -202,8 +203,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <button type="button" data-inst="violin" aria-pressed="false">Violin</button>
     <button type="button" data-inst="guitar" aria-pressed="false">Guitar</button>
    </div>
- <label class="btn primary" for="file">Open MusicXML or MIDI…</label>
-   <input id="file" type="file">
  <label class="sr" for="part">Part or track</label><select id="part"></select>
  <details class="menu"><summary>View</summary><div class="pop">
   <label class="row2"><span>Notes to show</span><select id="line"><option value="all">All notes</option><option value="top">Top line only</option><option value="bottom">Bottom line only</option></select></label>
@@ -229,7 +228,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <label class="row2"><span>Room</span><select id="pgate"><option value="-56">Quiet room</option><option value="-50" selected>Classroom</option><option value="-42">Noisy room</option></select></label>
   <label class="chk"><input type="checkbox" id="pback"> Hear the music while marked (use headphones)</label>
  </div></details>
- <button type="button" id="learnBtn" class="primary" aria-expanded="false" aria-controls="drawer">Learn ▾</button>
+ <button type="button" id="learnBtn" class="primary" aria-expanded="false" aria-controls="drawer">Open ▾</button>
  <div class="sgrp"><span class="gl">Position</span><div class="grp"><input type="range" id="seek" min="0" max="1" step="0.01" value="0" aria-label="Position in the piece"><span class="time" id="time">0:00 / 0:00</span></div></div>
  <div class="sgrp"><span class="gl">Practise with the microphone</span><div class="grp"><button type="button" id="mic" aria-pressed="false">🎙 Start listening</button><div class="meter" aria-hidden="true"><i id="lvl"></i></div>
   <button type="button" id="tunerBtn">Tuner</button>
@@ -239,8 +238,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
  <label class="row2"><span>Metronome volume</span><select id="mvol"><option value=".15">Soft</option><option value=".35" selected>Medium</option><option value=".7">Loud</option></select></label>
 </header>
 </div>
-<aside class="drawer" id="drawer" hidden aria-label="Learn">
- <div class="dhead"><h2>Learn</h2><button type="button" id="drawerX" aria-label="Close">✕</button></div>
+<aside class="drawer" id="drawer" hidden aria-label="Open music">
+ <div class="dhead"><h2>Open music</h2><button type="button" id="drawerX" aria-label="Close">✕</button></div>
+ <div class="ofile"><label class="btn primary" for="file">Open a MusicXML or MIDI file…</label><input id="file" type="file"><span class="small">or choose from the learning path, or build a scale, below.</span></div>
  <section class="practice">
   <h3>Learning path</h3>
   <p class="small">A graded course from first open strings to Grade 6 for the chosen instrument. Each grade introduces new technique and sets technical studies, scales and arpeggios, and études. Not an official exam syllabus. Studies marked “original” were written for Strings Coach. Progress is saved on this computer only.</p>
@@ -2335,7 +2335,7 @@ function drawRep(){
 $('pgrades').addEventListener('click',e=>{const b=e.target.closest('[data-grade]');if(b){PATH.grade=b.dataset.grade;drawPath()}});
 $('psteps').addEventListener('click',e=>{const b=e.target.closest('[data-step]');if(b&&!b.disabled){loadStep(PATH.grade,+b.dataset.step);learnDone()}});
 /* after choosing something to learn, put the panels away so the instrument and music are in view */
-function learnDone(){drawer.hidden=true;$('learnBtn').setAttribute('aria-expanded','false');$('learnBtn').textContent='Learn ▾';if(!$('side').hidden)menuOpen(false)}
+function learnDone(){drawer.hidden=true;$('learnBtn').setAttribute('aria-expanded','false');$('learnBtn').textContent='Open ▾';if(!$('side').hidden)menuOpen(false)}
 $('punlock').addEventListener('change',drawPath);
 $('preset').addEventListener('click',()=>{if(confirm('Clear this instrument’s saved progress on this computer?')){store.set(progKey(),{});drawPath()}});
 $('repadd').addEventListener('submit',e=>{e.preventDefault();const t=$('reptitle').value.trim();if(!t)return;const R=store.get(repKey(),{});(R[PATH.grade]=R[PATH.grade]||[]).push({t,done:false});store.set(repKey(),R);$('reptitle').value='';drawRep()});
@@ -2626,7 +2626,7 @@ const drawer=$('drawer');
 function placeDrawer(){const sd=$('side'),r=sd.hidden?{right:0}:sd.getBoundingClientRect(),left=Math.min(r.right+8,innerWidth-340),top=8;
  drawer.style.top=top+'px';drawer.style.left=Math.max(8,left)+'px';drawer.style.width=Math.min(560,innerWidth-Math.max(8,left)-8)+'px';drawer.style.maxHeight=(innerHeight-top-12)+'px'}
 addEventListener('resize',()=>{if(!drawer.hidden)placeDrawer()});
-function setDrawer(o){if(o)placeDrawer();drawer.hidden=!o;$('learnBtn').setAttribute('aria-expanded',o);$('learnBtn').textContent=o?'Learn ▴':'Learn ▾';if(o){drawPath();$('drawerX').focus()}}
+function setDrawer(o){if(o)placeDrawer();drawer.hidden=!o;$('learnBtn').setAttribute('aria-expanded',o);$('learnBtn').textContent=o?'Open ▴':'Open ▾';if(o){drawPath();$('drawerX').focus()}}
 $('learnBtn').addEventListener('click',()=>setDrawer(drawer.hidden));$('drawerX').addEventListener('click',()=>{setDrawer(false);$('learnBtn').focus()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!drawer.hidden)setDrawer(false);document.querySelectorAll('details.menu[open]').forEach(d=>d.open=false)}});
 document.addEventListener('click',e=>{document.querySelectorAll('details.menu[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})});
@@ -2648,7 +2648,7 @@ document.querySelectorAll('[data-inst]').forEach(b=>b.addEventListener('click',(
  if(PR.running)prStop(true);liveOv=null;PR.liveC=null;PR.liveM=null;PR.liveSet=null;if(PR.on)engineSetup();PATH.step=null;drawPath();
  if(!song||song.title==='Demo')demo();else rebuild();
 }));
-$('file').addEventListener('change',e=>{loadFile(e.target.files[0]);e.target.value=''});
+$('file').addEventListener('change',()=>setTimeout(learnDone,0));$('file').addEventListener('change',e=>{loadFile(e.target.files[0]);e.target.value=''});
 ['part','line','oct'].forEach(id=>$(id).addEventListener('change',()=>rebuild()));
 $('bpm').addEventListener('change',()=>{const v=+$('bpm').value;if(v>0)setRate(v/baseBpm());mFree=null});
 document.querySelectorAll('[data-pct]').forEach(b=>b.addEventListener('click',()=>{setRate(Math.round(RATE*100+ +b.dataset.pct)/100);mFree=null}));

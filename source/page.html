@@ -369,7 +369,7 @@ const whole=()=>VIEW==='whole'&&inst.bowed&&!!MD[inst.id],stringsOnly=()=>VIEW==
    so the neck and strings views match the whole instrument exactly; guitar has no model and keeps its own shape */
 const geoM=()=>inst.bowed&&!!MD[inst.id];
 function vsegSync(){const v=VIEW==='whole'&&!(inst.bowed&&MD[inst.id])?'neck':VIEW;document.querySelectorAll('.vseg button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.v===v));if(b.dataset.v==='whole')b.disabled=!(inst.bowed&&MD[inst.id])})}
-function setView(v){VIEW=v;vsegSync();if(hand)hand.cur=null;buildBoard();drawMarks()}
+function setView(v){VIEW=v;vsegSync();if(cam&&ctl)camKeep={inst:inst.id,p:cam.position.clone(),t:ctl.target.clone()}; /* switching views keeps the camera where it is */if(hand)hand.cur=null;buildBoard();drawMarks()}
 const MS0=(s,x,k)=>{const m=MD[inst.id].strings[s],t=x/inst.L;return m.nut[k]+(m.br[k]-m.nut[k])*t};
 const xEnd=()=>geoM()?MD[inst.id].xEnd:X(inst.maxOff)+1.2;
 /* String 0 is the highest string. Guitar: highest string on top (chart and tab view). Cello and bass: nut at the top, strings lowest to highest from left to right (C G D A, E A D G), left hand from the right. */
@@ -476,7 +476,10 @@ function init3d(){
 function resize(){if(!renderer)return;const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;
  /* the note card sits top-left: on wider screens the 3D picture is shifted right by half the card's width so the instrument stays clear of it */
  const off=w>700?126:0;if(off)cam.setViewOffset(w,h,-off,0,w,h);else cam.clearViewOffset();cam.updateProjectionMatrix();if(board)resetView();dirty=true}
+let camKeep=null;
 function resetView(){
+ if(camKeep&&camKeep.inst===inst.id){cam.position.copy(camKeep.p);ctl.target.copy(camKeep.t);ctl.update();dirty=true;return}
+ camKeep=null;
  const vb=inst.bowed?(xEnd()+inst.L)/2+7:inst.L;let L=vb+(inst.bowed?4:12)+(inst.id==='violin'?14:0),cx=vb*.5-(inst.bowed?2:4);const asp=Math.max(.45,cam.aspect||1.6);
  if(whole()){const m=MD[inst.id];L=(m.bmax[0]-m.bmin[0])*1.05;cx=(m.bmax[0]+m.bmin[0])/2}
  const dist=(L*1.04/2)/(Math.tan(17*Math.PI/180)*asp);
@@ -2015,7 +2018,7 @@ document.querySelectorAll('.vseg button').forEach(b=>b.addEventListener('click',
 $('names').addEventListener('change',()=>{if(sol[cur]){drawMarks();dirty=true}});
 $('hand').addEventListener('change',()=>{if(hand){hand.root.visible=$('hand').checked;dirty=true}if(rhand&&sol[cur])drawMarks()});
 $('guides').addEventListener('change',()=>{buildBoard();drawMarks()});
-$('view').addEventListener('click',resetView);
+$('view').addEventListener('click',()=>{camKeep=null;resetView()});
 document.addEventListener('keydown',e=>{
  if(e.target.closest('select,input:not([type=checkbox]):not([type=range])'))return;
  if(e.key===' '&&!e.target.closest('button')){e.preventDefault();playing?stop():play()}

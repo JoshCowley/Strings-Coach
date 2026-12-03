@@ -1515,6 +1515,11 @@ function handGoal(c){
  const pad=.008*sc,tips={},hov={},pressed={};
  const po=(P.pad||0)*Hs;
  c.fs.forEach((f,i)=>{if(f){const x=stopX(c.os[i]),py=(inst.id==='guitar'?.19:hTop(x,Z(c.ss[i],x)))+strR(c.ss[i]);tips[f]=new V3(x,py+pad,zf(Z(c.ss[i],x))+(f==='T'?0:P.padF&&P.padF[f]!=null?P.padF[f]*Hs:po));pressed[f]=c.ss[i]}});
+ /* one finger on two or more strings: a fifth on a bowed instrument (the pad lies flat across both strings) or a guitar barre
+    (the finger lies flat across the strings, its tip just past the farthest one) */
+ const flat={},byF={};c.fs.forEach((f,i)=>{if(f&&f!=='T')(byF[f]=byF[f]||[]).push(c.ss[i])});
+ for(const f in byF){const ss=byF[f];if(ss.length<2)continue;const x=tips[f].x,zs=ss.map(s=>zf(Z(s,x))),y=Math.max(...ss.map(s=>(inst.id==='guitar'?.19:hTop(x,Z(s,x)))+strR(s)))+pad;
+  tips[f]=inst.id==='guitar'?new V3(x,y,Math.max(...zs)+.35*strR(ss[0])+.04*Hs):new V3(x,y,(Math.min(...zs)+Math.max(...zs))/2+po);flat[f]=1}
  /* keep lower fingers down on the same string (cello and bass, single notes in the neck positions) */
  const pf=Object.keys(pressed);
  if(P.keep&&fr.kind==='neck'&&c.k===1&&pf.length===1&&pf[0]!=='T'){
@@ -1528,7 +1533,15 @@ function handGoal(c){
  const offP=hand.rw['pinky-finger-phalanx-proximal'].p.clone().sub(hand.rw['middle-finger-phalanx-proximal'].p).applyQuaternion(G).multiplyScalar(sc);
  const kx=inst.bowed?(hx('1')+hx('2')+hx('3')+hx('4'))/4-offP.x*.17:(hx('2')+hx('3'))/2; /* bowed: knuckles centred on the fingers so the hand sits level (horizontal to the floor) */
  const K=P.fw?new V3(kx,P.ky*Hs+.05*reach,-Wb*.5-P.kz*Hs+.45*reach):new V3(kx,P.ky*Wb+.12*reach,-Wb*.5-P.kz*Wb+.55*reach);
- return{G,K,tips,hov,sc,mir,Wb:Hs,f1,fore:P.fore,cup:P.cup,arch:P.arch,cp:P.cp};
+ /* chords and double stops: each finger reaches its own string independently. If a finger would have to straighten to reach a
+    far string, the hand moves across (and down) towards it, so the fingers stay curved and land on their tips */
+ if(c.k>1&&hand.len){const rm=hand.rw['middle-finger-phalanx-proximal'].p,yMin=Math.max(...inst.open.map((_,s)=>yS(s,xm)))+.12*Hs;
+  for(let it=0;it<40;it++){const mv=new V3();let n=0;
+   for(const f of['1','2','3','4']){if(hov[f])continue;const kn=K.clone().add(hand.rw[JN[f]+'-phalanx-proximal'].p.clone().sub(rm).applyQuaternion(G).multiplyScalar(sc)),
+     L=hand.len(f).reduce((a,b)=>a+b,0)*sc,v=tips[f].clone().sub(kn);v.x=0;const d=kn.distanceTo(tips[f]),[lo,hi]=flat[f]?[.8,.95]:[.5,.8];
+     if(d>hi*L){mv.addScaledVector(v.normalize(),d-hi*L);n++}else if(d<lo*L){mv.addScaledVector(v.normalize(),d-lo*L);n++}}
+   if(!n||mv.length()<.002*Hs)break;mv.multiplyScalar(.5);if(mv.length()>.05*Hs)mv.setLength(.05*Hs);K.add(mv);if(K.y<yMin)K.y=yMin}}
+ return{G,K,tips,hov,flat,sc,mir,Wb:Hs,f1,fore:P.fore,cup:P.cup,arch:P.arch,cp:P.cp};
 }
 /* Hand motion: the hand rides a critically damped spring along the neck; each fingertip travels on a short arc
    (lift, move, land) instead of sliding, and the next fingering is prepared a moment before its note sounds. */
@@ -1624,7 +1637,7 @@ function poseHandFor(h){
  const upF=g.arch?up.clone().add(new V3(0,g.arch,0)).normalize():up; /* board space: +y is straight up off the fingerboard */
  for(const k of FK){
   const ch=CH(k),L=h.len(k).map(v=>v*sc),K=k==='T'?rigid(ch[0]):cup(k,rigid(ch[0]));
-  const pts=chain(K,c.tips[k],L,k==='T'?(g.tup?new V3(...g.tup):g.hov.T?new V3(-1,0,0):up):upF,g.hov[k],g.curl,k==='T'?null:g.cp);
+  const fl=g.flat&&g.flat[k],pts=chain(K,c.tips[k],L,k==='T'?(g.tup?new V3(...g.tup):g.hov.T?new V3(-1,0,0):up):upF,g.hov[k],fl?.02:g.curl,k==='T'?null:fl?[1,.45,.1]:g.cp);
   let q=null;
   for(let i=0;i<3;i++){
    const nd=pts[i+1].clone().sub(pts[i]).normalize();
@@ -2190,7 +2203,7 @@ async function prStart(){
  if(!PR.on){await micOn();if(!PR.on)return}
  stop();clearPaint();PR.res=[];PR.reads=[];PR.judged=-1;PR.need=false;PR.needM=null;
  PR.running=true;PR.started=false;$('pstart').textContent='■ Stop';
- if(mode==='wait'){setCur(0,true);prMsg(`<b>Play ${esc(events[0].ns.map(n=>wName(n.m)).join(' + '))}</b>. The music moves on when you play the right note.`+(inst.id==='guitar'&&events.some(e=>e.ms.length>1)?' For chords, any one note of the chord counts.':''));return}
+ if(mode==='wait'){setCur(0,true);prMsg(`<b>Play ${esc(events[0].ns.map(n=>wName(n.m)).join(' + '))}</b>. The music moves on when you play the right note.`+(events.some(e=>e.ms.length>1)?(inst.bowed?' For double stops, any one of the two notes counts.':' For chords, any one note of the chord counts.'):''));return}
  setCur(0,true);off=0;const down=await countIn();if(!PR.running)return;
  prMsg((($('snd').checked&&$('pback').checked)?'Playing along: wear headphones so the microphone hears only you. ':'')+'Play now…');
  await play();if(playing&&ac)t0=Math.max(ac.currentTime,down); /* the first note lands exactly on the beat after the count-in */

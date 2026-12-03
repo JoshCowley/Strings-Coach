@@ -129,6 +129,7 @@ html,body{height:100%}body{margin:0;overflow:hidden}
 .ribbon{border-top:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;min-width:0}
 .rbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:6px 12px}
 .rbar .grp{display:flex;align-items:center;gap:6px}.rbar button{min-height:38px;padding:0 10px}.rbar #bpm{width:58px;min-height:38px}
+.rbar #pmode{max-width:180px;min-height:38px}.rbar .meter{width:40px}
 .rbar .tempo .gl{font-size:18px}.rbar .msg{flex:1;padding:0;min-width:120px}
 .ribbon .score{margin:0 8px 6px;height:184px;min-height:0;overflow-x:auto;overflow-y:hidden;border-radius:10px}
 .side{position:fixed;left:0;top:0;bottom:0;width:min(400px,92vw);z-index:45;background:var(--card);border-right:1px solid var(--line);box-shadow:8px 0 30px rgba(0,0,0,.14);overflow:auto}
@@ -162,7 +163,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .stage .pres{position:absolute;left:12px;bottom:12px;max-width:min(440px,60%);max-height:45%;overflow:auto;background:color-mix(in srgb,var(--card) 94%,transparent);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px;z-index:4}
 .stage .pres:empty{display:none}
 .stage #refs{position:absolute;right:12px;top:118px;background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:10px;padding:6px 8px;z-index:4;margin:0}
-.drawer{position:fixed;z-index:40;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.16);overflow:auto;padding:4px 18px 20px}
+.drawer{position:fixed;z-index:50;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.16);overflow:auto;padding:4px 18px 20px}
 .drawer .ofile{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:4px 0 12px;border-bottom:1px solid var(--line);margin-bottom:8px}.drawer .ofile .btn{min-height:40px}
 .drawer .dhead{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-4px;background:var(--card);padding:8px 0;z-index:2}
 .drawer .practice{border:0;padding:0;margin:0;background:none}.drawer .cols{display:block;margin-top:18px}.drawer .cols>div{margin-bottom:16px}
@@ -188,8 +189,13 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <div class="ribbon" aria-label="Notation and playback">
  <div class="rbar">
   <div class="grp"><button type="button" id="prev" aria-label="Previous note">◀</button><button type="button" id="play" class="primary">▶ Play</button><button type="button" id="next" aria-label="Next note">▶︎|</button></div>
-  <div class="grp tempo"><span class="gl">♩ =</span><button type="button" data-pct="-5" aria-label="5 percent slower">−5%</button><input id="bpm" type="number" min="20" max="300" step="1" value="100" inputmode="numeric" aria-label="Tempo, beats per minute"><button type="button" data-pct="5" aria-label="5 percent faster">+5%</button><button type="button" id="pct" title="Back to the written tempo">100%</button></div>
+  <div class="grp tempo"><span class="gl">♩ =</span><button type="button" data-pct="-5" aria-label="5 percent slower">−5%</button><input id="bpm" type="number" min="20" max="300" step="1" value="100" inputmode="numeric" aria-label="Tempo, beats per minute"><button type="button" data-pct="5" aria-label="5 percent faster">+5%</button></div>
   <div class="grp"><label class="chk"><input type="checkbox" id="metro"> Metronome</label></div>
+  <div class="grp"><button type="button" id="mic" aria-pressed="false">🎙 Start listening</button><div class="meter" aria-hidden="true"><i id="lvl"></i></div>
+  <button type="button" id="tunerBtn">Tuner</button>
+  <label class="sr" for="pmode">Practice mode</label><select id="pmode">
+    <option value="watch">Watch only</option><option value="tuner">Tuner</option><option value="live">Find my note</option><option value="wait">Wait for me</option><option value="mark">Marked play-through</option></select>
+  <button type="button" id="pstart" class="primary">Start</button></div>
   <p class="msg" id="msg" role="status" aria-live="polite"></p>
  </div>
  <div class="score" id="score" aria-label="Notation with fingerings. Select a note to jump to it."></div>
@@ -232,11 +238,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
  </div></details>
  <button type="button" id="learnBtn" class="primary" aria-expanded="false" aria-controls="drawer">Open ▾</button>
  <div class="sgrp"><span class="gl">Position</span><div class="grp"><input type="range" id="seek" min="0" max="1" step="0.01" value="0" aria-label="Position in the piece"><span class="time" id="time">0:00 / 0:00</span></div></div>
- <div class="sgrp"><span class="gl">Practise with the microphone</span><div class="grp"><button type="button" id="mic" aria-pressed="false">🎙 Start listening</button><div class="meter" aria-hidden="true"><i id="lvl"></i></div>
-  <button type="button" id="tunerBtn">Tuner</button>
-  <label class="sr" for="pmode">Practice mode</label><select id="pmode">
-    <option value="watch">Watch only</option><option value="tuner">Tuner</option><option value="live">Find my note</option><option value="wait">Wait for me</option><option value="mark">Marked play-through</option></select>
-  <button type="button" id="pstart" class="primary">Start</button></div></div>
 </header>
 </div>
 <aside class="drawer" id="drawer" hidden aria-label="Open music">
@@ -1597,7 +1598,7 @@ function rebuild(keepT){
  msg(t+'.');
  renderScore();
  setCur(keepT?findEv(off):0,true);
- buildBeats();$('bpm').value=Math.round(baseBpm()*RATE);$('pct').textContent=Math.round(RATE*100)+'%';
+ buildBeats();$('bpm').value=Math.round(baseBpm()*RATE);
 }
 function isShift(i){const a=sol[i-1],b=sol[i];return a&&b&&!b.allOpen&&!a.allOpen&&(a.fr.p!==b.fr.p||a.fr.kind!==b.fr.kind)}
 /* ---------- Notation (VexFlow, MIT) ---------- */
@@ -2192,7 +2193,7 @@ function baseBpm(){const e0=events[0],e1=e0&&events.find(e=>e.q>e0.q+1e-6);retur
 function setRate(r){
  r=Math.max(.25,Math.min(2,r));
  if(playing&&ac){off=songT();t0=ac.currentTime;sched=playNotes.findIndex(n=>n.t>=off-1e-6);if(sched<0)sched=playNotes.length;mIdx=metroBeats.findIndex(b=>b.t>=off-1e-6);if(mIdx<0)mIdx=metroBeats.length}
- RATE=r;$('bpm').value=Math.round(baseBpm()*r);$('pct').textContent=Math.round(r*100)+'%';$('pct').className=Math.abs(r-1)<.005?'':'chg';
+ RATE=r;$('bpm').value=Math.round(baseBpm()*r);
 }
 /* Metronome: locked to the music's beats while playing, free-running at the tempo box otherwise */
 let metroBeats=[],mIdx=0,mFree=null;
@@ -2625,9 +2626,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('side').hidden&&
 /* drawer and quick tuner */
 const drawer=$('drawer');
 function placeDrawer(){const sd=$('side'),r=sd.hidden?{right:0}:sd.getBoundingClientRect(),left=Math.min(r.right+8,innerWidth-340),top=8;
- drawer.style.top=top+'px';drawer.style.left=Math.max(8,left)+'px';drawer.style.width=Math.min(560,innerWidth-Math.max(8,left)-8)+'px';drawer.style.maxHeight=(innerHeight-top-12)+'px'}
+ drawer.style.top=top+'px';drawer.style.left='8px';drawer.style.width=Math.min(560,innerWidth-16)+'px';drawer.style.maxHeight=(innerHeight-top-12)+'px'}
 addEventListener('resize',()=>{if(!drawer.hidden)placeDrawer()});
-function setDrawer(o){if(o)placeDrawer();drawer.hidden=!o;$('learnBtn').setAttribute('aria-expanded',o);$('learnBtn').textContent=o?'Open ▴':'Open ▾';if(o){drawPath();$('drawerX').focus()}}
+function setDrawer(o){if(o&&!$('side').hidden){$('side').hidden=true;$('menuBtn').setAttribute('aria-expanded','false')} /* Open replaces the menu panel, so it is never hidden behind it */
+ if(o)placeDrawer();drawer.hidden=!o;$('learnBtn').setAttribute('aria-expanded',o);$('learnBtn').textContent=o?'Open ▴':'Open ▾';if(o){drawPath();$('drawerX').focus()}}
 $('learnBtn').addEventListener('click',()=>setDrawer(drawer.hidden));$('drawerX').addEventListener('click',()=>{setDrawer(false);$('learnBtn').focus()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!drawer.hidden)setDrawer(false);document.querySelectorAll('details.menu[open]').forEach(d=>d.open=false)}});
 document.addEventListener('click',e=>{document.querySelectorAll('details.menu[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})});
@@ -2653,7 +2655,6 @@ $('file').addEventListener('change',()=>setTimeout(learnDone,0));$('file').addEv
 ['part','line','oct'].forEach(id=>$(id).addEventListener('change',()=>rebuild()));
 $('bpm').addEventListener('change',()=>{const v=+$('bpm').value;if(v>0)setRate(v/baseBpm());mFree=null});
 document.querySelectorAll('[data-pct]').forEach(b=>b.addEventListener('click',()=>{setRate(Math.round(RATE*100+ +b.dataset.pct)/100);mFree=null}));
-$('pct').addEventListener('click',()=>{setRate(1);mFree=null});
 $('metro').addEventListener('change',()=>{audio();mFree=null});
 $('refs').addEventListener('click',ev=>{const b=ev.target.closest('[data-ref]');if(!b)return;audio();const m=+b.dataset.ref,go=()=>voice(m,ac.currentTime+.02,2.5);const k=banks[inst.id];if(k&&k.state==='loading')k.p.then(go);else go()});
 $('play').addEventListener('click',()=>playing?stop():play());

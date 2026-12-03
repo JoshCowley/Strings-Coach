@@ -141,12 +141,17 @@ function trans(inst,a,b,dt,gap){
   return c;
 }
 
+/* a fingering's identity: which string and which finger for each note */
+function fkey(c){return c.ss.join(',')+'|'+c.fs.join(',')}
 /* Viterbi over the whole piece: lowest total cost of hand positions, shifts and string crossings. */
 function solve(inst,events){
   const C=events.map(e=>{
     let ms=[...new Set(e.ms)].sort((a,b)=>b-a),drop=0,cs=cands(inst,ms);
     while(!cs.length&&ms.length>1){ms=ms.slice(0,-1);drop++;cs=cands(inst,ms)}
-    e.drop=drop;return cs;
+    e.drop=drop;
+    /* a fingering the teacher or student chose for this note is kept; the rest of the piece is worked out around it */
+    if(e.fix){const f=cs.filter(x=>fkey(x)===e.fix);if(f.length)return f}
+    return cs;
   });
   const res=new Array(events.length).fill(null);
   let seg=[],cost=null,backs=[];

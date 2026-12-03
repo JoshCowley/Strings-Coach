@@ -132,6 +132,9 @@ html,body{height:100%}body{margin:0;overflow:hidden}
 .rbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:6px 12px}
 .rbar .grp{display:flex;align-items:center;gap:6px}.rbar button{min-height:38px;padding:0 10px}.rbar #bpm{width:58px;min-height:38px}
 .rbar #pmode{max-width:180px;min-height:38px}.rbar .meter{width:40px}
+.fgw{position:relative}.fpop{position:absolute;bottom:calc(100% + 8px);left:0;z-index:30;width:min(340px,90vw);max-height:calc(100vh - 230px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:10px 12px}
+.fpop h4{margin:0 0 6px;font:600 15px/1.3 Inter,system-ui,sans-serif}.fpop .small{margin:0 0 8px}.fpop button{display:flex;gap:8px;align-items:center;width:100%;text-align:left;min-height:40px;margin:3px 0;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.fpop button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}.fpop .sub{color:var(--mute);font-size:12.5px;margin-left:auto}
 .rbar .tempo .gl{font-size:18px}.rbar .msg{flex:1;padding:0;min-width:120px}
 .ribbon .score{margin:0 8px 6px;height:184px;min-height:0;overflow-x:auto;overflow-y:hidden;border-radius:10px}
 .side{position:fixed;left:0;top:0;bottom:0;width:min(400px,92vw);z-index:45;background:var(--card);border-right:1px solid var(--line);box-shadow:8px 0 30px rgba(0,0,0,.14);overflow:auto}
@@ -194,6 +197,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <div class="grp"><button type="button" id="prev" aria-label="Previous note">◀</button><button type="button" id="play" class="primary">▶ Play</button><button type="button" id="next" aria-label="Next note">▶︎|</button></div>
   <div class="grp tempo"><span class="gl">♩ =</span><button type="button" data-pct="-5" aria-label="5 percent slower">−5%</button><input id="bpm" type="number" min="20" max="300" step="1" value="100" inputmode="numeric" aria-label="Tempo, beats per minute"><button type="button" data-pct="5" aria-label="5 percent faster">+5%</button></div>
   <div class="grp"><label class="chk"><input type="checkbox" id="metro"> Metronome</label></div>
+  <div class="grp fgw"><button type="button" id="fingBtn" aria-expanded="false" aria-controls="fingPop" title="Choose a different fingering for this note">✎ Fingering</button><div class="fpop" id="fingPop" hidden role="dialog" aria-label="Fingering for this note"></div></div>
   <div class="grp"><button type="button" id="mic" aria-pressed="false">🎙 Start listening</button><div class="meter" aria-hidden="true"><i id="lvl"></i></div>
   <button type="button" id="tunerBtn">Tuner</button>
   <label class="sr" for="pmode">Practice mode</label><select id="pmode">
@@ -931,6 +935,7 @@ function rebuild(keepT){
  const fit=fitOctave(inst,p.notes,$('oct').value);
  playNotes=fit.notes.slice().sort((a,b)=>a.t-b.t);
  events=toEvents(fit.notes,$('line').value);
+ {const F=fixes();events.forEach((e,i)=>{if(F[i])e.fix=F[i]})}
  sol=solve(inst,events);
  bows=inst.bowed?bowings(events,song.measures):[];bowPlan=planBow();
  dur=playNotes.reduce((a,n)=>Math.max(a,n.t+n.d),0);
@@ -1970,6 +1975,28 @@ Object.assign(GINFO.violin,{
  g6:{focus:['Three-octave scales and arpeggios in all reachable keys','Thirds, sixths and octaves','Spiccato, sautillé, ricochet and collé','Expressive shifting and dynamic shaping'],books:['Jacques-Féréol Mazas: Op. 36','Rodolphe Kreutzer: 42 Studies (early studies)']}});
 
 $('mic').addEventListener('click',()=>PR.on?micOff():micOn());
+/* ---------- Fingering choices ----------
+   For the current note or chord: every playable way to finger it, best first by the app's own cost. Choosing one pins it,
+   and the rest of the piece is re-fingered around it. Saved on this computer for this piece, instrument and part. */
+const fixKey=()=>'sc-fix|'+inst.id+'|'+(song&&song.title||'')+'|'+($('part').value||0)+'|'+$('oct').value+'|'+$('line').value;
+const fixes=()=>store.get(fixKey(),{});
+function fingLabel(c){return c.ms.map((m,k)=>{const f=c.fs[k];return (f===0?'open':f==='T'?'thumb':'finger '+f)+' · '+inst.str[c.ss[k]]+' string'}).join(' + ')}
+function fingOpen(o){const p=$('fingPop');if(!o){p.hidden=true;$('fingBtn').setAttribute('aria-expanded','false');return}
+ const e=events[cur];if(!e){return}
+ const ms=[...new Set(e.ms)].sort((a,b)=>b-a),seen=new Set(),cs=cands(inst,ms).sort((a,b)=>a.c-b.c).filter(c=>{const k=fkey(c);if(seen.has(k))return false;seen.add(k);return true}).slice(0,8);
+ const now=sol[cur]?fkey(sol[cur]):'',F=fixes();
+ p.innerHTML=`<h4>${esc(e.ns.map(n=>wName(n.m)).join(' + '))}: choose a fingering</h4><p class="small">The rest of the piece is re-fingered around your choice.</p>`+
+  cs.map(c=>`<button type="button" data-fk="${esc(fkey(c))}" aria-pressed="${fkey(c)===now}"><i class="badge b${c.fs[0]===0?'0':c.fs[0]}">${c.fs[0]===0?'0':c.fs[0]}</i>${esc(fingLabel(c))}<span class="sub">${esc(posLabel(inst,c))}</span></button>`).join('')+
+  `<button type="button" data-fk=""${F[cur]?'':' aria-pressed="true"'}>Automatic (the app chooses)</button>`;
+ p.hidden=false;$('fingBtn').setAttribute('aria-expanded','true');const f=p.querySelector('button');if(f)f.focus();
+}
+$('fingBtn').addEventListener('click',()=>fingOpen($('fingPop').hidden));
+$('fingPop').addEventListener('click',ev=>{const b=ev.target.closest('[data-fk]');if(!b)return;
+ const F=fixes(),i=cur;if(b.dataset.fk)F[i]=b.dataset.fk;else delete F[i];store.set(fixKey(),F);
+ events.forEach((e,k)=>{e.fix=F[k]||null});sol=solve(inst,events);if(inst.bowed){bowPlan=planBow()}
+ fingOpen(false);renderScore();setCur(i,true);msg(b.dataset.fk?'Fingering changed: the rest of the piece now follows on from it.':'Back to the app’s fingering for this note.')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('fingPop').hidden)fingOpen(false)});
+document.addEventListener('click',e=>{if(!$('fingPop').hidden&&!e.target.closest('.fgw'))fingOpen(false)});
 /* the Menu panel on the left */
 function menuOpen(o){$('side').hidden=!o;$('menuBtn').setAttribute('aria-expanded',String(o));if(o)$('menuX').focus();else $('menuBtn').focus();if(!drawer.hidden)placeDrawer()}
 $('menuBtn').addEventListener('click',()=>menuOpen($('side').hidden));$('menuX').addEventListener('click',()=>menuOpen(false));

@@ -50,6 +50,13 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .drop{position:absolute;inset:0;display:none;place-items:center;background:color-mix(in srgb,var(--acc) 18%,transparent);font:600 20px Inter,sans-serif;border:3px dashed var(--acc);border-radius:14px}
 .stage.over .drop{display:grid}
 .stage:has(#tuner:not([hidden])) .hint{display:none} /* the tuner takes the hint's corner */
+/* the note card and the instructions box fold to a single line: click or tap them (or Enter) to fold and unfold */
+.stage .now,.stage .pres{pointer-events:auto;cursor:pointer;padding-right:28px}
+.stage .now::after,.stage .pres::after{content:'▴';position:absolute;right:9px;top:7px;font-size:12px;color:var(--mute)}
+.stage .now.col::after,.stage .pres.col::after{content:'▾'}
+.stage .now.col,.stage .pres.col{max-height:2.1em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.stage .now.col .nm{font-size:16px}.stage .now.col>*:not(.nm){display:none}
+.stage .now:focus-visible,.stage .pres:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .vseg{position:absolute;right:12px;top:12px;display:flex;background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;z-index:3}
 .vseg button{min-height:36px;padding:0 12px;border:0;border-radius:7px;background:transparent;font:500 13px/1 'IBM Plex Mono',ui-monospace,monospace;color:var(--mute);cursor:pointer}
 .vseg button[aria-pressed=true]{background:var(--ink);color:var(--paper,#f7f6f2)}.vseg button:disabled{opacity:.35;cursor:default}
@@ -1997,6 +2004,12 @@ $('fingPop').addEventListener('click',ev=>{const b=ev.target.closest('[data-fk]'
  fingOpen(false);renderScore();setCur(i,true);msg(b.dataset.fk?'Fingering changed: the rest of the piece now follows on from it.':'Back to the app’s fingering for this note.')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('fingPop').hidden)fingOpen(false)});
 document.addEventListener('click',e=>{if(!$('fingPop').hidden&&!e.target.closest('.fgw'))fingOpen(false)});
+/* fold / unfold the note card and the instructions box (remembered on this computer) */
+for(const id of ['now','pres']){const el=$(id),k='sc-col-'+id;el.tabIndex=0;
+ const set=c=>{el.classList.toggle('col',c);el.setAttribute('aria-expanded',String(!c));el.title=c?'Show more':'Fold to one line'};set(!!store.get(k,false));
+ const tog=()=>{const c=!el.classList.contains('col');set(c);store.set(k,c)};
+ el.addEventListener('click',e=>{if(e.target.closest('button,a,input,select,label'))return;tog()});
+ el.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target===el){e.preventDefault();tog()}})}
 /* the Menu panel on the left */
 function menuOpen(o){$('side').hidden=!o;$('menuBtn').setAttribute('aria-expanded',String(o));if(o)$('menuX').focus();else $('menuBtn').focus();if(!drawer.hidden)placeDrawer()}
 $('menuBtn').addEventListener('click',()=>menuOpen($('side').hidden));$('menuX').addEventListener('click',()=>menuOpen(false));

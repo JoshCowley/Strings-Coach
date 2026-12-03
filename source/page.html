@@ -160,7 +160,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .dock button{padding:0 10px}.dock #bpm{width:56px}
 .dock .meter{width:44px;margin:0}.dock .tempo .trow button{padding:0 7px}
 .dock #pmode{max-width:190px}
-.stage .pres{position:absolute;left:12px;bottom:12px;max-width:min(440px,60%);max-height:45%;overflow:auto;background:color-mix(in srgb,var(--card) 94%,transparent);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px;z-index:4}
+.stage .pres{transition:opacity .6s ease}.pres.faded{opacity:0;pointer-events:none}
+.pres{position:absolute;left:12px;bottom:12px;max-width:min(440px,60%);max-height:45%;overflow:auto;background:color-mix(in srgb,var(--card) 94%,transparent);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px;z-index:4}
 .stage .pres:empty{display:none}
 .stage #refs{position:absolute;right:12px;top:118px;background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:10px;padding:6px 8px;z-index:4;margin:0}
 .drawer{position:fixed;z-index:50;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.16);overflow:auto;padding:4px 18px 20px}
@@ -1259,7 +1260,9 @@ const PR={on:false,stream:null,src:null,tap:null,sink:null,en:null,gateDb:-50,ru
  st:{m:null,since:0},cs:[],need:false,liveM:null,liveC:null,liveSet:null,res:[],judged:-1,wrongSince:0,frames:[],cfr:[],tg:[],ring:[],lastRms:0,last:null};
 let liveOv=null;
 const keyF=()=>song&&song.measures&&song.measures.length?keyAt(song.measures,events[cur]?events[cur].q:0)||0:0;
-function prMsg(t){$('pres').innerHTML=t}
+function prMsg(t,show){$('pres').innerHTML=t;if(show)presFade(false)}
+/* the instructions box fades away while playing or practising; corrections and results bring it back */
+function presFade(on){$('pres').classList.toggle('faded',!!on)}
 const isChord=e=>e&&new Set(e.ms).size>1;
 const instLo=()=>Math.min(...inst.open),instHi=()=>Math.max(...inst.open)+inst.maxOff;
 /* audio tap: halves the sample rate (boxcar) and posts 256-sample blocks with the audio-clock time of their first sample */
@@ -1387,7 +1390,7 @@ function waitStep(f,m,held,now){
   else prDone();
  }else if(!e.ms.includes(m)&&held>=300&&f.clarity>.7){
   if(PR.wrongSince!==PR.st.since){PR.wrongSince=PR.st.since;PR.res[cur]=Object.assign(PR.res[cur]||{},{tries:((PR.res[cur]||{}).tries||0)+1});
-   const want=e.ms[0],d=m-want;prMsg(`You’re playing <b>${esc(wName(m))}</b>. Aim for <b>${esc(wName(want))}</b>, ${Math.abs(d)>=12?'an octave or more '+(d>0?'lower':'higher'):Math.abs(d)+' semitone'+(Math.abs(d)>1?'s':'')+' '+(d>0?'lower':'higher')}.`)}
+   const want=e.ms[0],d=m-want;prMsg(`You’re playing <b>${esc(wName(m))}</b>. Aim for <b>${esc(wName(want))}</b>, ${Math.abs(d)>=12?'an octave or more '+(d>0?'lower':'higher'):Math.abs(d)+' semitone'+(Math.abs(d)>1?'s':'')+' '+(d>0?'lower':'higher')}.`,true)}
  }
 }
 /* Wait for me, chords and double stops: every written note must sound together for a quarter of a second */
@@ -1397,10 +1400,10 @@ function waitChord(e,s,loud,now){
  if(PR.cNeed){if(v.all)return;PR.cNeed=false} /* the chord just accepted is still ringing (a repeat needs a new attack) */
  if(!v.all){PR.chSince=null;PR.chC=null;
   if(!PR.chHeard)PR.chHeard=now;
-  if(v.foreign!=null&&!v.no.length&&now-PR.chHeard>700&&now-(PR.chMsg||0)>400){PR.chMsg=now;prMsg(`There’s also a <b>${esc(wName(v.foreign))}</b> sounding under the chord. Play only <b>${esc(e.ms.map(wName).join(' + '))}</b>.`);return}
+  if(v.foreign!=null&&!v.no.length&&now-PR.chHeard>700&&now-(PR.chMsg||0)>400){PR.chMsg=now;prMsg(`There’s also a <b>${esc(wName(v.foreign))}</b> sounding under the chord. Play only <b>${esc(e.ms.map(wName).join(' + '))}</b>.`,true);return}
   if(now-PR.chHeard>700&&v.yes.length&&now-(PR.chMsg||0)>400){PR.chMsg=now;
    const miss=v.no.map(x=>{const i=c?c.ms.indexOf(x.m):-1;return esc(wName(x.m))+(i>=0?' ('+esc(inst.str[c.ss[i]])+' string)':'')});
-   prMsg(`Heard ${v.yes.map(x=>'<b>'+esc(wName(x.m))+'</b> ✓').join(' · ')}. Still listening for <b>${miss.join(', ')}</b>${inst.bowed?': let the bow rest on both strings.':': check that string isn’t muted.'}`)}
+   prMsg(`Heard ${v.yes.map(x=>'<b>'+esc(wName(x.m))+'</b> ✓').join(' · ')}. Still listening for <b>${miss.join(', ')}</b>${inst.bowed?': let the bow rest on both strings.':': check that string isn’t muted.'}`,true)}
   return}
  PR.chHeard=null;if(PR.chSince==null){PR.chSince=now;PR.chC={}}
  v.yes.forEach(x=>{if(x.ct!=null)(PR.chC[x.m]=PR.chC[x.m]||[]).push(x.ct)});
@@ -1436,7 +1439,7 @@ function markStep(now){
 }
 function paintNote(k,cls){PAINT[k]=cls;for(const id of noteEls[k]||[]){const g=document.getElementById(id);if(g){g.classList.remove('ok','late','early','bad');g.classList.add(cls)}}}
 function clearPaint(){PAINT={};if(SCG&&SCG.svg){const w=SCG.svg.querySelector('#worm');if(w)w.remove()}$('score').querySelectorAll('g.ok,g.late,g.early,g.bad').forEach(g=>g.classList.remove('ok','late','early','bad'))}
-function prDone(){
+function prDone(){presFade(false);
  PR.running=false;$('pstart').textContent='Start';
  setTimeout(recordPath,0);
  const rs=PR.res.filter(Boolean),n=events.length,cnt=s=>rs.filter(r=>r.st===s).length;
@@ -1630,7 +1633,7 @@ function gradeOpen(g){return true} /* every grade and piece is open; ticks still
 function unlocked(g,i){return gradeOpen(g)} /* everything in an open grade can be practised in any order */
 function stTitle(st){if(st.t)return st.t;const ty=SC[st.type],kn=KN[st.pc].split('/'),parPc=ty.lead?((st.pc+1)+3)%12:((st.pc-ty.par)%12+12)%12,f=MAJF[parPc];
  return `${kn.length>1?kn[f<0?1:0]:kn[0]} ${ty.n}, ${st.oct} octave${st.oct>1?'s':''}${st.pat==='thirds'?', broken thirds':''}`}
-function loadStep(g,i){
+function loadStep(g,i){presFade(false);
  const st=PATHS[inst.id][g][i];stop();if(PR.running)prStop(true);
  PATH.step={g,i};$('plevel').value=GRADES[g].lv;
  if(st.k==='scale')makeScale({pc:st.pc,type:st.type,oct:st.oct,root:st.root,bpm:st.bpm,pat:st.pat||'straight',title:stTitle(st)});
@@ -1974,7 +1977,7 @@ $('learnBtn').addEventListener('click',()=>setDrawer(drawer.hidden));$('drawerX'
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!drawer.hidden)setDrawer(false);document.querySelectorAll('details.menu[open]').forEach(d=>d.open=false)}});
 document.addEventListener('click',e=>{document.querySelectorAll('details.menu[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})});
 $('tunerBtn').addEventListener('click',()=>{const on=$('pmode').value==='tuner';$('pmode').value=on?'watch':'tuner';$('pmode').dispatchEvent(new Event('change'));$('tunerBtn').setAttribute('aria-pressed',!on)});
-$('pstart').addEventListener('click',()=>PR.running?prStop():prStart());
+$('pstart').addEventListener('click',()=>setTimeout(()=>presFade(PR.running),0));$('pstart').addEventListener('click',()=>PR.running?prStop():prStart());
 $('pmode').addEventListener('change',()=>{if(PR.running)prStop(true);PR.liveM=null;if(liveOv){liveOv=null;setCur(cur,true)}
  const m=$('pmode').value;$('pstart').disabled=m==='watch'||m==='live'||m==='tuner';$('refs').hidden=m!=='tuner';if(m==='tuner')refRow();
  prMsg({watch:'Watch the fingering and listen. Nothing is marked.',live:'Play any note: the board, hand and tuner follow you.',tuner:'Play an open string. The tuner names the nearest string and says whether to tune up or down. The reference buttons play each string’s pitch.',wait:'Press <b>Start</b>. The music waits until you play each note.',mark:'Press <b>Start</b>: after a count-in the music plays in time and every note is marked.'}[m]);
@@ -1997,7 +2000,7 @@ $('bpm').addEventListener('change',()=>{const v=+$('bpm').value;if(v>0)setRate(v
 document.querySelectorAll('[data-pct]').forEach(b=>b.addEventListener('click',()=>{setRate(Math.round(RATE*100+ +b.dataset.pct)/100);mFree=null}));
 $('metro').addEventListener('change',()=>{audio();mFree=null});
 $('refs').addEventListener('click',ev=>{const b=ev.target.closest('[data-ref]');if(!b)return;audio();const m=+b.dataset.ref,go=()=>voice(m,ac.currentTime+.02,2.5);const k=banks[inst.id];if(k&&k.state==='loading')k.p.then(go);else go()});
-$('play').addEventListener('click',()=>playing?stop():play());
+$('play').addEventListener('click',()=>presFade(!playing));$('play').addEventListener('click',()=>playing?stop():play());
 $('prev').addEventListener('click',()=>{stop();setCur(Math.max(0,cur-1))});
 $('next').addEventListener('click',()=>{stop();setCur(Math.min(events.length-1,cur+1))});
 $('seek').addEventListener('input',e=>{const was=playing;stop();off=+e.target.value;setCur(findEv(off));off=+e.target.value;showTime(off);if(was)play()});

@@ -1233,7 +1233,8 @@ function setSong(s){
  const re={cello:/cello|violoncell|vc/i,bass:/bass|contrabass|kontrabass|cb/i,guitar:/guitar|gtr|git/i,violin:/violin|vln|vl\b|vn\b/i}[inst.id];
  let best=s.parts.findIndex(p=>re.test(p.name));if(best<0)best=0;
  $('part').innerHTML=s.parts.map((p,i)=>`<option value="${i}">${esc(p.name)} (${p.notes.length})</option>`).join('');
- $('part').value=best;rebuild();
+ $('part').value=best;$('part').hidden=s.parts.length<2||s.title==='Demo'; /* only a file with several parts gets the part chooser */
+ rebuild();
 }
 function demo(){
  try{PATH.step=null}catch(_){}
@@ -1672,7 +1673,9 @@ function drawRep(){
  $('replist').innerHTML=L.length?L.map((p,i)=>`<li><label><input type="checkbox" data-rep="${i}" ${p.done?'checked':''}> ${esc(p.t)}</label><button type="button" class="x" data-rdel="${i}" aria-label="Remove ${esc(p.t)}">×</button></li>`).join(''):'<li class="small">No pieces yet. Add the pieces chosen for this grade.</li>';
 }
 $('pgrades').addEventListener('click',e=>{const b=e.target.closest('[data-grade]');if(b){PATH.grade=b.dataset.grade;drawPath()}});
-$('psteps').addEventListener('click',e=>{const b=e.target.closest('[data-step]');if(b&&!b.disabled)loadStep(PATH.grade,+b.dataset.step)});
+$('psteps').addEventListener('click',e=>{const b=e.target.closest('[data-step]');if(b&&!b.disabled){loadStep(PATH.grade,+b.dataset.step);learnDone()}});
+/* after choosing something to learn, put the panels away so the instrument and music are in view */
+function learnDone(){drawer.hidden=true;$('learnBtn').setAttribute('aria-expanded','false');$('learnBtn').textContent='Learn ▾';if(!$('side').hidden)menuOpen(false)}
 $('punlock').addEventListener('change',drawPath);
 $('preset').addEventListener('click',()=>{if(confirm('Clear this instrument’s saved progress on this computer?')){store.set(progKey(),{});drawPath()}});
 $('repadd').addEventListener('submit',e=>{e.preventDefault();const t=$('reptitle').value.trim();if(!t)return;const R=store.get(repKey(),{});(R[PATH.grade]=R[PATH.grade]||[]).push({t,done:false});store.set(repKey(),R);$('reptitle').value='';drawRep()});
@@ -1974,7 +1977,7 @@ $('pmode').addEventListener('change',()=>{if(PR.running)prStop(true);PR.liveM=nu
  prMsg({watch:'Watch the fingering and listen. Nothing is marked.',live:'Play any note: the board, hand and tuner follow you.',tuner:'Play an open string. The tuner names the nearest string and says whether to tune up or down. The reference buttons play each string’s pitch.',wait:'Press <b>Start</b>. The music waits until you play each note.',mark:'Press <b>Start</b>: after a count-in the music plays in time and every note is marked.'}[m]);
  if((m==='live'||m==='tuner')&&!PR.on)micOn();});
 $('pgate').addEventListener('change',()=>{if(PR.on)engineSetup()});
-$('sload').addEventListener('click',()=>{PATH.step=null;makeScale()});
+$('sload').addEventListener('click',()=>setTimeout(learnDone,0));$('sload').addEventListener('click',()=>{PATH.step=null;makeScale()});
 $('pres').addEventListener('click',ev=>{const b=ev.target.closest('[data-go]');if(b){stop();setCur(+b.dataset.go)}});
 $('pstart').disabled=true;drawPath();
 

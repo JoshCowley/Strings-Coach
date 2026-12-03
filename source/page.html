@@ -49,11 +49,12 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .warn{font-size:13px;color:var(--acc);margin-top:4px}
 .drop{position:absolute;inset:0;display:none;place-items:center;background:color-mix(in srgb,var(--acc) 18%,transparent);font:600 20px Inter,sans-serif;border:3px dashed var(--acc);border-radius:14px}
 .stage.over .drop{display:grid}
+.stage:has(#tuner:not([hidden])) .hint{display:none} /* the tuner takes the hint's corner */
 .vseg{position:absolute;right:12px;top:12px;display:flex;background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;z-index:3}
 .vseg button{min-height:36px;padding:0 12px;border:0;border-radius:7px;background:transparent;font:500 13px/1 'IBM Plex Mono',ui-monospace,monospace;color:var(--mute);cursor:pointer}
 .vseg button[aria-pressed=true]{background:var(--ink);color:var(--paper,#f7f6f2)}.vseg button:disabled{opacity:.35;cursor:default}
 .vseg button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
-.tuner{position:absolute;right:12px;top:60px;width:190px;background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:12px;padding:8px 12px;text-align:center;pointer-events:none}
+.tuner{position:absolute;right:12px;bottom:12px;top:auto;z-index:3;width:180px;background:color-mix(in srgb,var(--card) 55%,transparent);backdrop-filter:blur(2px);opacity:.9;border:1px solid var(--line);border-radius:12px;padding:8px 12px;text-align:center;pointer-events:none}
 .tuner .tn{font:600 30px/1.1 Spectral,Georgia,serif}.tuner .tc{font-size:13px;color:var(--mute);min-height:18px}
 .tbar{position:relative;height:14px;margin:6px 0 2px;border-radius:7px;background:linear-gradient(90deg,var(--line),color-mix(in srgb,#2f7d4f 35%,var(--card)) 42%,color-mix(in srgb,#2f7d4f 35%,var(--card)) 58%,var(--line))}
 .tbar .tz{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.5}
@@ -127,6 +128,7 @@ html,body{height:100%}body{margin:0;overflow:hidden}
 .stage .now:empty{display:none}.stage .now .nm{font-size:19px}.stage .now .row{font-size:12.5px;margin-top:2px;gap:6px}.stage .now .row .badge{transform:scale(.85)}.stage .now .pos{font-size:12px;margin-top:3px}.stage .now .warn,.stage .now .shift{font-size:12px}
 @media(max-width:700px){.stage .now{top:auto;bottom:8px;left:8px;max-width:calc(100% - 16px)}.stage .now .row,.stage .now .pos{display:none}}
 .ribbon{border-top:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;min-width:0}
+[hidden]{display:none!important}
 .rbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:6px 12px}
 .rbar .grp{display:flex;align-items:center;gap:6px}.rbar button{min-height:38px;padding:0 10px}.rbar #bpm{width:58px;min-height:38px}
 .rbar #pmode{max-width:180px;min-height:38px}.rbar .meter{width:40px}

@@ -1007,22 +1007,25 @@ MD.violin={"unit":1,"M":[45.41020584106445,59.36947250366211,-39.04479217529297,
    (no wood: frets, tapes and position marks stay as the reference for where the fingers land) */
 let VIEW='whole';
 const whole=()=>VIEW==='whole'&&inst.bowed&&!!MD[inst.id],stringsOnly=()=>VIEW==='strings';
+/* the board's shape (string spacing and heights, width, curve, length) comes from the instrument model in every view,
+   so the neck and strings views match the whole instrument exactly; guitar has no model and keeps its own shape */
+const geoM=()=>inst.bowed&&!!MD[inst.id];
 function vsegSync(){const v=VIEW==='whole'&&!(inst.bowed&&MD[inst.id])?'neck':VIEW;document.querySelectorAll('.vseg button').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.v===v));if(b.dataset.v==='whole')b.disabled=!(inst.bowed&&MD[inst.id])})}
 function setView(v){VIEW=v;vsegSync();if(hand)hand.cur=null;buildBoard();drawMarks()}
 const MS0=(s,x,k)=>{const m=MD[inst.id].strings[s],t=x/inst.L;return m.nut[k]+(m.br[k]-m.nut[k])*t};
-const xEnd=()=>whole()?MD[inst.id].xEnd:X(inst.maxOff)+1.2;
+const xEnd=()=>geoM()?MD[inst.id].xEnd:X(inst.maxOff)+1.2;
 /* String 0 is the highest string. Guitar: highest string on top (chart and tab view). Cello and bass: nut at the top, strings lowest to highest from left to right (C G D A, E A D G), left hand from the right. */
-const Z=(s,x)=>{const n=inst.open.length,f=$('flip').checked?-1:1;if(whole())return f*MS0(s,x,2);return f*(s/(n-1)-.5)*W(x)*0.8};
+const Z=(s,x)=>{const n=inst.open.length,f=$('flip').checked?-1:1;if(geoM())return f*MS0(s,x,2);return f*(s/(n-1)-.5)*W(x)*0.8};
 /* ---------- Fingerboard shape ----------
    Cello and bass boards are curved across their width (cello radius about 64–70 mm per luthier set-up tables;
    the bass figure here is an estimate). The cello has a flatter "Romberg" bevel under the C string.
    Widths are exaggerated on screen, and the radius is scaled by the same factor so the curve keeps its true proportions. */
 const EX=()=>inst.id==='bass'?3.2:2.6;
 const BR={cello:{R:6.7,rom:[.9,2.2]},bass:{R:8.9,rom:null}};
-const W=x=>{if(whole()){const m=MD[inst.id];return m.wNut+(m.wEnd-m.wNut)*Math.min(1,Math.max(0,x)/m.xEnd)}return(inst.nw+(inst.ew-inst.nw)*Math.min(1,Math.max(0,x)/xEnd()))*EX()};
+const W=x=>{if(geoM()){const m=MD[inst.id];return m.wNut+(m.wEnd-m.wNut)*Math.min(1,Math.max(0,x)/m.xEnd)}return(inst.nw+(inst.ew-inst.nw)*Math.min(1,Math.max(0,x)/xEnd()))*EX()};
 const lowSide=()=>$('flip').checked?-1:1;
 function hTop(x,z){
- if(whole()){ /* real board: follows the strings' curve, with the clearance growing from about 3 mm at the nut to 7–9 mm at the board end */
+ if(geoM()){ /* real board: follows the strings' curve, with the clearance growing from about 3 mm at the nut to 7–9 mm at the board end */
   const n=inst.open.length,zs=[],ys=[];for(let s=0;s<n;s++){zs.push(Z(s,x));ys.push(yS(s,x))}
   const o=zs.map((v,i)=>i).sort((a,b)=>zs[a]-zs[b]);let y;
   if(z<=zs[o[0]])y=ys[o[0]]-(zs[o[0]]-z)*.3;else if(z>=zs[o[n-1]])y=ys[o[n-1]]-(z-zs[o[n-1]])*.3;
@@ -1037,7 +1040,7 @@ function hTop(x,z){
 }
 /* string height: straight line from the nut to the bridge; clearance at the board end about 6 mm (A) to 8.5 mm (C) on cello */
 function yS(s,x){
- if(whole())return MS0(s,x,1);
+ if(geoM())return MS0(s,x,1);
  const n=inst.open.length,xe=xEnd(),y0=hTop(0,Z(s,0))+.3,y1=hTop(xe,Z(s,xe))+(inst.bowed?.6+.25*s/(n-1):.45);
  return y0+(y1-y0)*(x/xe);
 }
@@ -1299,7 +1302,7 @@ function handGoal(c){
  for(const k of['2','3','4'])if(o[k]===undefined)o[k]=k==='3'&&o['4']!==undefined?o['4']-(inst.id==='bass'?.5:.45):o[String(k-1)]+1;
  const hx=k=>{const t=fr.p+o[k];return t>.2?stopX(Math.max(1,Math.round(t)))+(t-Math.round(t))*(X(t+1)-X(t)):X(.4)};
  /* Wb: fingerboard width here; Hs: hand-size unit (the close-up board is drawn wider than life, so the hand scales with it; on the real instrument the hand is life-size) */
- const xm=(hx('1')+hx('4'))/2,Wb=W(xm),Hs=whole()?({bass:8.6,cello:8,violin:7.2}[inst.id]||8):Wb,sc=Hs*P.sc/hand.midLen;
+ const xm=(hx('1')+hx('4'))/2,Wb=W(xm),Hs=geoM()?({bass:8.6,cello:8,violin:7.2}[inst.id]||8):Wb,sc=Hs*P.sc/hand.midLen;
  let n1,a1,f1;
  if(P.fw){n1=new V3(...P.nrm).normalize();const fq=new V3(...P.fw).normalize();fq.addScaledVector(n1,-fq.dot(n1)).normalize();a1=new V3().crossVectors(fq,n1).normalize();f1=new V3().crossVectors(n1,a1)}
  else{n1=new V3(...P.nrm).normalize();a1=new V3(1,0,0);a1.addScaledVector(n1,-a1.dot(n1)).normalize();f1=new V3().crossVectors(n1,a1)}
@@ -1459,7 +1462,7 @@ function poseHandFor(h){
 /* ---------- Bow ---------- */
 function drawBow(c,e,dirn){
  bowObj=null;if(rhand)rhand.root.visible=false;if(!inst.bowed||!c||!dirn)return;
- const xb=(xEnd()+inst.L)*.5,zs=c.ss.map(s=>Z(s,xb)),zc=(Math.min(...zs)+Math.max(...zs))/2,Wb=whole()?({bass:29,cello:30,violin:26}[inst.id]||30):W(xEnd()); /* stick about 2.4 x Wb: cello and bass about 70–72 cm; violin drawn shorter (about 62 cm) at the user's request */
+ const xb=(xEnd()+inst.L)*.5,zs=c.ss.map(s=>Z(s,xb)),zc=(Math.min(...zs)+Math.max(...zs))/2,Wb=geoM()?({bass:29,cello:30,violin:26}[inst.id]||30):W(xEnd()); /* stick about 2.4 x Wb: cello and bass about 70–72 cm; violin drawn shorter (about 62 cm) at the user's request */
  const f=$('flip').checked?-1:1,sg=(dirn==='down'?1:-1)*f; /* the frog leads on a down-bow */
  const g=new THREE.Group();marks.add(g);
  const stick=new THREE.Mesh(new THREE.CylinderGeometry(.11*MS(),.14*MS(),Wb*2.4,10),mat(0x5a3b22));stick.rotation.x=Math.PI/2;stick.position.y=1.1*MS();g.add(stick);
@@ -1505,7 +1508,7 @@ function poseBowHand(g,fe,m,BL){
  h.root.visible=false;return; /* bow hand switched off: only the left hand is shown */
  if(!$('hand').checked||!inst.bowed){h.root.visible=false;return}
  if(h.root.parent!==g)g.add(h.root);h.root.visible=true;
- const Hs=whole()?(inst.id==='bass'?8.6:8):(hand&&hand.cur?hand.cur.Wb:W(X(3))),k=Hs/8,sc=Hs*1.06/h.midLen,ys=1.1*m;
+ const Hs=geoM()?(inst.id==='bass'?8.6:8):(hand&&hand.cur?hand.cur.Wb:W(X(3))),k=Hs/8,sc=Hs*1.06/h.midLen,ys=1.1*m;
  const build=fz=>{
   const f1=new V3(.72,-.1,-.5*fz).normalize(),d=new V3(-.05,1,-.1*fz);d.addScaledVector(f1,-d.dot(f1)).normalize();
   const a1=new V3().crossVectors(f1,d).normalize(),n1=new V3().crossVectors(a1,f1); /* right hand: index→pinky × fingers = back of hand */

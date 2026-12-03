@@ -1519,7 +1519,7 @@ function handGoal(c){
     (the finger lies flat across the strings, its tip just past the farthest one) */
  const flat={},byF={};c.fs.forEach((f,i)=>{if(f&&f!=='T')(byF[f]=byF[f]||[]).push(c.ss[i])});
  for(const f in byF){const ss=byF[f];if(ss.length<2)continue;const x=tips[f].x,zs=ss.map(s=>zf(Z(s,x))),y=Math.max(...ss.map(s=>(inst.id==='guitar'?.19:hTop(x,Z(s,x)))+strR(s)))+pad;
-  tips[f]=inst.id==='guitar'?new V3(x,y,Math.max(...zs)+.35*strR(ss[0])+.04*Hs):new V3(x,y,(Math.min(...zs)+Math.max(...zs))/2+po);flat[f]=1}
+  if(inst.id==='guitar'){tips[f]=new V3(x,y,Math.max(...zs)+.35*strR(ss[0])+.04*Hs);flat[f]=1}else tips[f]=new V3(x,y-.3*strR(ss[0]),(Math.min(...zs)+Math.max(...zs))/2+po)}
  /* keep lower fingers down on the same string (cello and bass, single notes in the neck positions) */
  const pf=Object.keys(pressed);
  if(P.keep&&fr.kind==='neck'&&c.k===1&&pf.length===1&&pf[0]!=='T'){

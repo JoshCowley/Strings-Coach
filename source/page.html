@@ -270,7 +270,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <li>Position names (half, 1st, 2nd, 2½, 3rd, 3½, 4th) follow common cello and Simandl naming, and method books differ. Higher neck positions are labelled generally.</li>
     <li>Finger guides show typical first-position tape spots, not frets.</li>
     <li>Sounds are real recordings from the tonejs-instruments collection (CC BY 3.0): cello from Freesound user flcellogrl, double bass from Versilian Studios VSCO 2, steel-string acoustic guitar from the University of Iowa Musical Instrument Samples. Notes between recordings are retuned from the nearest one. If they can’t load, a simple synthesiser plays instead.</li>
-    <li>Pitch detection is the Note Pong detector (McLeod Pitch Method, written for this school’s Music Theory Tools). Chords and double stops are checked note by note: each written note counts when several of its own harmonics stand out in a long spectrum. A note exactly an octave (or two) above another chord note has no harmonics of its own, so it can’t be heard separately. Sound is analysed in the browser and never recorded or sent anywhere.</li>
+    <li>Pitch detection uses the Scale Practice engine: the YIN method (de Cheveigné &amp; Kawahara, 2002) on a 43 ms window (85 ms on double bass), every 10.7 ms, timed on the audio clock. Played notes are grouped into notes and matched to the written notes the same way Scale Practice does it; a fresh bow stroke or pluck on the same pitch counts as a new note. Chords and double stops are checked note by note in a longer spectrum (about a third of a second): each written note counts when several of its own harmonics stand out. A note exactly an octave (or two) above another chord note has no harmonics of its own, so it can’t be heard separately. In Find my note, chords and double stops are recognised without the music. All of this has been tested with simulated students, not yet with real players. Sound is analysed in the browser and never recorded or sent anywhere.</li>
     <li>The hand is the open-source WebXR Input Profiles hand model (MIT licence), posed live from the fingering.</li>
     <li>3D instruments (CC BY 4.0): <a href="https://sketchfab.com/3d-models/cello-ece053225f3a42f1939528b9c9014775">“Cello”</a> by VM-Models and <a href="https://sketchfab.com/3d-models/old-double-bass-low-poly-decimated-66ab8bded2d54dcd97ceb60aebc13f04">“Old Double Bass Low Poly Decimated”</a> by Musicmastermatt, both on Sketchfab, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Changes: textures resized, strings replaced with Strings Coach’s own, scaled to a 69 cm and 106 cm string length.</li>
     <li>Hand shapes follow common teaching: cello thumb opposite the 2nd finger with fingers left down; bass thumb between the 1st and 2nd fingers, with the 3rd finger moving with the 4th; guitar knuckles parallel to the neck with fingertips just behind the fret.</li>
@@ -1169,141 +1169,115 @@ function demo(){
   {name:'D major scale, two octaves',notes:demoNotes(inst,'scale')}],measures:buildMeasures(32,[{q:0,beats:4,bt:4}],[{q:0,fifths:2}])});
 }
 
-/* ---------- Chord and double-stop check (score-informed polyphonic detection) ----------
-   The monophonic detector hears one pitch. For chords and double stops the app already knows which notes should
-   sound, so it checks each one in a long FFT: a note counts as heard when several of its harmonics stand out from the
-   spectrum around them. Harmonics that coincide with a harmonic of another chord note are not used as evidence, so a
-   fifth or a sixth is told apart cleanly. A note an exact octave (or twelfth, double octave...) above another chord
-   note has no harmonics of its own, so it can't be heard separately: it is reported as 'shared' and follows the lower note.
-   Input: dB magnitudes (AnalyserNode.getFloatFrequencyData), sample rate, FFT size, MIDI notes. */
-const ChordCheck=(()=>{
- const hz=m=>440*Math.pow(2,(m-69)/12);
- function check(db,sr,N,ms,opt){
-  opt=opt||{};const tol=opt.tolCents||40,need=opt.need||2,prom=opt.promDb||10,H=opt.harmonics||8,bw=sr/N;
-  let gmax=-Infinity;for(let i=1;i<db.length;i++)if(db[i]>gmax)gmax=db[i];
-  const floor=gmax-(opt.rangeDb||55);
-  const notes=[...new Set(ms)].sort((a,b)=>a-b);
-  /* does frequency f coincide with a harmonic of another chord note? */
-  const shared=(f,self)=>notes.some(o=>{if(o===self)return false;const f0=hz(o),k=Math.round(f/f0);return k>=1&&k<=H*2&&Math.abs(1200*Math.log2(f/(k*f0)))<tol*1.2});
-  const peakAt=(f,tol)=>{
-   const lo=Math.max(1,Math.floor(f*Math.pow(2,-tol/1200)/bw)),hi=Math.min(db.length-2,Math.ceil(f*Math.pow(2,tol/1200)/bw));
-   let bi=-1,bv=-Infinity;for(let i=lo;i<=Math.max(lo,hi);i++)if(db[i]>bv){bv=db[i];bi=i}
-   if(bi<1)return null;
-   /* must be a local maximum, and stand out from the spectrum within a semitone either side */
-   if(db[bi]<db[bi-1]||db[bi]<db[bi+1])return null;
-   const sp=Math.max(4,Math.ceil(f*.06/bw)),a=Math.max(1,bi-sp),b=Math.min(db.length-1,bi+sp),ar=[]; /* a semitone either side, at least 8 bins */
-   for(let i=a;i<=b;i++)if(Math.abs(i-bi)>2)ar.push(db[i]);
-   ar.sort((x,y)=>x-y);const med=ar.length?ar[ar.length>>1]:-Infinity;
-   if(bv<floor||bv-med<prom)return null;
-   const y0=db[bi-1],y1=db[bi],y2=db[bi+1],d=(y0-2*y1+y2)?.5*(y0-y2)/(y0-2*y1+y2):0; /* parabolic interpolation */
-   const pf=(bi+d)*bw;if(Math.abs(1200*Math.log2(pf/f))>tol)return null; /* low notes: a whole bin can be wider than the window */
-   return{f:pf,db:bv,p:bv-med};
-  };
-  const out=notes.map(m=>{
-   /* a note 1, 2 or 3 octaves, or a twelfth (+ octaves), above another chord note is made only of that note's harmonics */
-   if(notes.some(o=>o<m&&[12,19,24,31,36,43,48].includes(m-o)))return{m,st:'shared'};
-   const f0=hz(m);let free=0,ev=0,low=false,cents=[],w=[],has={},isFree={},off=0;
-   /* first the 1st and 2nd harmonics with a wide window, which also tells how sharp or flat the note is; then the upper
-      harmonics with a narrower window centred on that tuning */
-   for(let h=1;h<=H;h++){let f=h*f0;if(f>sr*.45)break;if(f<(opt.minHz||30))continue;
-    if(h===3&&cents.length){const c=cents.slice().sort((p,q)=>p-q);off=c[c.length>>1]}
-    if(shared(f,m))continue;free++;isFree[h]=1;
-    const p=peakAt(f*Math.pow(2,off/1200),h<=2?tol:tol*.6);if(p){ev++;has[h]=1;if(h<=4)low=true;cents.push(1200*Math.log2(p.f/f));w.push(p.p)}}
-   /* the even harmonics alone could belong to a note an octave or a fifth lower, so the fundamental must be there too
-      (from A2 up; below that the fundamental is often weak, so the 1st or 3rd harmonic will do) */
-   const odd=m>=45?(isFree[1]?!!has[1]:isFree[3]?!!has[3]:true):((isFree[1]||isFree[3])?!!(has[1]||has[3]):true);
-   if(!free)return{m,st:'shared'};
-   const ok=ev>=Math.min(need,free)&&low&&odd;
-   let ct=null;if(cents.length){let s=0,sw=0;cents.forEach((c,i)=>{s+=c*w[i];sw+=w[i]});ct=s/sw}
-   return{m,st:ok?'yes':'no',ev,free,ct};
-  });
-  /* a note below the chord that isn't written: its harmonics could stand in for chord notes (D4 is G2's 3rd harmonic),
-     so a clear lower note (its fundamental clearly there, plus most of its 2nd–4th harmonics) means the chord isn't right */
-  if(opt.lowMidi!=null){const top=notes[0]-1;
-   for(let x=Math.max(opt.lowMidi-1,0);x<=top;x++){const f=hz(x);if(f<(opt.minHz||30))continue;
-    const pk=[1,2,3,4].map(h=>peakAt(h*f,h<=2?tol:tol*.6));if(!pk[0]||pk.filter(Boolean).length<3)continue;
-    const own=[1,2,3,4].filter((h,i)=>pk[i]&&!shared(h*f,-1)).length; /* found harmonics no chord note accounts for */
-    if(own>=2||pk[0].p>=prom+12){out.foreign=x;break}}}
-  return out;
- }
- /* all notes heard? 'shared' notes count when the note they sit on is heard */
- function verdict(res){const yes=res.filter(r=>r.st==='yes'),no=res.filter(r=>r.st==='no');return{all:!no.length&&yes.length>0&&res.foreign==null,yes,no,shared:res.filter(r=>r.st==='shared'),foreign:res.foreign}}
- return{check,verdict,hz};
-})();
-
 /* ---------- Practice: Strings Coach listens ----------
-   Pitch detection is Josh's Note Pong detector (note-pong-pitch.js: McLeod Pitch Method, median filter,
-   onset guard, octave-error repair), unchanged, set up per instrument: 4096-sample window for the double bass's
-   low E (41 Hz), 2048 for cello and guitar. The browser's echo cancelling, noise suppression and auto gain are
-   switched off because they flatten a steady bowed tone.
-   Modes: Find my note (the board follows whatever is played), Wait for me (the music moves on when the
-   right note is played), Marked play-through (plays in time, then marks every note), plus a scale and arpeggio builder.
+   The pitch engine is Listen (see the engine script): Scale Practice's YIN detector, note segmentation and note alignment,
+   with a long spectrum for chords and double stops and onsets for re-bowed notes. Audio reaches it through a small
+   AudioWorklet 'tap' that halves the sample rate and stamps every block with its time on the audio clock, so timing is
+   measured on the same clock as the music, not on screen refreshes. The browser's echo cancelling, noise suppression
+   and auto gain are switched off because they flatten a steady bowed tone.
+   Modes: Find my note (the board follows whatever is played, chords and double stops too), Wait for me (the music
+   moves on when the right note or chord is played), Marked play-through (plays in time, then marks every note), Tuner.
    Colours match Scale Practice: green right, amber late, yellow early, red wrong / out of tune / missed. */
-const PP=window.NotePongPitch;
 const LV={beginner:{c:35,ms:250},intermediate:{c:25,ms:150},advanced:{c:15,ms:90}};
-const PR={on:false,stream:null,src:null,an:null,det:null,cfg:null,buf:null,running:false,mode:'watch',
- st:{m:null,since:0},cs:[],need:false,liveM:null,liveC:null,reads:[],res:[],judged:-1,wrongSince:0,raf:0};
+const PR={on:false,stream:null,src:null,tap:null,sink:null,en:null,gateDb:-50,running:false,
+ st:{m:null,since:0},cs:[],need:false,liveM:null,liveC:null,liveSet:null,res:[],judged:-1,wrongSince:0,frames:[],cfr:[],tg:[],ring:[],lastRms:0,last:null};
 let liveOv=null;
 const keyF=()=>song&&song.measures&&song.measures.length?keyAt(song.measures,events[cur]?events[cur].q:0)||0:0;
 function prMsg(t){$('pres').innerHTML=t}
-function detCfg(){
- const lo=Math.min(...inst.open),hi=Math.max(...inst.open)+inst.maxOff,minHz=PP.midiToHz(lo-1)*.97,maxHz=PP.midiToHz(hi+2);
- return{sampleRate:ac.sampleRate,windowSize:minHz<60?4096:2048,minHz,maxHz,rangeMinHz:minHz,rangeMaxHz:maxHz,noiseGateDb:+$('pgate').value};
+const isChord=e=>e&&new Set(e.ms).size>1;
+const instLo=()=>Math.min(...inst.open),instHi=()=>Math.max(...inst.open)+inst.maxOff;
+/* audio tap: halves the sample rate (boxcar) and posts 256-sample blocks with the audio-clock time of their first sample */
+const TAP_SRC=`class SCTap extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(256);this.n=0;this.a=0;this.k=0;this.t=0}
+process(inp){const c=inp[0]&&inp[0][0];if(!c)return true;for(let i=0;i<c.length;i++){if(this.k===0&&this.n===0)this.t=(currentFrame+i)/sampleRate;this.a+=c[i];if(++this.k<2)continue;
+this.b[this.n++]=this.a/2;this.a=0;this.k=0;if(this.n===256){this.port.postMessage({x:this.b,t:this.t},[this.b.buffer]);this.b=new Float32Array(256);this.n=0}}return true}}
+registerProcessor('sc-tap',SCTap);`;
+function engineSetup(){
+ if(!ac)return;const lo=instLo(),hi=instHi(),minHz=Listen.hz(lo-1)*.97,maxHz=Listen.hz(hi+2);
+ PR.gateDb=+$('pgate').value;PR.lastRms=0;
+ PR.en=Listen.engine({rate:ac.sampleRate/2,minHz,maxHz,yinWindow:minHz<55?2048:1024,lpHz:inst.id==='guitar'?900:0,gate:Math.pow(10,PR.gateDb/20),spec:true},{frame:onFrame,spec:onSpec});
+ PR.minHz=minHz;
 }
-function detSetup(){if(!PR.an)return;PR.cfg=detCfg();PR.an.fftSize=PR.cfg.windowSize;PR.buf=new Float32Array(PR.an.fftSize);PR.det=PP.createDetector(PR.cfg)}
 async function micOn(){
- if(!PP){prMsg('The pitch detector didn’t load. Reload the page.');return}
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){prMsg('<b>This browser won’t give the page a microphone.</b> Try Chrome, Edge, Firefox or Safari.');return}
- audio();
- try{PR.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
- catch(e){prMsg('<b>'+(e&&e.name==='NotAllowedError'?'Microphone access was declined.</b> Allow it in the address bar, then press Start listening again.':e&&e.name==='NotFoundError'?'No microphone was found.</b> Plug one in or choose one in your sound settings.':'The microphone couldn’t be opened.</b>'));return}
- PR.src=ac.createMediaStreamSource(PR.stream);PR.an=ac.createAnalyser();PR.an.smoothingTimeConstant=0;PR.src.connect(PR.an);detSetup();
- PR.an2=ac.createAnalyser();PR.an2.fftSize=16384;PR.an2.smoothingTimeConstant=0;PR.src.connect(PR.an2);PR.db=new Float32Array(PR.an2.frequencyBinCount); /* long window (about 0.34 s) for chords and double stops */
- PR.on=true;$('mic').textContent='■ Stop listening';$('mic').setAttribute('aria-pressed','true');$('tuner').hidden=false;
+ if(PR.on||PR.starting)return; /* already listening, or about to: a second tap would feed the engine twice */
+ audio();PR.starting=true;
+ try{PR.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}})}
+ catch(e){PR.starting=false;prMsg('<b>'+(e&&e.name==='NotAllowedError'?'Microphone access was declined.</b> Allow it in the address bar, then press Start listening again.':e&&e.name==='NotFoundError'?'No microphone was found.</b> Plug one in or choose one in your sound settings.':'The microphone couldn’t be opened.</b>'));return}
+ PR.src=ac.createMediaStreamSource(PR.stream);engineSetup();
+ PR.sink=ac.createGain();PR.sink.gain.value=0;PR.sink.connect(ac.destination); /* keeps the tap running; outputs silence */
+ const feed=(x,t)=>{if(PR.en)PR.en.push(x,t)};
+ try{
+  if(!ac.audioWorklet)throw 0;
+  if(!PR.tapOk){const url=URL.createObjectURL(new Blob([TAP_SRC],{type:'application/javascript'}));await ac.audioWorklet.addModule(url);URL.revokeObjectURL(url);PR.tapOk=true}
+  PR.tap=new AudioWorkletNode(ac,'sc-tap',{numberOfInputs:1,numberOfOutputs:1,channelCount:1,channelCountMode:'explicit'});
+  PR.tap.port.onmessage=ev=>feed(ev.data.x,ev.data.t);
+ }catch(_){
+  /* fallback where AudioWorklet isn't available: the same tap on the main thread */
+  const sp=ac.createScriptProcessor(2048,1,1);
+  sp.onaudioprocess=ev=>{const c=ev.inputBuffer.getChannelData(0),y=new Float32Array(c.length>>1);for(let i=0;i<y.length;i++)y[i]=(c[2*i]+c[2*i+1])/2;feed(y,ev.playbackTime-c.length/ac.sampleRate)};
+  PR.tap=sp;
+ }
+ PR.src.connect(PR.tap);PR.tap.connect(PR.sink);
+ PR.on=true;PR.starting=false;$('mic').textContent='■ Stop listening';$('mic').setAttribute('aria-pressed','true');$('tuner').hidden=false;
  if(!$('pres').textContent)prMsg('Listening. Play a note to see it on the board.');
- cancelAnimationFrame(PR.raf);PR.raf=requestAnimationFrame(prLoop);
 }
 function micOff(){
  if(PR.running)prStop(true);
- if(PR.stream)PR.stream.getTracks().forEach(t=>t.stop());if(PR.src)PR.src.disconnect();
- Object.assign(PR,{on:false,stream:null,src:null,an:null,an2:null,det:null});cancelAnimationFrame(PR.raf);
+ if(PR.stream)PR.stream.getTracks().forEach(t=>t.stop());
+ try{PR.src&&PR.src.disconnect();PR.tap&&PR.tap.disconnect();PR.sink&&PR.sink.disconnect()}catch(_){}
+ if(PR.tap&&PR.tap.port)PR.tap.port.onmessage=null;
+ Object.assign(PR,{on:false,stream:null,src:null,tap:null,sink:null,en:null});
  $('mic').textContent='🎙 Start listening';$('mic').setAttribute('aria-pressed','false');$('tuner').hidden=true;$('lvl').style.width='0';
  if(liveOv){liveOv=null;drawMarks()}
 }
 const wName=m=>{const s=spell(m,keyF()),wm=m+inst.wshift;return noteName(s)+(Math.floor((wm-(s.alt||0))/12)-1)};
-function tuner(r){
- const n=$('tnNote'),nd=$('tnNeedle'),c=$('tnC');
- $('lvl').style.width=Math.max(0,Math.min(100,(r.dbfs+70)*1.6))+'%';
- if(!r.voiced||r.smoothedMidi==null){n.textContent='–';c.textContent='';nd.style.left='50%';nd.className='';return}
- const mf=r.smoothedMidi,m=Math.round(mf),ct=Math.round((mf-m)*100),L=LV[$('plevel').value];
+/* tuner: median of the last five voiced frames (about 50 ms) */
+function tuner(f){
+ const n=$('tnNote'),nd=$('tnNeedle'),c=$('tnC'),dbfs=20*Math.log10(Math.max(1e-9,f.rms));
+ $('lvl').style.width=Math.max(0,Math.min(100,(dbfs+70)*1.6))+'%';
+ PR.ring.push(f.voiced?f.m:null);if(PR.ring.length>5)PR.ring.shift();
+ const v=PR.ring.filter(x=>x!=null);
+ if(!f.voiced||v.length<3){n.textContent='–';c.textContent='';nd.style.left='50%';nd.className='';return}
+ const mf=v.slice().sort((a,b)=>a-b)[v.length>>1],m=Math.round(mf),ct=Math.round((mf-m)*100),L=LV[$('plevel').value];
  n.textContent=wName(m);c.textContent=ct===0?'in tune':(ct>0?'+':'−')+Math.abs(ct)+' c '+(ct>0?'sharp':'flat');
  if($('pmode').value==='tuner'){const t=tunerStrings(mf);if(Math.abs(t.d)<150){const d=Math.round(t.d);n.textContent=inst.str[t.i]+' string';c.textContent=Math.abs(d)<=3?'in tune':(d>0?'+':'−')+Math.abs(d)+' c · '+(d>0?'tune down':'tune up');nd.style.left=(50+Math.max(-50,Math.min(50,d)))+'%';nd.className=Math.abs(d)<=5?'ok':'off';return}}
  nd.style.left=(50+Math.max(-50,Math.min(50,ct)))+'%';nd.className=Math.abs(ct)<=L.c?'ok':'off';
 }
-function prLoop(now){
- PR.raf=requestAnimationFrame(prLoop);
- if(!PR.an||!PR.det)return;
- PR.an.getFloatTimeDomainData(PR.buf);
- const r=PR.det.process(PR.buf,now);tuner(r);
- const m=r.voiced&&r.midi!=null?Math.round(r.midi):null;
+/* every analysis frame (about every 10.7 ms, stamped on the audio clock) */
+function onFrame(f){
+ PR.last=f;PR.lastRms=f.rms;
+ const now=f.time*1000,mode=$('pmode').value;
+ if(!PR.tf||now-PR.tf>30){PR.tf=now;tuner(f)} /* the tuner display needn't change faster than the screen */
+ if(PR.running&&mode==='mark'&&PR.started)PR.frames.push(f);
+ const m=f.voiced?Math.round(f.m):null;
  if(m!==PR.st.m){PR.st={m,since:now};PR.cs=[]}
- if(m!=null&&r.judgeable)PR.cs.push((r.midi-m)*100);
+ if(m!=null&&f.clarity>.7)PR.cs.push((f.m-m)*100);
  const held=now-PR.st.since;
- if(!r.voiced)PR.need=false;
- const mode=$('pmode').value;
- if(PR.running&&mode==='mark'&&playing)PR.reads.push({t:songT(),m:r.voiced?r.midi:null,v:r.voiced,c:r.voiced&&r.smoothedMidi!=null?(r.smoothedMidi-Math.round(r.smoothedMidi))*100:null});
- if(PR.running&&mode==='mark'&&playing){const t=songT();let k=PR.ck||0;while(k+1<events.length&&events[k+1].t<=t)k++;PR.ck=k;const e=events[k];
-  if(isChord(e)&&r.dbfs>=(PR.cfg?PR.cfg.noiseGateDb:-50)){const res=chordNow(e);if(res)PR.creads.push({t,k,res})}}
- if(mode==='live'&&m!=null&&held>=70&&m!==PR.liveM)showLive(m);
- if(mode==='wait'&&PR.running)waitStep(r,m,held,now);
- if(mode==='mark'&&PR.running&&PR.started)markStep(); /* not during the count-in */
+ if(!f.voiced)PR.need=false;
+ if(mode==='live'&&m!=null&&held>=((m<instLo()||m>instHi())?400:70)&&m!==PR.liveM&&!(PR.liveSet&&now-PR.liveSetAt<400&&PR.liveSet.includes(m)))showLive(m);
+ if(mode==='wait'&&PR.running&&!isChord(events[cur]))waitStep(f,m,held,now);
+ if(mode==='mark'&&PR.running&&PR.started&&(!PR.mt||now-PR.mt>50)){PR.mt=now;markStep(f.time)}
 }
-/* chords and double stops: which of the written notes can be heard right now */
-function chordNow(e){if(!PR.an2)return null;PR.an2.getFloatFrequencyData(PR.db);return ChordCheck.check(PR.db,ac.sampleRate,PR.an2.fftSize,e.ms,{minHz:Math.min(...inst.open.map(PP.midiToHz))*.9,lowMidi:Math.min(...inst.open)})}
-const isChord=e=>e&&new Set(e.ms).size>1;
+/* every long-spectrum frame (about every 21 ms; the window is about 0.34 s) */
+function onSpec(s){
+ const mode=$('pmode').value,loud=PR.lastRms>=Math.pow(10,PR.gateDb/20),now=s.time*1000;
+ if(mode==='live'){
+  if(!loud){PR.mpRun=null;return}
+  const set=Listen.multiPitch(s.db,s.sr,s.N,{lo:instLo(),hi:instHi(),max:inst.bowed?2:6,minHz:PR.minHz*.9});
+  const key=set.join(',');if(PR.mpRun&&PR.mpRun.k===key)PR.mpRun.n++;else PR.mpRun={k:key,n:1};
+  if(set.length>=2&&PR.mpRun.n>=3&&key!==(PR.liveSet||[]).join(','))showLiveChord(set,now);
+  return}
+ const e=events[cur];
+ if(mode==='wait'&&PR.running&&isChord(e))waitChord(e,s,loud,now);
+ if(mode==='mark'&&PR.running&&PR.started&&loud){
+  /* check the chord whose own time holds this whole window */
+  for(const T of PR.tg){if(!T.chord)continue;const a=T.onset+Math.min(.12,.25*T.dur),b=T.onset+T.dur-Math.min(.22,.3*T.dur),lo=b<a?T.onset+T.dur/2:a,hi=b<a?lo:b;
+   if(s.time-PR.io>=lo&&s.time-PR.io<=hi+1e-3){PR.cfr.push({t:s.time,k:T.i,res:ChordCheck.check(s.db,s.sr,s.N,T.ms,{minHz:PR.minHz*.9,lowMidi:instLo()})});break}}
+ }
+}
 /* Find my note: the cheapest fingering for the note heard, given where the hand already is */
 function showLive(m){
- const cs=cands(inst,[m]);PR.liveM=m;
+ const cs=cands(inst,[m]);PR.liveM=m;PR.liveSet=null;
  if(!cs.length){$('now').innerHTML=`<div class="nm">${esc(wName(m))}</div><div class="warn">Outside the ${esc(inst.name.toLowerCase())}’s range here.</div>`;return}
  let best=cs[0],bc=Infinity;for(const x of cs){const v=x.c+(PR.liveC?trans(inst,PR.liveC,x,.5,0):0);if(v<bc){bc=v;best=x}}
  PR.liveC=best;const n=Object.assign({m},spell(m,keyF()));
@@ -1312,12 +1286,22 @@ function showLive(m){
  $('now').innerHTML=`<div class="nm">${esc(wName(m))}</div><div class="row"><i class="badge b${f===0?'0':f}">${f===0?'0':f}</i>${esc(inst.str[best.ss[0]])} string · ${f===0?'open':f==='T'?'thumb':'finger '+f}</div><div class="pos">${esc(posLabel(inst,best))}</div>`;
  drawMarks();
 }
-/* Wait for me */
-function waitStep(r,m,held,now){
+/* Find my note, chords and double stops: the notes heard together, fingered as one shape */
+function showLiveChord(set,now){
+ const ms=set.slice().sort((a,b)=>b-a),cs=cands(inst,ms);if(!cs.length)return;
+ PR.liveSet=set;PR.liveSetAt=now;PR.liveM=null;
+ let best=cs[0],bc=Infinity;for(const x of cs){const v=x.c+(PR.liveC?trans(inst,PR.liveC,x,.5,0):0);if(v<bc){bc=v;best=x}}
+ PR.liveC=best;const ns=ms.map(m=>Object.assign({m},spell(m,keyF())));
+ liveOv={c:best,e:{t:0,d:1,q:0,ns,ms}};
+ const rows=best.ms.map((m,k)=>{const f=best.fs[k];return `<div class="row"><i class="badge b${f===0?'0':f}">${f===0?'0':f}</i>${esc(wName(m))} · ${esc(inst.str[best.ss[k]])} string · ${f===0?'open':f==='T'?'thumb':'finger '+f}</div>`}).join('');
+ $('now').innerHTML=`<div class="nm">${esc(best.ms.map(wName).join(' + '))}</div>${rows}<div class="pos">${esc(posLabel(inst,best))}</div>`;
+ drawMarks();
+}
+/* Wait for me, single notes */
+function waitStep(f,m,held,now){
  const e=events[cur];if(!e)return;
- if(isChord(e)){waitChord(e,r,m,now);return} /* two pitches at once often leave the single-pitch detector unvoiced, so chords go by level */
  if(PR.need){if(m!==PR.needM)PR.need=false;else return} /* the note just accepted is still ringing: wait for a new one */
- if(m==null){PR.chSince=null;return}
+ if(m==null)return;
  if(e.ms.includes(m)&&held>=220&&PR.cs.length>=4){
   const q=PR.cs.slice(-12).sort((a,b)=>a-b),ct=q[q.length>>1],L=LV[$('plevel').value]; /* median of the settled part of the note */
   const st=PR.res[cur]&&PR.res[cur].tries?'retry':Math.abs(ct)<=L.c?'ok':'tune';
@@ -1325,16 +1309,15 @@ function waitStep(r,m,held,now){
   PR.need=true;PR.needM=m;
   if(cur+1<events.length){setCur(cur+1);prMsg(`<b>Next: ${esc(events[cur].ns.map(n=>wName(n.m)).join(' + '))}</b>${st==='tune'?' · last note was '+(ct>0?'sharp':'flat'):''}`)}
   else prDone();
- }else if(!e.ms.includes(m)&&held>=300&&r.judgeable){
+ }else if(!e.ms.includes(m)&&held>=300&&f.clarity>.7){
   if(PR.wrongSince!==PR.st.since){PR.wrongSince=PR.st.since;PR.res[cur]=Object.assign(PR.res[cur]||{},{tries:((PR.res[cur]||{}).tries||0)+1});
    const want=e.ms[0],d=m-want;prMsg(`You’re playing <b>${esc(wName(m))}</b>. Aim for <b>${esc(wName(want))}</b>, ${Math.abs(d)>=12?'an octave or more '+(d>0?'lower':'higher'):Math.abs(d)+' semitone'+(Math.abs(d)>1?'s':'')+' '+(d>0?'lower':'higher')}.`)}
  }
 }
 /* Wait for me, chords and double stops: every written note must sound together for a quarter of a second */
-function waitChord(e,r,m,now){
- const quiet=r.dbfs<(PR.cfg?PR.cfg.noiseGateDb:-50);
- if(quiet){PR.cNeed=false;PR.chSince=null;return}
- const res=chordNow(e);if(!res)return;const v=ChordCheck.verdict(res),L=LV[$('plevel').value],c=sol[cur];
+function waitChord(e,s,loud,now){
+ if(!loud){PR.cNeed=false;PR.chSince=null;return}
+ const res=ChordCheck.check(s.db,s.sr,s.N,e.ms,{minHz:PR.minHz*.9,lowMidi:instLo()}),v=ChordCheck.verdict(res),L=LV[$('plevel').value],c=sol[cur];
  if(PR.cNeed){if(v.all)return;PR.cNeed=false} /* the chord just accepted is still ringing (a repeat needs a new attack) */
  if(!v.all){PR.chSince=null;PR.chC=null;
   if(!PR.chHeard)PR.chHeard=now;
@@ -1355,46 +1338,24 @@ function waitChord(e,r,m,now){
  if(cur+1<events.length){setCur(cur+1);prMsg(`<b>Next: ${esc(events[cur].ns.map(n=>wName(n.m)).join(' + '))}</b>${st==='tune'?' · last chord: '+esc(wName(worst.m))+' was '+(ct>0?'sharp':'flat'):''}${sh}`)}
  else prDone();
 }
-/* Marked play-through: notes are judged once the next one has started */
-function markStep(){
- const t=songT(),L=LV[$('plevel').value];
- while(PR.judged+1<events.length){
-  const k=PR.judged+1,nx=events[k+1],end=nx?nx.t+L.ms/1000*rate():events[k].t+events[k].d+.3;
-  if(t<end&&playing)break;judge(k);PR.judged=k;
- }
- if(!playing&&PR.running)prDone();
+/* Marked play-through: written notes as targets on the audio clock (tempo slider included), graded once each is over */
+function markTargets(){
+ const r=rate(),io=ac?((ac.outputLatency||0)+(ac.baseLatency||0)):0; /* the student hears the beat late, and the microphone hears them late */
+ PR.io=io;
+ PR.tg=events.map((e,i)=>{const nx=events[i+1],on=t0+(e.t-off)/r,dur=((nx?nx.t:e.t+e.d)-e.t)/r;return{i,m:e.ms[0],ms:e.ms,chord:isChord(e),onset:on,dur}});
 }
-function judge(k){
- const e=events[k],L=LV[$('plevel').value],nx=events[k+1];
- const pv0=events[k-1],a=Math.max(pv0?pv0.t+.05:-1,e.t-Math.max(.35,2*L.ms/1000)*rate()),b=nx?nx.t+L.ms/1000*rate():e.t+e.d+.3; /* early notes are caught up to 350 ms ahead, never inside the previous note's start */
- const rs=PR.reads.filter(x=>x.t>=a&&x.t<b&&x.v&&x.m!=null);
- const lat=PR.cfg?PR.cfg.windowSize/PR.cfg.sampleRate*500:40; /* detector window delay, ms */
- const nw=e.ms.filter(m=>!(pv0&&pv0.ms.includes(m))),tm=nw.length?nw:e.ms; /* time a chord by its new notes: a note held over from the last chord would make it look early */
- let hit=rs.filter(x=>tm.some(m=>Math.abs(x.m-m)<.5));if(!hit.length)hit=rs.filter(x=>e.ms.some(m=>Math.abs(x.m-m)<.5));
- let res;
- if(!hit.length){
-  /* wrong only if a different, steady pitch fills this note's own time (not the neighbours ringing on) */
-  const pv=events[k-1],own=PR.reads.filter(x=>x.t>=e.t&&x.t<(nx?nx.t:e.t+e.d)&&x.v&&x.m!=null&&!(pv&&pv.ms.some(m=>Math.abs(x.m-m)<.5))&&!(nx&&nx.ms.some(m=>Math.abs(x.m-m)<.5)));
-  const span=nx?nx.t-e.t:e.d,got=own.length?own[own.length-1].t-own[0].t:0;
-  res={st:got>span*.35?'wrong':'missed',heard:own.length?Math.round(own[own.length>>1].m):null};
+function markCfg(){const L=LV[$('plevel').value];return{minEventFrames:3,maxGapFrames:2,settleFrames:4,hyst:.45,search:.3,wrong:50,cents:L.c,time:L.ms/1000,latency:PR.io||0}}
+function markStep(now){
+ const cfg=markCfg();
+ const due=k=>{const T=PR.tg[k];return now-cfg.latency>T.onset+T.dur+.25};
+ if(PR.judged+1<PR.tg.length&&due(PR.judged+1)){
+  const ons=Listen.onsets(PR.frames),single=PR.tg.filter(T=>!T.chord),evs=Listen.segment(PR.frames,cfg,ons),sr=Listen.alignSingle(single,evs,cfg),by={};
+  sr.forEach(r=>by[r.i]=r);
+  while(PR.judged+1<PR.tg.length&&due(PR.judged+1)){const k=PR.judged+1,T=PR.tg[k];
+   const r=T.chord?Listen.gradeChord(T,PR.cfr,ons,cfg):by[k];PR.res[k]=r;PR.judged=k;
+   paintNote(k,r.st==='ok'?'ok':r.st==='late'?'late':r.st==='early'?'early':'bad')}
  }
- else{
-  const cs=hit.map(x=>x.c).filter(c=>c!=null).sort((p,q)=>p-q),ct=cs.length?cs[Math.floor(cs.length/2)]:0;
-  const io=ac?((ac.outputLatency||0)+(ac.baseLatency||0))*1000:0; /* the student hears the beat late and the microphone hears them late */
-  const dt=((hit[0].t-e.t)/rate())*1000-lat-io;
-  res={ct,dt,st:Math.abs(ct)>L.c?'tune':dt>L.ms?'late':dt<-L.ms?'early':'ok'};
- }
- if(isChord(e)){
-  /* every written note must be heard in at least a third of the chord's frames; tuning is the worst note's */
-  const fr=PR.creads.filter(x=>x.k===k);
-  if(fr.length){const miss=[],cts=[];
-   for(const mm of [...new Set(e.ms)]){const rr=fr.map(x=>x.res.find(y=>y.m===mm)).filter(Boolean),yes=rr.filter(y=>y.st!=='no');
-    if(yes.length<fr.length*.33)miss.push(mm);else{const a=yes.map(y=>y.ct).filter(c=>c!=null).sort((p,q)=>p-q);if(a.length)cts.push({m:mm,c:a[a.length>>1]})}}
-   if(miss.length&&res.st!=='missed')res={st:'part',miss};
-   else if(res.st!=='missed'&&res.st!=='wrong'){const w=cts.reduce((a,b)=>Math.abs(b.c)>Math.abs(a?a.c:0)?b:a,null);if(w){res.ct=w.c;res.tn=w.m;if(Math.abs(w.c)>L.c)res.st='tune'}}
-  }else if(res.st!=='missed')res={st:'part',miss:[...new Set(e.ms)]};
- }
- PR.res[k]=res;paintNote(k,res.st==='ok'?'ok':res.st==='late'?'late':res.st==='early'?'early':'bad');
+ if(PR.running&&PR.judged+1>=PR.tg.length)prDone();
 }
 function paintNote(k,cls){for(const id of noteEls[k]||[]){const g=document.getElementById(id);if(g){g.classList.remove('ok','late','early','bad');g.classList.add(cls)}}}
 function clearPaint(){$('score').querySelectorAll('g.ok,g.late,g.early,g.bad').forEach(g=>g.classList.remove('ok','late','early','bad'))}
@@ -1408,11 +1369,11 @@ function prDone(){
   const first=rs.filter(r=>r.st==='ok').length;
   h=`<b>Finished.</b> ${first} of ${n} notes right first time and in tune · ${cnt('tune')} out of tune · ${cnt('retry')} needed another go.`;
  }else{
-  h=`<b>Finished.</b> ${cnt('ok')} of ${n} notes right · ${cnt('tune')} out of tune · ${cnt('late')} late · ${cnt('early')} early · ${cnt('wrong')} wrong · ${cnt('missed')} missed${cnt('part')?' · '+cnt('part')+' chord'+(cnt('part')>1?'s':'')+' with a note missing':''}.`;
+  h=`<b>Finished.</b> ${cnt('ok')} of ${n} notes right · ${cnt('tune')} out of tune · ${cnt('late')} late · ${cnt('early')} early · ${cnt('wrong')} wrong · ${cnt('missed')} missed${cnt('part')?' · '+cnt('part')+' chord'+(cnt('part')>1?'s':'')+' with a note missing':''}${cnt('foreign')?' · '+cnt('foreign')+' with an extra note':''}.`;
  }
  if(tn.length>3&&Math.abs(avg)>=8)h+=` Overall you tend to play <b>${avg>0?'sharp':'flat'}</b> (${avg>0?'+':'−'}${Math.round(Math.abs(avg))} cents).`;
  const worst=PR.res.map((r,i)=>({r,i})).filter(x=>x.r&&x.r.st!=='ok').slice(0,6);
- if(worst.length)h+='<ul class="fix">'+worst.map(({r,i})=>`<li><button type="button" data-go="${i}">${esc(events[i].ns.map(x=>wName(x.m)).join(' + '))}</button> ${r.st==='part'?'missing '+r.miss.map(x=>esc(wName(x))).join(', '):r.st==='tune'?(r.tn!=null&&events[i].ms.length>1?esc(wName(r.tn))+' ':'')+(r.ct>0?'sharp':'flat')+' by '+Math.round(Math.abs(r.ct))+' cents':r.st==='late'?'late by '+Math.round(r.dt)+' ms':r.st==='early'?'early by '+Math.round(-r.dt)+' ms':r.st==='wrong'?'wrong note'+(r.heard!=null?' (heard '+esc(wName(r.heard))+')':''):r.st==='retry'?'needed another go':'not heard'}</li>`).join('')+'</ul><p class="small">Select a note to jump to it and see its fingering.</p>';
+ if(worst.length)h+='<ul class="fix">'+worst.map(({r,i})=>`<li><button type="button" data-go="${i}">${esc(events[i].ns.map(x=>wName(x.m)).join(' + '))}</button> ${r.st==='part'?'missing '+r.miss.map(x=>esc(wName(x))).join(', '):r.st==='foreign'?'an extra '+esc(wName(r.foreign))+' sounding under it':r.st==='tune'?(r.tn!=null&&events[i].ms.length>1?esc(wName(r.tn))+' ':'')+(r.ct>0?'sharp':'flat')+' by '+Math.round(Math.abs(r.ct))+' cents':r.st==='late'?'late by '+Math.round(r.dt)+' ms':r.st==='early'?'early by '+Math.round(-r.dt)+' ms':r.st==='wrong'?(events[i].ms.length>1?'none of these notes heard':'wrong note'+(r.heard!=null?' (heard '+esc(wName(r.heard))+')':'')):r.st==='retry'?'needed another go':'not heard'}</li>`).join('')+'</ul><p class="small">Select a note to jump to it and see its fingering.</p>';
  prMsg(h);
 }
 function countIn(){
@@ -1429,13 +1390,13 @@ async function prStart(){
  if(mode==='watch'||mode==='live'||mode==='tuner'){prMsg(mode==='live'?'In <b>Find my note</b> just play: the board shows where each note sits and which finger to use.':'Choose <b>Wait for me</b> or <b>Marked play-through</b> to practise the music, or <b>Find my note</b> to explore.');return}
  if(!events.length)return;
  if(!PR.on){await micOn();if(!PR.on)return}
- stop();clearPaint();PR.res=[];PR.reads=[];PR.creads=[];PR.ck=0;PR.chSince=null;PR.cNeed=false;PR.chHeard=null;PR.judged=-1;PR.need=false;PR.needM=null;
+ stop();clearPaint();PR.res=[];PR.frames=[];PR.cfr=[];PR.tg=[];PR.chSince=null;PR.cNeed=false;PR.chHeard=null;PR.judged=-1;PR.need=false;PR.needM=null;
  PR.running=true;PR.started=false;$('pstart').textContent='■ Stop';
  if(mode==='wait'){setCur(0,true);prMsg(`<b>Play ${esc(events[0].ns.map(n=>wName(n.m)).join(' + '))}</b>. The music moves on when you play the right note.`+(events.some(e=>e.ms.length>1)?(inst.bowed?' Both notes of a double stop are checked.':' Every note of a chord is checked (a note an octave above another can’t be heard on its own).'):''));return}
  setCur(0,true);off=0;const down=await countIn();if(!PR.running)return;
  prMsg((($('snd').checked&&$('pback').checked)?'Playing along: wear headphones so the microphone hears only you. ':'')+'Play now…');
  await play();if(playing&&ac)t0=Math.max(ac.currentTime,down); /* the first note lands exactly on the beat after the count-in */
- PR.started=playing;
+ markTargets();PR.started=playing;
 }
 function prStop(quiet){PR.running=false;stop();$('pstart').textContent='Start';if(!quiet)prMsg('Stopped.')}
 /* Scale and arpeggio builder */
@@ -1933,7 +1894,7 @@ $('pmode').addEventListener('change',()=>{if(PR.running)prStop(true);PR.liveM=nu
  const m=$('pmode').value;$('pstart').disabled=m==='watch'||m==='live'||m==='tuner';$('refs').hidden=m!=='tuner';if(m==='tuner')refRow();
  prMsg({watch:'Watch the fingering and listen. Nothing is marked.',live:'Play any note: the board, hand and tuner follow you.',tuner:'Play an open string. The tuner names the nearest string and says whether to tune up or down. The reference buttons play each string’s pitch.',wait:'Press <b>Start</b>. The music waits until you play each note.',mark:'Press <b>Start</b>: after a count-in the music plays in time and every note is marked.'}[m]);
  if((m==='live'||m==='tuner')&&!PR.on)micOn();});
-$('pgate').addEventListener('change',()=>{if(PR.det){PR.cfg.noiseGateDb=+$('pgate').value;PR.det=PP.createDetector(PR.cfg)}});
+$('pgate').addEventListener('change',()=>{if(PR.on)engineSetup()});
 $('sload').addEventListener('click',()=>{PATH.step=null;makeScale()});
 $('pres').addEventListener('click',ev=>{const b=ev.target.closest('[data-go]');if(b){stop();setCur(+b.dataset.go)}});
 $('pstart').disabled=true;drawPath();
@@ -1942,7 +1903,7 @@ $('pstart').disabled=true;drawPath();
 document.querySelectorAll('[data-inst]').forEach(b=>b.addEventListener('click',()=>{
  document.querySelectorAll('[data-inst]').forEach(x=>x.setAttribute('aria-pressed',x===b));
  inst=INST[b.dataset.inst];$('flip').checked=false;$('whole').disabled=!MD[inst.id];loadBank(inst.id);sndStatus();stage.classList.toggle('tall',inst.bowed);resize();buildBoard();
- if(PR.running)prStop(true);liveOv=null;PR.liveC=null;PR.liveM=null;if(PR.on)detSetup();PATH.step=null;drawPath();
+ if(PR.running)prStop(true);liveOv=null;PR.liveC=null;PR.liveM=null;PR.liveSet=null;if(PR.on)engineSetup();PATH.step=null;drawPath();
  if(!song||song.title==='Demo')demo();else rebuild();
 }));
 $('file').addEventListener('change',e=>{loadFile(e.target.files[0]);e.target.value=''});

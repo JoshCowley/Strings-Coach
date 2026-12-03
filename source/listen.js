@@ -125,7 +125,7 @@ const Listen=(()=>{
    if(ch<0){res.push({i:T.i,st:'missed'});continue}
    next=ch+1;const e=events[ch],ct=(e.mid-T.m)*100,dt=e.start-T.onset;
    const st=Math.abs(ct)>=cfg.wrong?'wrong':Math.abs(ct)>cfg.cents?'tune':dt<-cfg.time?'early':dt>cfg.time?'late':'ok';
-   res.push({i:T.i,st,ct,dt:dt*1000,heard:e.note});
+   res.push({i:T.i,st,ct,dt:dt*1000,heard:e.note,start:e.start,end:e.end});
   }
   return res;
  }

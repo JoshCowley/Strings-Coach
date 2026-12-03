@@ -76,6 +76,8 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .fld>span,.fld label>span{font-size:13px;color:var(--mute);font-weight:500}
 .meter{height:6px;border-radius:3px;background:var(--line);margin:12px 0 6px;overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--acc);transition:width .06s}
 .pres{min-height:24px}.pres .fix{margin:6px 0 0;padding-left:18px}.pres .fix button{min-height:32px;padding:0 8px;margin:2px 6px 2px 0}
+.wkey{display:block;font-size:.85em;color:var(--muted,#6f695e);margin-top:4px}.wkey i{font-style:normal}
+.score g.ok{fill:#2f7d4f;stroke:#2f7d4f}.score g.late{fill:#b46a12;stroke:#b46a12}.score g.early{fill:#a88a00;stroke:#a88a00}.score g.bad{fill:#b2362a;stroke:#b2362a} /* noteheads without their own fill inherit these */
 .score g.ok [fill]:not([fill=none]){fill:#2f7d4f}.score g.ok [stroke]:not([stroke=none]){stroke:#2f7d4f}
 .score g.late [fill]:not([fill=none]){fill:#b46a12}.score g.late [stroke]:not([stroke=none]){stroke:#b46a12}
 .score g.early [fill]:not([fill=none]){fill:#a88a00}.score g.early [stroke]:not([stroke=none]){stroke:#a88a00}
@@ -955,13 +957,13 @@ function renderScore(){
   return{c,sc,sk,st,w,base:34+items[mi].length*34};
  });
  /* wrap bars into lines that fit the score panel; every line restates clef and key signature */
- const avail=Math.max(320,box.clientWidth-24),ROWH=150;let row=0,x0=10;
+ const avail=Math.max(320,box.clientWidth-24),ROWH=172; /* room under each line for the marking worm */let row=0,x0=10;
  plan.forEach((P,mi)=>{const m=M[mi];
   if(x0>10&&x0+P.w>avail){row++;x0=10;P.sc=true;P.sk=!!m.fifths;P.w=Math.max(96,P.base+38+(m.fifths?10*Math.abs(m.fifths)+8:0)+(P.st?28:0))}
   P.row=row;P.x=x0;x0+=P.w;});
  /* stretch each line to the full width */
  for(let r=0;r<=row;r++){const L=plan.filter(p=>p.row===r),used=L.reduce((a,p)=>a+p.w,0),k=r<row||used>avail*.6?avail/used:1;let x=10;L.forEach(p=>{p.w*=k;p.x=x;x+=p.w})}
- const H=(row+1)*ROWH+20,total=avail+14;
+ const H=(row+1)*ROWH+40,total=avail+14; /* room for the worm under the last line */
  const R=new VF.Renderer(box,VF.Renderer.Backends.SVG);R.resize(total,H);const ctx=R.getContext();
  const ties=[],last={},firstSn={},snRow={},fingL=[];
  /* from Grade 3 on, learning-path pieces are read without finger numbers in the notation (the 3D board still shows them) */
@@ -1011,6 +1013,48 @@ function renderScore(){
  for(const L of fingL){const x=L.sn.getAbsoluteX()+(L.sn.getGlyphWidth?L.sn.getGlyphWidth()/2:5)-3;
   L.fs.slice().reverse().forEach((f,k)=>ctx.fillText(f,x,rowTop[L.row]-k*12));}
  ctx.restore();
+ /* where each note sits, for the marking worm under the staff */
+ const rows={};M.forEach((m,mi)=>{const P=plan[mi];rows[P.row]=rows[P.row]||{x0:P.x,x1:0};rows[P.row].x1=Math.max(rows[P.row].x1,P.x+P.w)});
+ SCG={x:events.map((_,i)=>firstSn[i]?firstSn[i].getAbsoluteX()+(firstSn[i].getGlyphWidth?firstSn[i].getGlyphWidth()/2:5):null),row:events.map((_,i)=>snRow[i]),
+  rows,base:r=>52+r*ROWH+80+50,svg:box.querySelector('svg')};
+ for(const k in PAINT)paintNote(+k,PAINT[k]); /* the score re-draws when the panel changes size: keep the marks */
+ drawWorm();
+}
+let PAINT={};
+/* Marked play-through worm, under the notes: height = timing (above the dotted line rushing, below it dragging),
+   colour = tuning (red sharp, green in tune, blue flat), drawn from the analysis frames of each played note */
+let SCG=null;
+function drawWorm(){
+ if(!SCG||!SCG.svg)return;const old=SCG.svg.querySelector('#worm');if(old)old.remove();
+ if(!PR.worm||!PR.res.length)return;
+ const NS='http://www.w3.org/2000/svg',g=document.createElementNS(NS,'g');g.setAttribute('id','worm');g.setAttribute('aria-hidden','true');
+ const L=LV[$('plevel').value],A=16,MS=300,col=c=>c==null?'#8a8478':c>L.c?'#c0392b':c<-L.c?'#2f6fb3':'#2e8b57';
+ const yOf=(r,dt)=>SCG.base(r)+Math.max(-1,Math.min(1,(dt||0)/MS))*A; /* early (negative) goes up */
+ const line=(x1,y1,x2,y2,c,w,dash)=>{const l=document.createElementNS(NS,'line');l.setAttribute('x1',x1);l.setAttribute('y1',y1);l.setAttribute('x2',x2);l.setAttribute('y2',y2);l.setAttribute('style',`stroke:${c};stroke-width:${w}px;stroke-linecap:round;fill:none${dash?';stroke-dasharray:'+dash:''}`);g.appendChild(l)};
+ /* the on-time line, faint, under each row that has marked notes */
+ const done=new Set();PR.res.forEach((r,i)=>{if(r&&SCG.row[i]!=null)done.add(SCG.row[i])});
+ done.forEach(r=>{const R=SCG.rows[r];if(R)line(R.x0+4,SCG.base(r),R.x1-4,SCG.base(r),'#b9b2a4',1,'2 4')});
+ let prevY=null,prevRow=null;
+ PR.res.forEach((r,i)=>{
+  const x=SCG.x[i],row=SCG.row[i];if(!r||x==null||row==null){prevY=null;return}
+  if(r.st==='missed'){prevY=null;return}
+  const nx=i+1<events.length&&SCG.row[i+1]===row&&SCG.x[i+1]!=null?SCG.x[i+1]:SCG.rows[row].x1-6,y=yOf(row,r.dt),y0=prevY!=null&&prevRow===row?prevY:y;
+  /* tuning along the note: frames of the played note (single notes) or the chord checks (chords), mapped across the note's width */
+  const T=PR.tg[i],samp=[];
+  if(T&&T.chord){for(const f of PR.cfr)if(f.k===i){let w=null;for(const y2 of f.res)if(y2.ct!=null&&y2.st!=='no'&&(w==null||Math.abs(y2.ct)>Math.abs(w)))w=y2.ct;samp.push({t:f.t,c:w})}}
+  else if(r.start!=null){const target=events[i].ms[0];for(const f of PR.frames){const t=f.time-(PR.io||0);if(t<r.start||t>r.end)continue;if(f.voiced)samp.push({t,c:(f.m-target)*100})}}
+  const N=Math.max(2,Math.round((nx-x)/4)),t0s=samp.length?samp[0].t:0,t1s=samp.length?samp[samp.length-1].t:1;
+  for(let k=0;k<N;k++){
+   const u0=k/N,u1=(k+1)/N,ease=u=>u<.25?y0+(y-y0)*(.5-.5*Math.cos(Math.PI*u/.25)):y;
+   let c=r.ct!=null?r.ct:null;
+   if(samp.length>1){const ta=t0s+(t1s-t0s)*u0,tb=t0s+(t1s-t0s)*u1,in_=samp.filter(s=>s.t>=ta&&s.t<=tb&&s.c!=null);
+    if(in_.length){const v=in_.map(s=>s.c).sort((p,q)=>p-q);c=v[v.length>>1]}}
+   if(r.st==='wrong'&&!(T&&T.chord))c=r.ct;
+   line(x+(nx-x)*u0,ease(u0),x+(nx-x)*u1,ease(u1),col(c),5);
+  }
+  prevY=y;prevRow=row;
+ });
+ SCG.svg.appendChild(g);
 }
 function markScore(i){
  const box=$('score');box.querySelectorAll('g.cur').forEach(g=>g.classList.remove('cur'));
@@ -1354,11 +1398,12 @@ function markStep(now){
   while(PR.judged+1<PR.tg.length&&due(PR.judged+1)){const k=PR.judged+1,T=PR.tg[k];
    const r=T.chord?Listen.gradeChord(T,PR.cfr,ons,cfg):by[k];PR.res[k]=r;PR.judged=k;
    paintNote(k,r.st==='ok'?'ok':r.st==='late'?'late':r.st==='early'?'early':'bad')}
+  PR.worm=true;drawWorm();
  }
  if(PR.running&&PR.judged+1>=PR.tg.length)prDone();
 }
-function paintNote(k,cls){for(const id of noteEls[k]||[]){const g=document.getElementById(id);if(g){g.classList.remove('ok','late','early','bad');g.classList.add(cls)}}}
-function clearPaint(){$('score').querySelectorAll('g.ok,g.late,g.early,g.bad').forEach(g=>g.classList.remove('ok','late','early','bad'))}
+function paintNote(k,cls){PAINT[k]=cls;for(const id of noteEls[k]||[]){const g=document.getElementById(id);if(g){g.classList.remove('ok','late','early','bad');g.classList.add(cls)}}}
+function clearPaint(){PAINT={};if(SCG&&SCG.svg){const w=SCG.svg.querySelector('#worm');if(w)w.remove()}$('score').querySelectorAll('g.ok,g.late,g.early,g.bad').forEach(g=>g.classList.remove('ok','late','early','bad'))}
 function prDone(){
  PR.running=false;$('pstart').textContent='Start';
  setTimeout(recordPath,0);
@@ -1370,6 +1415,7 @@ function prDone(){
   h=`<b>Finished.</b> ${first} of ${n} notes right first time and in tune · ${cnt('tune')} out of tune · ${cnt('retry')} needed another go.`;
  }else{
   h=`<b>Finished.</b> ${cnt('ok')} of ${n} notes right · ${cnt('tune')} out of tune · ${cnt('late')} late · ${cnt('early')} early · ${cnt('wrong')} wrong · ${cnt('missed')} missed${cnt('part')?' · '+cnt('part')+' chord'+(cnt('part')>1?'s':'')+' with a note missing':''}${cnt('foreign')?' · '+cnt('foreign')+' with an extra note':''}.`;
+  h+=` <span class="wkey">Worm under the notes: higher = rushing, lower = dragging · <i style="color:#c0392b">■</i> sharp <i style="color:#2e8b57">■</i> in tune <i style="color:#2f6fb3">■</i> flat.</span>`;
  }
  if(tn.length>3&&Math.abs(avg)>=8)h+=` Overall you tend to play <b>${avg>0?'sharp':'flat'}</b> (${avg>0?'+':'−'}${Math.round(Math.abs(avg))} cents).`;
  const worst=PR.res.map((r,i)=>({r,i})).filter(x=>x.r&&x.r.st!=='ok').slice(0,6);
@@ -1390,7 +1436,7 @@ async function prStart(){
  if(mode==='watch'||mode==='live'||mode==='tuner'){prMsg(mode==='live'?'In <b>Find my note</b> just play: the board shows where each note sits and which finger to use.':'Choose <b>Wait for me</b> or <b>Marked play-through</b> to practise the music, or <b>Find my note</b> to explore.');return}
  if(!events.length)return;
  if(!PR.on){await micOn();if(!PR.on)return}
- stop();clearPaint();PR.res=[];PR.frames=[];PR.cfr=[];PR.tg=[];PR.chSince=null;PR.cNeed=false;PR.chHeard=null;PR.judged=-1;PR.need=false;PR.needM=null;
+ stop();clearPaint();PR.worm=false;PR.res=[];PR.frames=[];PR.cfr=[];PR.tg=[];PR.chSince=null;PR.cNeed=false;PR.chHeard=null;PR.judged=-1;PR.need=false;PR.needM=null;
  PR.running=true;PR.started=false;$('pstart').textContent='■ Stop';
  if(mode==='wait'){setCur(0,true);prMsg(`<b>Play ${esc(events[0].ns.map(n=>wName(n.m)).join(' + '))}</b>. The music moves on when you play the right note.`+(events.some(e=>e.ms.length>1)?(inst.bowed?' Both notes of a double stop are checked.':' Every note of a chord is checked (a note an octave above another can’t be heard on its own).'):''));return}
  setCur(0,true);off=0;const down=await countIn();if(!PR.running)return;

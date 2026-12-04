@@ -150,6 +150,7 @@ function solve(inst,events){
     while(!cs.length&&ms.length>1){ms=ms.slice(0,-1);drop++;cs=cands(inst,ms)}
     e.drop=drop;
     /* a fingering the teacher or student chose for this note is kept; the rest of the piece is worked out around it */
+    if(e.fixc)return [e.fixc]; /* a fingering written in the editor, used as it is */
     if(e.fix){const f=cs.filter(x=>fkey(x)===e.fix);if(f.length)return f}
     return cs;
   });

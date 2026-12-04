@@ -140,6 +140,11 @@ html,body{height:100%}body{margin:0;overflow:hidden}
 .rbar .grp{display:flex;align-items:center;gap:6px}.rbar button{min-height:38px;padding:0 10px}.rbar #bpm{width:58px;min-height:38px}
 .rbar #pmode{max-width:180px;min-height:38px}.rbar .meter{width:40px}
 .fgw{position:relative}.fpop{position:absolute;bottom:calc(100% + 8px);left:0;z-index:30;width:min(340px,90vw);max-height:calc(100vh - 230px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.14);padding:10px 12px}
+.ehead{display:flex;align-items:center;gap:6px;margin-bottom:6px}.ehead h4{flex:1;margin:0}.fpop .ehead button{width:auto;flex:none;min-height:36px;margin:0;padding:0 10px}
+.erow{display:grid;grid-template-columns:52px 1fr;gap:4px 8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.enote{font:600 15px/1 Spectral,Georgia,serif;grid-row:span 2}
+.eopt{display:flex;flex-wrap:wrap;gap:4px}.fpop .eopt button{width:auto;min-width:40px;min-height:36px;margin:0;justify-content:center;padding:2px 8px}.fpop .eopt button:disabled{opacity:.3}
+.eact{display:flex;gap:6px}.fpop .eact button{justify-content:center}.fpop .eact .primary{background:var(--acc);color:#fff;border-color:var(--acc)}
+.esug summary{cursor:pointer;font-size:13px;color:var(--mute);margin-top:6px}.tag{font:500 11px/1 'IBM Plex Mono',monospace;color:var(--acc);border:1px solid var(--acc);border-radius:4px;padding:1px 4px;vertical-align:middle}
 .fpop h4{margin:0 0 6px;font:600 15px/1.3 Inter,system-ui,sans-serif}.fpop .small{margin:0 0 8px}.fpop button{display:flex;gap:8px;align-items:center;width:100%;text-align:left;min-height:40px;margin:3px 0;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
 .fpop button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}.fpop .sub{color:var(--mute);font-size:12.5px;margin-left:auto}
 .rbar .tempo .gl{font-size:18px}.rbar .msg{flex:1;padding:0;min-width:120px}
@@ -204,7 +209,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <div class="grp"><button type="button" id="prev" aria-label="Previous note">◀</button><button type="button" id="play" class="primary">▶ Play</button><button type="button" id="next" aria-label="Next note">▶︎|</button></div>
   <div class="grp tempo"><span class="gl">♩ =</span><button type="button" data-pct="-5" aria-label="5 percent slower">−5%</button><input id="bpm" type="number" min="20" max="300" step="1" value="100" inputmode="numeric" aria-label="Tempo, beats per minute"><button type="button" data-pct="5" aria-label="5 percent faster">+5%</button></div>
   <div class="grp"><label class="chk"><input type="checkbox" id="metro"> Metronome</label></div>
-  <div class="grp fgw"><button type="button" id="fingBtn" aria-expanded="false" aria-controls="fingPop" title="Choose a different fingering for this note">✎ Fingering</button><div class="fpop" id="fingPop" hidden role="dialog" aria-label="Fingering for this note"></div></div>
+  <div class="grp fgw"><button type="button" id="fingBtn" aria-expanded="false" aria-controls="fingPop" title="Edit the fingering">✎ Edit fingering</button><div class="fpop" id="fingPop" hidden role="dialog" aria-label="Fingering editor"></div></div>
   <div class="grp"><button type="button" id="mic" aria-pressed="false">🎙 Start listening</button><div class="meter" aria-hidden="true"><i id="lvl"></i></div>
   <button type="button" id="tunerBtn">Tuner</button>
   <label class="sr" for="pmode">Practice mode</label><select id="pmode">
@@ -942,7 +947,7 @@ function rebuild(keepT){
  const fit=fitOctave(inst,p.notes,$('oct').value);
  playNotes=fit.notes.slice().sort((a,b)=>a.t-b.t);
  events=toEvents(fit.notes,$('line').value);
- {const F=fixes();events.forEach((e,i)=>{if(F[i])e.fix=F[i]})}
+ applyFixes();
  sol=solve(inst,events);
  bows=inst.bowed?bowings(events,song.measures):[];bowPlan=planBow();
  dur=playNotes.reduce((a,n)=>Math.max(a,n.t+n.d),0);
@@ -1988,22 +1993,61 @@ $('mic').addEventListener('click',()=>PR.on?micOff():micOn());
 const fixKey=()=>'sc-fix|'+inst.id+'|'+(song&&song.title||'')+'|'+($('part').value||0)+'|'+$('oct').value+'|'+$('line').value;
 const fixes=()=>store.get(fixKey(),{});
 function fingLabel(c){return c.ms.map((m,k)=>{const f=c.fs[k];return (f===0?'open':f==='T'?'thumb':'finger '+f)+' · '+inst.str[c.ss[k]]+' string'}).join(' + ')}
-function fingOpen(o){const p=$('fingPop');if(!o){p.hidden=true;$('fingBtn').setAttribute('aria-expanded','false');return}
- const e=events[cur];if(!e){return}
- const ms=[...new Set(e.ms)].sort((a,b)=>b-a),seen=new Set(),cs=cands(inst,ms).sort((a,b)=>a.c-b.c).filter(c=>{const k=fkey(c);if(seen.has(k))return false;seen.add(k);return true}).slice(0,8);
- const now=sol[cur]?fkey(sol[cur]):'',F=fixes();
- p.innerHTML=`<h4>${esc(e.ns.map(n=>wName(n.m)).join(' + '))}: choose a fingering</h4><p class="small">The rest of the piece is re-fingered around your choice.</p>`+
-  cs.map(c=>`<button type="button" data-fk="${esc(fkey(c))}" aria-pressed="${fkey(c)===now}"><i class="badge b${c.fs[0]===0?'0':c.fs[0]}">${c.fs[0]===0?'0':c.fs[0]}</i>${esc(fingLabel(c))}<span class="sub">${esc(posLabel(inst,c))}</span></button>`).join('')+
-  `<button type="button" data-fk=""${F[cur]?'':' aria-pressed="true"'}>Automatic (the app chooses)</button>`;
- p.hidden=false;$('fingBtn').setAttribute('aria-expanded','true');const f=p.querySelector('button');if(f)f.focus();
+/* a fingering built by hand in the editor: the hand frame is the instrument's usual one for that finger, moved so the
+   finger lands where it was asked to (so a 4th finger on D♯ in first position, or a low 1 on the next string, both work) */
+function customCand(ms,ss,fs){
+ const k=ms.length,os=ms.map((m,i)=>m-inst.open[ss[i]]);
+ if(os.some(o=>o<0||o>inst.maxOff))return null;
+ if(fs.some((f,i)=>(f===0)!==(os[i]===0)))return null;
+ const allOpen=os.every(o=>o===0),j=fs.findIndex(f=>f!==0);
+ let fr;
+ if(allOpen)fr=Object.assign({},inst.frames[0],{p:1,v:'custom',c:0});
+ else{const f0=fs[j],o0=os[j];let best=null,bd=1e9;
+  for(const t of inst.frames){if(t.f[f0]==null)continue;if((f0==='T')!==(t.kind==='thumb'))continue;const d=Math.abs(t.p+t.f[f0]-o0);if(d<bd){bd=d;best=t}}
+  if(!best)best=inst.frames.find(t=>t.f[f0]!=null)||inst.frames[0];
+  const p=o0-(best.f[f0]||0),f=Object.assign({},best.f);fs.forEach((x,i)=>{if(x!==0)f[x]=os[i]-p});
+  fr=Object.assign({},best,{p,f,v:'custom',c:0})}
+ return{fr,ss:ss.slice(),os,fs:fs.slice(),allOpen,c:0,k,ms:ms.slice()};
 }
+function applyFixes(){const F=fixes();events.forEach((e,i)=>{e.fix=null;e.fixc=null;const x=F[i];if(!x)return;
+ if(typeof x==='string')e.fix=x;else{const ms=[...new Set(e.ms)].sort((a,b)=>b-a);if(x.ms&&x.ms.join()===ms.join())e.fixc=customCand(ms,x.ss,x.fs)}})}
+/* the editor: for the current note or chord, choose the string and the finger for each note; ◀ ▶ step through the piece */
+const ED={ss:[],fs:[]};
+function fingOpen(o){const p=$('fingPop');if(!o){p.hidden=true;$('fingBtn').setAttribute('aria-expanded','false');return}
+ const e=events[cur];if(!e)return;
+ const ms=[...new Set(e.ms)].sort((a,b)=>b-a),c=sol[cur];
+ ED.ms=ms;ED.ss=ms.map((m,i)=>{const k=c?c.ms.indexOf(m):-1;return k>=0?c.ss[k]:inst.open.findIndex(op=>m-op>=0&&m-op<=inst.maxOff)});
+ ED.fs=ms.map((m,i)=>{const k=c?c.ms.indexOf(m):-1;return k>=0?c.fs[k]:'1'});
+ drawEditor();p.hidden=false;$('fingBtn').setAttribute('aria-expanded','true');const f=p.querySelector('button');if(f)f.focus();
+}
+function drawEditor(){
+ const p=$('fingPop'),e=events[cur],F=fixes(),fingers=['0','1','2','3','4'].concat(inst.id==='cello'||inst.id==='bass'?['T']:[]);
+ const seen=new Set(),sug=cands(inst,ED.ms).sort((a,b)=>a.c-b.c).filter(c=>{const k=fkey(c);if(seen.has(k))return false;seen.add(k);return true}).slice(0,5);
+ const rows=ED.ms.map((m,i)=>{
+  const strs=inst.open.map((op,s)=>({s,o:m-op})).filter(x=>x.o>=0&&x.o<=inst.maxOff);
+  return `<div class="erow"><div class="enote">${esc(wName(m))}</div>
+   <div class="eopt" role="group" aria-label="String for ${esc(wName(m))}">${strs.map(x=>`<button type="button" data-es="${i}:${x.s}" aria-pressed="${ED.ss[i]===x.s}">${esc(inst.str[x.s])}</button>`).join('')}</div>
+   <div class="eopt" role="group" aria-label="Finger for ${esc(wName(m))}">${fingers.map(f=>{const o=m-inst.open[ED.ss[i]],dis=(f==='0')!==(o===0);return `<button type="button" class="fb" data-ef="${i}:${f}" aria-pressed="${String(ED.fs[i])===f}" ${dis?'disabled':''}><i class="badge b${f}">${f}</i></button>`}).join('')}</div></div>`}).join('');
+ const cc=customCand(ED.ms,ED.ss,ED.fs.map(f=>f==='0'?0:f));
+ p.innerHTML=`<div class="ehead"><button type="button" data-enav="-1" aria-label="Previous note">◀</button><h4>${esc(e.ns.map(n=>wName(n.m)).join(' + '))}${F[cur]?' <span class="tag">edited</span>':''}</h4><button type="button" data-enav="1" aria-label="Next note">▶</button><button type="button" data-eclose aria-label="Close editor">✕</button></div>
+ ${rows}<p class="small">${cc?esc(posLabel(inst,cc)):'That finger can’t play this note on that string.'}</p>
+ <div class="eact"><button type="button" class="primary" data-eapply ${cc?'':'disabled'}>Use this fingering</button><button type="button" data-eauto ${F[cur]?'':'disabled'}>Back to automatic</button></div>
+ <details class="esug"><summary>Suggestions</summary>${sug.map(c=>`<button type="button" data-fk="${esc(fkey(c))}"><i class="badge b${c.fs[0]===0?'0':c.fs[0]}">${c.fs[0]===0?'0':c.fs[0]}</i>${esc(fingLabel(c))}<span class="sub">${esc(posLabel(inst,c))}</span></button>`).join('')}</details>`;
+}
+function saveFix(v){const F=fixes(),i=cur;if(v)F[i]=v;else delete F[i];store.set(fixKey(),F);
+ applyFixes();sol=solve(inst,events);if(inst.bowed){bowPlan=planBow()}renderScore();setCur(i,true);fingOpen(true)}
 $('fingBtn').addEventListener('click',()=>fingOpen($('fingPop').hidden));
-$('fingPop').addEventListener('click',ev=>{const b=ev.target.closest('[data-fk]');if(!b)return;
- const F=fixes(),i=cur;if(b.dataset.fk)F[i]=b.dataset.fk;else delete F[i];store.set(fixKey(),F);
- events.forEach((e,k)=>{e.fix=F[k]||null});sol=solve(inst,events);if(inst.bowed){bowPlan=planBow()}
- fingOpen(false);renderScore();setCur(i,true);msg(b.dataset.fk?'Fingering changed: the rest of the piece now follows on from it.':'Back to the app’s fingering for this note.')});
+$('fingPop').addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t||t.disabled)return;const d=t.dataset;
+ if(d.es){const [i,s]=d.es.split(':').map(Number);ED.ss[i]=s;const o=ED.ms[i]-inst.open[s];if(o===0)ED.fs[i]='0';else if(ED.fs[i]==='0'||ED.fs[i]===0)ED.fs[i]='1';drawEditor()}
+ else if(d.ef){const [i,f]=d.ef.split(':');ED.fs[+i]=f;drawEditor()}
+ else if(d.enav){const k=cur+(+d.enav);if(k>=0&&k<events.length){stop();setCur(k);fingOpen(true)}}
+ else if(d.eclose!=null)fingOpen(false);
+ else if(d.eapply!=null){saveFix({ms:ED.ms,ss:ED.ss,fs:ED.fs.map(f=>f==='0'?0:f)});msg('Fingering changed: the rest of the piece follows on from it.')}
+ else if(d.eauto!=null){saveFix(null);msg('Back to the app’s fingering for this note.')}
+ else if(d.fk!=null){saveFix(d.fk)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('fingPop').hidden)fingOpen(false)});
-document.addEventListener('click',e=>{if(!$('fingPop').hidden&&!e.target.closest('.fgw'))fingOpen(false)});
+document.addEventListener('click',e=>{if(!$('fingPop').hidden&&document.contains(e.target)&&!e.target.closest('.fgw')&&!e.target.closest('#score'))fingOpen(false)});
+$('score').addEventListener('click',()=>{if(!$('fingPop').hidden)setTimeout(()=>fingOpen(true),0)}); /* with the editor open, clicking a note edits that note */
 /* fold / unfold the note card and the instructions box (remembered on this computer) */
 for(const id of ['now','pres']){const el=$(id),k='sc-col-'+id;el.tabIndex=0;
  const set=c=>{el.classList.toggle('col',c);el.setAttribute('aria-expanded',String(!c));el.title=c?'Show more':'Fold to one line'};set(!!store.get(k,false));

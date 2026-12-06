@@ -3153,7 +3153,11 @@ $('pres').addEventListener('click',async e=>{const b=e.target.closest('[data-co]
 /* -- files: a take (with its audio) can be exported, and imported on another device -- */
 function b64(buf){let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}
 function unb64(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer}
-function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type||'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+/* inside Claude the artifact viewer saves files through its downloads capability; elsewhere (GitHub Pages, a local copy) a plain download link */
+async function download(name,text,type){
+ let dl=null;try{if(window.claude&&window.claude.use)dl=await window.claude.use('downloads')}catch(_){}
+ if(dl){try{await dl.save({filename:name,data:text});msg('Saved '+name+'.')}catch(e){msg(e&&e.code==='declined'?'Not saved.':'This file couldn’t be saved here ('+(e&&e.code||'error')+').',e&&e.code!=='declined')}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type||'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 const fileSafe=s=>String(s||'take').replace(/[^\w\- ]+/g,'').trim().slice(0,40).replace(/ +/g,'-')||'take';
 function exportTake(t){download(`${fileSafe(t.title)}-${t.role}-${t.date.slice(0,10)}.sctake.json`,JSON.stringify({kind:'sc-take',v:1,meta:meta(t),pcm:t.x?b64(toI16(t.x).buffer):null}))}
 /* -- Takes and compare -- */

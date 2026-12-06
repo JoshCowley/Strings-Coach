@@ -1,185 +1,277 @@
-/* ---------- Practice: Strings Coach listens ----------
-   Pitch detection is Josh's Note Pong detector (note-pong-pitch.js: McLeod Pitch Method, median filter,
-   onset guard, octave-error repair), unchanged, set up per instrument: 4096-sample window for the double bass's
-   low E (41 Hz), 2048 for cello and guitar. The browser's echo cancelling, noise suppression and auto gain are
-   switched off because they flatten a steady bowed tone.
-   Modes: Find my note (the board follows whatever is played), Wait for me (the music moves on when the
-   right note is played), Marked play-through (plays in time, then marks every note), plus a scale and arpeggio builder.
-   Colours match Scale Practice: green right, amber late, yellow early, red wrong / out of tune / missed. */
-const PP=window.NotePongPitch;
-const LV={beginner:{c:35,ms:250},intermediate:{c:25,ms:150},advanced:{c:15,ms:90}};
-const PR={on:false,stream:null,src:null,an:null,det:null,cfg:null,buf:null,running:false,mode:'watch',
- st:{m:null,since:0},need:false,liveM:null,liveC:null,reads:[],res:[],judged:-1,wrongSince:0,raf:0};
-let liveOv=null;
-const keyF=()=>{const k=song&&song.measures&&song.measures.length?keyAt(song.measures,events[cur]?events[cur].q:0):null;return k?k.fifths||0:0};
-function prMsg(t){$('pres').innerHTML=t}
-function detCfg(){
- const lo=Math.min(...inst.open),hi=Math.max(...inst.open)+inst.maxOff,minHz=PP.midiToHz(lo-1)*.97,maxHz=PP.midiToHz(hi+2);
- return{sampleRate:ac.sampleRate,windowSize:minHz<60?4096:2048,minHz,maxHz,rangeMinHz:minHz,rangeMaxHz:maxHz,noiseGateDb:+$('pgate').value};
+/* ===================== Practice (Dec 2026): routine, goals, notes, technique, summary; teacher space =====================
+   Everything is kept in this browser (localStorage) until a backend exists. The teacher owns the picture: a student
+   exports a summary file (or emails a summary), the teacher imports it in the Teacher tab, writes feedback and sends a
+   feedback file or a routine back. Names are not needed: students are known by a code they choose.
+   The Teacher/Student switch is a convenience, not security: anyone using this device can change it. */
+const PRAC={};
+const roleOf=()=>store.get('sc-role','student'),isT=()=>roleOf()==='teacher';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const mondayOf=(d=new Date())=>{const x=new Date(d);const k=(x.getDay()+6)%7;x.setDate(x.getDate()-k);return x.toLocaleDateString('en-CA')};
+const STD_ROUTINE=()=>[
+ {id:uid(),name:'Warm-up: open strings and long bows',min:5,kind:'tune',by:'standard'},
+ {id:uid(),name:'Scales and arpeggios',min:10,kind:'scales',by:'standard'},
+ {id:uid(),name:'Technique study',min:10,kind:'technique',by:'standard'},
+ {id:uid(),name:'Piece: marked play-through, then fix the flagged spots',min:15,kind:'piece',by:'standard'},
+ {id:uid(),name:'Reflect: write your session notes',min:5,kind:'notes',by:'standard'}];
+const KIND={tune:'Tuner',scales:'Scales',technique:'Learning path',piece:'Marked play-through',notes:'Session notes',free:'—'};
+const routine=()=>{let r=store.get('sc-routine',null);if(!r||!r.steps||!r.steps.length){r={steps:STD_ROUTINE(),by:'standard'};store.set('sc-routine',r)}return r};
+const sess=()=>store.get('sc-rsess',null),setSess=s=>{store.set('sc-rsess',s);ribbonRoutine()};
+const TECH_DEF=()=>(inst.bowed?['Bow hold and straight bow','Tone: contact point, weight and speed','Intonation and finger frames','Shifting','String crossings','Vibrato','Double stops','Bow strokes (détaché, legato, staccato, spiccato)','Dynamics and phrasing']
+ :['Left-hand shape and fretting','Right-hand plucking and rest strokes','Tone and dynamics','Shifting and position playing','Chords and barre','Scales and arpeggios','Phrasing']).map(n=>({id:uid(),name:n,self:0,teacher:0,hist:[]}));
+const tech=()=>{let t=store.get('sc-tech-'+inst.id,null);if(!t){t={items:TECH_DEF()};store.set('sc-tech-'+inst.id,t)}return t};
+const goals=()=>store.get('sc-goals',{weekly:[],long:[]});
+const notesL=()=>store.get('sc-notes',[]);
+/* ---- time on the app: counted in 15-second ticks while the page is visible and someone has used it in the last two minutes ---- */
+let lastAct=Date.now();['pointerdown','keydown','wheel'].forEach(t=>addEventListener(t,()=>lastAct=Date.now(),{passive:true}));
+setInterval(()=>{if(document.visibilityState!=='visible'||Date.now()-lastAct>120000)return;const T=store.get('sc-time',{}),d=today();T[d]=(T[d]||0)+15;store.set('sc-time',T);
+ const s=sess();if(s&&!s.done&&!s.paused){s.el=s.el||{};const id=routine().steps[s.idx]&&routine().steps[s.idx].id;if(id){s.el[id]=(s.el[id]||0)+15;store.set('sc-rsess',s);ribbonRoutine()}}},15000);
+const mins=s=>Math.round((s||0)/60);
+const fmtMin=s=>{const m=Math.floor((s||0)/60);return m>=60?Math.floor(m/60)+' h '+(m%60)+' min':m+' min'};
+/* ---- leaving before the routine is finished: the browser's own warning, and a reminder next time ---- */
+addEventListener('beforeunload',e=>{const s=sess();if(s&&!s.done&&!s.paused){e.preventDefault();e.returnValue=''}});
+function resumeNote(){const s=sess();if(!s||s.done)return;const R=routine(),st=R.steps[s.idx];if(!st)return;
+ prMsg(`<b>Your practice routine isn’t finished.</b> You stopped at step ${s.idx+1} of ${R.steps.length}: ${esc(st.name)}. <button type="button" data-pr="resume">Pick up where you left off</button>`,true)}
+$('pres').addEventListener('click',e=>{const b=e.target.closest('[data-pr]');if(b&&b.dataset.pr==='resume'){const s=sess();if(s){s.paused=false;setSess(s)}openPanel('practice','today')}});
+/* ---- Practice tab ---- */
+const PSUB={today:'Today',goals:'Goals',notes:'Session notes',tech:'Technique',summary:'Summary for teacher'};
+function drawPractice(B){const sub=CP.sub||'today';
+ B.innerHTML=`<div class="cpin"><div class="seg psub" role="group" aria-label="Practice sections">${Object.entries(PSUB).map(([k,v])=>`<button type="button" data-ps="${k}" aria-pressed="${k===sub}">${v}</button>`).join('')}</div><div id="pbody"></div></div>`;
+ ({today:pToday,goals:pGoals,notes:pNotes,tech:pTech,summary:pSummary})[sub]($('pbody'))}
+function pToday(P){const R=routine(),s=sess(),N=notesL(),last=N[N.length-1],G=goals(),wk=G.weekly.filter(g=>g.week===mondayOf()),T=store.get('sc-time',{});
+ const total=R.steps.reduce((a,x)=>a+(+x.min||0),0),run=s&&!s.done;
+ P.innerHTML=`<p class="eyebrow">Practice</p><h2>Today’s routine <span class="small">· ${total} min${R.by!=='standard'?' · set by the '+esc(R.by):''}</span></h2>
+ ${last&&last.next?`<div class="pnext"><b>Next steps from your last session (${esc(last.date)}):</b> ${esc(last.next)}${last.fb?`<br><b>Teacher:</b> ${esc(last.fb)}`:''}</div>`:''}
+ ${wk.length?`<p class="small">This week’s goals: ${wk.map(g=>(g.done?'✓ ':'')+esc(g.text)).join(' · ')}</p>`:''}
+ <ol class="rsteps">${R.steps.map((st,k)=>{const el=s&&s.el?s.el[st.id]||0:0,state=run?(k<s.idx?'done':k===s.idx?'cur':''):(s&&s.done&&s.date===today()?'done':'');
+  return `<li class="${state}"><div><b>${esc(st.name)}</b><span class="small">${st.min} min · ${KIND[st.kind]||''}${st.by!=='standard'?' · changed by the '+esc(st.by):''}${el?' · '+fmtMin(el)+' so far':''}</span></div>
+  ${run&&k===s.idx?`<div class="bar"><button type="button" data-p="go" data-k="${st.kind}">Go to ${esc(KIND[st.kind]||'step')}</button><button type="button" class="primary" data-p="next">${k===R.steps.length-1?'Finish':'Done, next step'}</button></div>`:''}</li>`}).join('')}</ol>
+ <div class="bar">${run?`<button type="button" data-p="pause">${s.paused?'Resume':'Pause'}</button><button type="button" data-p="end">End session early</button>`:`<button type="button" class="primary" data-p="start">${s&&s.done&&s.date===today()?'Start another session':'Start the routine'}</button>`}
+ <button type="button" data-p="editr">Change the routine</button></div>
+ ${run?'<p class="small">If you close the page before the last step, the browser asks first, and the routine picks up here next time.</p>':''}
+ <div id="redit"></div><p class="small">Time in the app today: ${fmtMin(T[today()])} · this week: ${fmtMin(Object.entries(T).filter(([d])=>d>=mondayOf()).reduce((a,[,v])=>a+v,0))}</p>`}
+function routineEditor(P){const R=routine();
+ P.innerHTML=`<h3>Change the routine</h3><p class="small">Changes are labelled with who made them (${isT()?'teacher':'student'}). A teacher can export the routine as a file for students to import.</p>
+ <ol class="redit">${R.steps.map((st,k)=>`<li data-k="${k}"><input data-r="name" value="${esc(st.name)}" aria-label="Step name" maxlength="80"><input data-r="min" type="number" min="1" max="120" value="${st.min}" aria-label="Minutes"> min
+ <select data-r="kind" aria-label="Step type">${Object.entries(KIND).map(([v,l])=>`<option value="${v}"${v===st.kind?' selected':''}>${l}</option>`).join('')}</select>
+ <button type="button" data-p="up" data-k="${k}" aria-label="Move up">↑</button><button type="button" data-p="dn" data-k="${k}" aria-label="Move down">↓</button><button type="button" data-p="rm" data-k="${k}" aria-label="Remove step">✕</button></li>`).join('')}</ol>
+ <div class="bar"><button type="button" data-p="add">Add a step</button><button type="button" data-p="std">Back to the standard routine</button>${isT()?'<button type="button" data-p="rexp">Export routine file for students</button>':''}<button type="button" data-p="rdone">Done</button></div>`}
+function pGoals(P){const G=goals(),wk=mondayOf(),W=G.weekly.filter(g=>g.week===wk),old=G.weekly.filter(g=>g.week<wk).slice(-12).reverse();
+ P.innerHTML=`<p class="eyebrow">Goals</p><h2>This week <span class="small">(from ${esc(wk)})</span></h2>
+ <ul class="glist">${W.map(g=>`<li><label class="chk"><input type="checkbox" data-g="wd" data-id="${g.id}"${g.done?' checked':''}> ${esc(g.text)}</label><span class="small">${g.by!=='student'?'set by the '+esc(g.by):''}</span><button type="button" data-p="gdel" data-id="${g.id}" aria-label="Remove goal">✕</button></li>`).join('')||'<li class="small">No goals for this week yet.</li>'}</ul>
+ <form class="bar" data-f="wk"><label class="sr" for="gw">New weekly goal</label><input id="gw" maxlength="140" placeholder="e.g. Bars 1–8 with even bow speed, 3 days this week"><button type="submit">Add</button></form>
+ <h2>Long-term goals</h2><ul class="glist">${G.long.map(g=>`<li class="lg"><div><b>${esc(g.text)}</b><span class="small">${g.target?'by '+esc(g.target):''}${g.by!=='student'?' · set by the '+esc(g.by):''}</span></div>
+  <label class="fld"><span>Progress ${g.prog||0}%</span><input type="range" min="0" max="100" step="5" value="${g.prog||0}" data-g="lp" data-id="${g.id}"></label><button type="button" data-p="ldel" data-id="${g.id}" aria-label="Remove goal">✕</button></li>`).join('')||'<li class="small">None yet: an exam, a performance, a piece to learn.</li>'}</ul>
+ <form class="bar" data-f="lg"><label class="sr" for="gl">New long-term goal</label><input id="gl" maxlength="140" placeholder="e.g. Perform the Bach minuet at the term concert"><label class="sr" for="gt">Target date</label><input id="gt" type="date"><button type="submit">Add</button></form>
+ ${old.length?`<details><summary>Earlier weeks</summary><ul class="glist">${old.map(g=>`<li>${g.done?'✓':'○'} ${esc(g.text)} <span class="small">week of ${esc(g.week)}</span></li>`).join('')}</ul></details>`:''}`}
+function pNotes(P){const N=notesL().slice().reverse();
+ P.innerHTML=`<p class="eyebrow">Session notes</p><h2>After today’s practice</h2><form class="nform" data-f="note">
+ <label class="fld"><span>What went well</span><textarea id="nw" rows="2" maxlength="600"></textarea></label>
+ <label class="fld"><span>What still needs work</span><textarea id="nf" rows="2" maxlength="600"></textarea></label>
+ <label class="fld"><span>Next steps (shown at the start of your next session)</span><textarea id="nn" rows="2" maxlength="600"></textarea></label>
+ <button type="submit" class="primary">Save notes</button></form>
+ <h3>Earlier notes</h3>${N.length?`<ul class="nlist">${N.map(n=>`<li><b>${esc(n.date)}</b>${n.went?`<p><i>Went well:</i> ${esc(n.went)}</p>`:''}${n.fix?`<p><i>Needs work:</i> ${esc(n.fix)}</p>`:''}${n.next?`<p><i>Next:</i> ${esc(n.next)}</p>`:''}
+ ${n.fb?`<p class="fb"><i>Teacher:</i> ${esc(n.fb)}</p>`:''}${isT()?`<label class="fld"><span>Teacher feedback</span><textarea data-n="fb" data-id="${n.id}" rows="2" maxlength="600">${esc(n.fb||'')}</textarea></label>`:''}</li>`).join('')}</ul>`:'<p class="small">None yet.</p>'}`}
+function runsFor(){return store.get('sc-runs',[]).filter(r=>r.inst===inst.id)}
+function spark(vals,w=120,h=28,none='not enough takes yet'){const v=vals.filter(x=>x!=null);if(v.length<2)return `<span class="small">${none}</span>`;const pts=vals.map((x,i)=>x==null?null:[4+i*(w-8)/(vals.length-1),h-4-x*(h-8)]).filter(Boolean);
+ return `<svg width="${w}" height="${h}" class="spark" aria-hidden="true"><path d="${pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('')}" style="fill:none;stroke:var(--acc);stroke-width:2px"/></svg>`}
+function pTech(P){const T=tech(),R=runsFor().slice(-10);
+ const m=f=>R.map(r=>r.n?f(r):null),pc=v=>v==null?'–':Math.round(v*100)+'%',lastOf=a=>{const v=a.filter(x=>x!=null);return v.length?v[v.length-1]:null};
+ const rows=[['Right notes',m(r=>r.ok/r.n)],['In tune (of notes heard)',m(r=>{const h=r.n-r.wrong-r.missed;return h?(h-r.tune)/h:null})],['In time',m(r=>{const h=r.n-r.wrong-r.missed;return h?(h-r.late-r.early)/h:null})],
+  ['Clean starts (no noisy-start flag)',m(r=>r.flags?1-r.flags.noisy/r.n:null)],['Steady sustain',m(r=>r.flags?1-r.flags.unsteady/r.n:null)],['Full tone (no thin flag)',m(r=>r.flags?1-r.flags.thin/r.n:null)]];
+ P.innerHTML=`<p class="eyebrow">Technique</p><h2>From your marked play-throughs</h2><p class="small">The last ${R.length} marked play-throughs on ${esc(inst.name.toLowerCase())}, oldest to newest.</p>
+ <table class="ctab"><tbody>${rows.map(([n,a])=>`<tr><td>${n}</td><td>${pc(lastOf(a))}</td><td>${spark(a)}</td></tr>`).join('')}</tbody></table>
+ <h2>Technique checklist</h2><p class="small">Rate each from 0 (not started) to 5 (secure). ${isT()?'You are rating as the teacher.':'The teacher’s rating shows beside yours.'}</p>
+ <table class="ctab tech"><thead><tr><th>Technique</th><th>Student</th><th>Teacher</th><th>History</th></tr></thead><tbody>${T.items.map(t=>`<tr><td>${esc(t.name)}</td>
+ <td>${isT()?t.self:`<select data-tk="self" data-id="${t.id}" aria-label="Your rating">${[0,1,2,3,4,5].map(v=>`<option${v===t.self?' selected':''}>${v}</option>`).join('')}</select>`}</td>
+ <td>${isT()?`<select data-tk="teacher" data-id="${t.id}" aria-label="Teacher rating">${[0,1,2,3,4,5].map(v=>`<option${v===t.teacher?' selected':''}>${v}</option>`).join('')}</select>`:t.teacher||'–'}</td>
+ <td>${spark(t.hist.slice(-10).map(h=>(isT()?h.teacher:h.self)/5),120,28,'no ratings yet')}</td></tr>`).join('')}</tbody></table>
+ <form class="bar" data-f="tech"><label class="sr" for="tn">Add a technique</label><input id="tn" maxlength="80" placeholder="Add a technique to track"><button type="submit">Add</button></form>`}
+/* ---- the summary for the teacher ---- */
+function summaryText(days=7){const since=new Date(Date.now()-days*864e5).toLocaleDateString('en-CA'),T=store.get('sc-time',{}),G=goals(),N=notesL().filter(n=>n.date>=since),
+  R=store.get('sc-runs',[]).filter(r=>r.d.slice(0,10)>=since),S=store.get('sc-rlog',[]).filter(x=>x.date>=since),code=store.get('sc-code','');
+ const t=Object.entries(T).filter(([d])=>d>=since).reduce((a,[,v])=>a+v,0),wk=G.weekly.filter(g=>g.week>=mondayOf(new Date(Date.now()-days*864e5)));
+ const L=[];L.push(`Strings Coach practice summary${code?' · student '+code:''}`,`${since} to ${today()}`,'');
+ L.push(`Time in the app: ${fmtMin(t)}. Practice routine: ${S.filter(x=>x.done).length} session${S.filter(x=>x.done).length===1?'':'s'} finished, ${S.filter(x=>!x.done).length} stopped early.`);
+ if(wk.length){L.push('','Weekly goals:');wk.forEach(g=>L.push(`  ${g.done?'[done]':'[ ]'} ${g.text}`))}
+ if(G.long.length){L.push('','Long-term goals:');G.long.forEach(g=>L.push(`  ${g.text}: ${g.prog||0}%${g.target?' (by '+g.target+')':''}`))}
+ if(R.length){L.push('',`Marked play-throughs: ${R.length}`);const by={};R.forEach(r=>{(by[r.title]=by[r.title]||[]).push(r)});
+  for(const k in by){const a=by[k],l=a[a.length-1];L.push(`  ${k||'Untitled'}: ${a.length} take${a.length>1?'s':''}; latest ${l.ok}/${l.n} right, ${l.tune} out of tune, ${l.late+l.early} early or late${l.flags?`, tone flags ${l.flags.noisy} noisy start / ${l.flags.unsteady} unsteady / ${l.flags.thin} thin`:''}`)}}
+ if(N.length){L.push('','Session notes:');N.forEach(n=>{L.push(`  ${n.date}`);if(n.went)L.push(`    Went well: ${n.went}`);if(n.fix)L.push(`    Needs work: ${n.fix}`);if(n.next)L.push(`    Next: ${n.next}`);if(n.fb)L.push(`    Teacher feedback: ${n.fb}`)})}
+ const fb=store.get('sc-fb',[]).filter(f=>f.date>=since);if(fb.length){L.push('','Feedback received from the teacher:');fb.forEach(f=>L.push(`  ${f.date}: ${f.text}`))}
+ const tk=tech().items.filter(x=>x.self||x.teacher);if(tk.length){L.push('','Technique ratings (student / teacher, out of 5):');tk.forEach(x=>L.push(`  ${x.name}: ${x.self} / ${x.teacher}`))}
+ L.push('','Measures come from the app’s microphone analysis and are a guide only.');return L.join('\n')}
+function studentFile(){return{kind:'sc-student',v:1,code:store.get('sc-code',''),exported:new Date().toISOString(),inst:inst.id,goals:goals(),notes:notesL(),routine:routine(),
+ tech:tech(),runs:store.get('sc-runs',[]).slice(-100),time:store.get('sc-time',{}),rlog:store.get('sc-rlog',[]).slice(-60),summary:summaryText(7)}}
+function pSummary(P){const mail=store.get('sc-tmail',''),code=store.get('sc-code','');
+ P.innerHTML=`<p class="eyebrow">Summary for teacher</p><h2>The last 7 days</h2>
+ <div class="bar"><label class="fld"><span>Student code (not a full name)</span><input data-s="code" value="${esc(code)}" maxlength="24" placeholder="e.g. VLN-07"></label>
+ <label class="fld"><span>Teacher’s email (kept on this device only)</span><input data-s="mail" type="email" value="${esc(mail)}" maxlength="120" placeholder="teacher@school.example"></label></div>
+ <pre class="sumtxt">${esc(summaryText(7))}</pre>
+ <div class="bar"><button type="button" class="primary" data-p="mail">Email to teacher…</button><button type="button" data-p="copy">Copy</button><button type="button" data-p="txt">Download as text</button><button type="button" data-p="sfile">Export data file for the teacher</button></div>
+ <p class="small">“Email to teacher” opens your own email app with the summary filled in, for you to check and send. Strings Coach doesn’t send email itself: automatic weekly emails need the server described in the backend design. The data file holds goals, notes, routine, technique ratings and take results (no audio), for the teacher to import.</p>`}
+/* ---- Teacher tab ---- */
+const TSUB={students:'Students',feedback:'Feedback and routines',community:'Community (mock-up)'};
+function drawTeacher(B){const sub=CP.sub||'students';
+ B.innerHTML=`<div class="cpin"><div class="trole"><label class="fld"><span>Using the app as</span><select data-x="role"><option value="student"${!isT()?' selected':''}>Student</option><option value="teacher"${isT()?' selected':''}>Teacher</option></select></label>
+ <p class="small">Teacher-only space. This switch is not protected: anyone using this device can change it. Real teacher-only access needs accounts and a server (see the backend design).</p></div>
+ ${isT()?`<div class="seg psub" role="group" aria-label="Teacher sections">${Object.entries(TSUB).map(([k,v])=>`<button type="button" data-ts="${k}" aria-pressed="${k===sub}">${v}</button>`).join('')}</div><div id="tbody"></div>`:'<p>Switch to <b>Teacher</b> to see students’ summaries, write feedback, set routines and visit the teacher community.</p>'}</div>`;
+ if(isT())({students:tStudents,feedback:tFeedback,community:tCommunity})[sub]($('tbody'))}
+const studs=()=>store.get('sc-students',{});
+function tStudents(P){const S=studs(),ks=Object.keys(S).sort();
+ P.innerHTML=`<h2>Students on this device</h2><p class="small">Import the data file a student exported (Practice → Summary for teacher). Students are listed by their code. Files stay on this device.</p>
+ <div class="bar"><label class="btn" for="timp">Import a student file…</label><input type="file" id="timp" accept=".json,application/json"></div>
+ ${ks.length?ks.map(k=>{const s=S[k],R=(s.runs||[]).slice(-1)[0];return `<details class="stu"><summary><b>${esc(k)}</b> <span class="small">exported ${esc(fmtD(s.exported))} · ${esc(s.inst||'')}${R?` · latest take ${R.ok}/${R.n} right`:''}</span></summary>
+ <pre class="sumtxt">${esc(s.summary||'')}</pre><div class="bar"><button type="button" data-p="tfb" data-code="${esc(k)}">Write feedback</button><button type="button" data-p="tdel" data-code="${esc(k)}">Remove</button></div></details>`}).join(''):'<p class="small">No student files imported yet.</p>'}`}
+function tFeedback(P,code){const S=studs(),ks=Object.keys(S).sort();code=code||PRAC.fbCode||ks[0]||'';
+ P.innerHTML=`<h2>Feedback and routines</h2>${ks.length?`<label class="fld"><span>Student</span><select data-x="fbc">${ks.map(k=>`<option${k===code?' selected':''}>${esc(k)}</option>`).join('')}</select></label>
+ <label class="fld"><span>Feedback for ${esc(code)}</span><textarea id="tfbt" rows="4" maxlength="1200" placeholder="What to focus on this week"></textarea></label>
+ ${(S[code]&&S[code].notes||[]).slice(-3).length?`<p class="small">Their latest session notes:</p><ul class="nlist">${S[code].notes.slice(-3).reverse().map(n=>`<li><b>${esc(n.date)}</b> ${esc([n.went,n.fix,n.next].filter(Boolean).join(' · '))}</li>`).join('')}</ul>`:''}
+ <label class="chk"><input type="checkbox" id="tfbr"> Include my current routine (${routine().steps.length} steps)</label>
+ <div class="bar"><button type="button" class="primary" data-p="tfbx">Export feedback file</button></div>
+ <p class="small">The student imports this file in Takes &amp; compare → Import. The feedback then shows on their Today page and in their next summary.</p>`:'<p class="small">Import a student file first.</p>'}
+ <h3>Routine for students</h3><p class="small">Edit the routine in Practice → Today → Change the routine while you’re in Teacher mode; steps you change are labelled “teacher”. Then export it here or with the feedback.</p>
+ <button type="button" data-p="rexp">Export routine file</button>`}
+function tCommunity(P){
+ const posts=[{ch:'Technique teaching',t:'A five-minute warm-up for beginner violins',b:'Open-string long bows to a drone, then the same on one finger. What do you add once the bow is straight?',tags:['Shared routine'],r:4},
+  {ch:'Repertoire and programs',t:'Ensemble pieces for a mixed Year 8 strings group',b:'Looking for arrangements that give the cellos the tune for once. Suggestions welcome.',tags:[],r:7},
+  {ch:'Assessment',t:'Using marked play-throughs as formative feedback',b:'I ask students to export one take a week and comment on two flagged notes before the lesson.',tags:['Reference take'],r:3}];
+ P.innerHTML=`<div class="mock"><b>Mock-up.</b> Layout only: these are sample posts, not real teachers or real posts. Posting, replies and private school spaces need accounts and a server; see the backend design.</div>
+ <div class="comm"><nav aria-label="Channels"><h3>Channels</h3><ul>${['All','Technique teaching','Repertoire and programs','Assessment','Resources','Ask a colleague'].map((c,k)=>`<li><button type="button" aria-pressed="${k===0}" disabled>${c}</button></li>`).join('')}</ul>
+ <h3>Spaces</h3><ul><li><button type="button" disabled>Open community</button></li><li><button type="button" disabled>My school (closed)</button></li></ul></nav>
+ <section><div class="compose"><label class="sr" for="cmpt">New post</label><textarea id="cmpt" rows="2" placeholder="Share a routine, a reference take or a question… (posting isn’t available in the mock-up)" disabled></textarea><div class="bar"><button type="button" disabled>Attach a routine</button><button type="button" disabled>Attach a take</button><button type="button" class="primary" disabled>Post</button></div></div>
+ ${posts.map(p=>`<article class="post"><p class="small"><span class="tag">Sample post</span> ${esc(p.ch)} · Sample teacher</p><h4>${esc(p.t)}</h4><p>${esc(p.b)}</p>${p.tags.map(x=>`<span class="att">${esc(x)}</span>`).join('')}<p class="small">${p.r} sample replies</p></article>`).join('')}</section></div>`}
+/* ---- events in the Practice and Teacher tabs ---- */
+$('cpanel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.ps){CP.sub=d.ps;drawPanel();return}if(d.ts){CP.sub=d.ts;drawPanel();return}
+ if(!d.p)return;const R=routine();
+ switch(d.p){
+  case 'start':setSess({date:today(),idx:0,el:{},done:false,start:new Date().toISOString()});drawPanel();break;
+  case 'next':{const s=sess();s.idx++;if(s.idx>=R.steps.length){s.done=true;logSess(s);CP.sub='notes'}setSess(s);drawPanel();if(s.done)msg('Routine finished. Write a few notes for next time.');break}
+  case 'pause':{const s=sess();s.paused=!s.paused;setSess(s);drawPanel();break}
+  case 'end':if(confirmEnd(b)){const s=sess();logSess(Object.assign({},s,{done:false}));store.set('sc-rsess',null);ribbonRoutine();drawPanel()}break;
+  case 'go':goStep(d.k);break;
+  case 'editr':routineEditor($('redit'));break;
+  case 'add':R.steps.push({id:uid(),name:'New step',min:5,kind:'free',by:roleOf()});R.by=roleOf();store.set('sc-routine',R);routineEditor($('redit'));break;
+  case 'rm':R.steps.splice(+d.k,1);R.by=roleOf();store.set('sc-routine',R);routineEditor($('redit'));break;
+  case 'up':case 'dn':{const k=+d.k,j=d.p==='up'?k-1:k+1;if(j>=0&&j<R.steps.length){[R.steps[k],R.steps[j]]=[R.steps[j],R.steps[k]];R.by=roleOf();store.set('sc-routine',R)}routineEditor($('redit'));break}
+  case 'std':store.set('sc-routine',{steps:STD_ROUTINE(),by:'standard'});routineEditor($('redit'));break;
+  case 'rdone':drawPanel();break;
+  case 'rexp':download('strings-coach-routine.json',JSON.stringify({kind:'sc-routine',v:1,routine:routine(),by:roleOf()}));break;
+  case 'gdel':{const G=goals();G.weekly=G.weekly.filter(g=>g.id!==d.id);store.set('sc-goals',G);drawPanel();break}
+  case 'ldel':{const G=goals();G.long=G.long.filter(g=>g.id!==d.id);store.set('sc-goals',G);drawPanel();break}
+  case 'mail':{const to=store.get('sc-tmail',''),body=summaryText(7),short=body.length>1800?body.slice(0,1750)+'\n…(shortened: use Download or Copy for the full summary)':body;
+   location.href=`mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent('Practice summary'+(store.get('sc-code','')?' · '+store.get('sc-code',''):''))}&body=${encodeURIComponent(short)}`;break}
+  case 'copy':navigator.clipboard&&navigator.clipboard.writeText(summaryText(7)).then(()=>msg('Summary copied.'),()=>msg('Couldn’t copy: use Download instead.',true));break;
+  case 'txt':download('practice-summary-'+today()+'.txt',summaryText(7),'text/plain');break;
+  case 'sfile':download('strings-coach-student-'+fileSafe(store.get('sc-code','student'))+'-'+today()+'.json',JSON.stringify(studentFile()));break;
+  case 'tdel':if(confirmDel(b)){const S=studs();delete S[d.code];store.set('sc-students',S);drawPanel()}break;
+  case 'tfb':PRAC.fbCode=d.code;CP.sub='feedback';drawPanel();break;
+  case 'tfbx':{const c=$('cpanel').querySelector('[data-x=fbc]').value,txt=$('tfbt').value.trim();if(!txt&&!$('tfbr').checked){msg('Write some feedback first.',true);break}
+   download('strings-coach-feedback-'+fileSafe(c)+'-'+today()+'.json',JSON.stringify({kind:'sc-feedback',v:1,code:c,date:today(),text:txt,routine:$('tfbr').checked?Object.assign({},routine(),{by:'teacher'}):null}));msg('Feedback file ready to send to the student.');break}
+ }});
+function confirmEnd(b){if(b.dataset.armed)return true;b.dataset.armed=1;b.textContent='End without finishing?';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='End session early'}},4000);return false}
+function logSess(s){const L=store.get('sc-rlog',[]);L.push({date:s.date||today(),done:!!s.done,steps:s.idx,el:Object.values(s.el||{}).reduce((a,v)=>a+v,0)});store.set('sc-rlog',L.slice(-200))}
+function goStep(k){closePanel();
+ if(k==='tune'){$('pmode').value='tuner';$('pmode').dispatchEvent(new Event('change'))}
+ else if(k==='scales'||k==='technique'){setDrawer(true)}
+ else if(k==='piece'){$('pmode').value='mark';$('pmode').dispatchEvent(new Event('change'));prMsg('Press <b>▶ Start</b> for a marked play-through. Afterwards, open the analysis and work on the flagged notes.',true)}
+ else if(k==='notes'){openPanel('practice','notes')}}
+$('cpanel').addEventListener('submit',e=>{e.preventDefault();const f=e.target.dataset.f;
+ if(f==='wk'){const v=$('gw').value.trim();if(v){const G=goals();G.weekly.push({id:uid(),week:mondayOf(),text:v,done:false,by:roleOf()});store.set('sc-goals',G);drawPanel()}}
+ if(f==='lg'){const v=$('gl').value.trim();if(v){const G=goals();G.long.push({id:uid(),text:v,target:$('gt').value||'',prog:0,by:roleOf()});store.set('sc-goals',G);drawPanel()}}
+ if(f==='note'){const n={id:uid(),date:today(),went:$('nw').value.trim(),fix:$('nf').value.trim(),next:$('nn').value.trim(),by:roleOf()};if(n.went||n.fix||n.next){const N=notesL();N.push(n);store.set('sc-notes',N.slice(-300));msg('Notes saved.');drawPanel()}}
+ if(f==='tech'){const v=$('tn').value.trim();if(v){const T=tech();T.items.push({id:uid(),name:v,self:0,teacher:0,hist:[]});store.set('sc-tech-'+inst.id,T);drawPanel()}}});
+$('cpanel').addEventListener('change',e=>{const el=e.target,d=el.dataset;
+ if(d.g==='wd'){const G=goals(),g=G.weekly.find(x=>x.id===d.id);if(g){g.done=el.checked;store.set('sc-goals',G)}}
+ if(d.g==='lp'){const G=goals(),g=G.long.find(x=>x.id===d.id);if(g){g.prog=+el.value;store.set('sc-goals',G);drawPanel()}}
+ if(d.n==='fb'){const N=notesL(),n=N.find(x=>x.id===d.id);if(n){n.fb=el.value.trim();store.set('sc-notes',N)}}
+ if(d.tk){const T=tech(),t=T.items.find(x=>x.id===d.id);if(t){t[d.tk]=+el.value;t.hist.push({d:today(),self:t.self,teacher:t.teacher});t.hist=t.hist.slice(-40);store.set('sc-tech-'+inst.id,T);drawPanel()}}
+ if(d.s==='code')store.set('sc-code',el.value.trim().slice(0,24));if(d.s==='mail')store.set('sc-tmail',el.value.trim());if(d.s){const p=$('cpanel').querySelector('.sumtxt');if(p)p.textContent=summaryText(7)}
+ if(d.x==='role'){store.set('sc-role',el.value);CP.sub=null;drawPanel();syncRole()}
+ if(d.x==='fbc'){PRAC.fbCode=el.value;drawPanel()}
+ if(el.id==='timp'){importFile(el.files[0]);el.value=''}
+ if(d.r){const li=el.closest('li'),R=routine(),st=R.steps[+li.dataset.k];if(st){st[d.r]=d.r==='min'?Math.max(1,+el.value||1):el.value;st.by=roleOf();R.by=roleOf();store.set('sc-routine',R)}}});
+/* files from the other side: a student file (teacher), a feedback or routine file (student) */
+function importPractice(j){
+ if(j.kind==='sc-student'){if(!isT()){msg('Switch to Teacher (Teacher tab) to import a student’s file.',true);return true}const S=studs(),k=(j.code||'').trim()||('student-'+uid().slice(-4));S[k]=j;store.set('sc-students',S);msg('Student file imported: '+k+'.');CP.tab='teacher';CP.sub='students';return true}
+ if(j.kind==='sc-feedback'){const F=store.get('sc-fb',[]);if(j.text)F.push({date:j.date||today(),text:j.text});store.set('sc-fb',F.slice(-100));
+  if(j.text){const N=notesL();const n=N[N.length-1];if(n&&!n.fb){n.fb=j.text;store.set('sc-notes',N)}else{N.push({id:uid(),date:j.date||today(),went:'',fix:'',next:'',fb:j.text,by:'teacher'});store.set('sc-notes',N)}}
+  if(j.routine&&j.routine.steps){store.set('sc-routine',Object.assign(j.routine,{by:'teacher'}))}msg('Teacher feedback imported'+(j.routine?' with a new routine':'')+'.');CP.tab='practice';CP.sub='today';return true}
+ if(j.kind==='sc-routine'&&j.routine){store.set('sc-routine',Object.assign(j.routine,{by:j.by||'teacher'}));msg('Routine imported.');CP.tab='practice';CP.sub='today';return true}
+ return false}
+function syncRole(){document.documentElement.dataset.role=roleOf();const s=$('fnrole');if(s)s.value=roleOf()}
+/* ===================== Menu: every function in one list; a tick pins it to the ribbon ===================== */
+const FN=[],CATS=['Music','Playback','View','Listen & assess','Recordings','Practice','Teacher','Settings'];
+const FN_DEF=['transport','tempo','metro','listen','mode'];
+/* kinds: ctl = a control that moves between the menu and the ribbon; act = a button (one in each place); pane = settings that stay in the menu (the ribbon gets a shortcut) */
+function fnAdd(o){FN.push(o)}
+function fnBuild(){
+ const side=$('side'),ab=side.querySelector('.appbar'),pop=side.querySelector('details.menu .pop'),lvl=$('plevel').closest('label'),viewB=$('view');
+ const wrap=(nodes,cls)=>{const s=document.createElement('span');s.className='fx '+(cls||'');nodes.filter(Boolean).forEach(n=>s.appendChild(n));return s};
+ /* split the old Settings box into its sections */
+ const sec={};let curS=null;[...pop.children].forEach(c=>{if(c.matches('h4.sh')){curS=c.textContent.trim();sec[curS]=document.createElement('div');sec[curS].className='fpane';return}if(curS)sec[curS].appendChild(c)});
+ const mic=$('mic'),grpMic=mic.parentNode,meter=grpMic.querySelector('.meter');
+ const modeL=grpMic.querySelector('label[for=pmode]');
+ const rb=document.querySelector('.rbar');
+ const g=sel=>[...rb.children].find(c=>c.matches(sel));
+ const instP=document.createElement('div');instP.className='fpane';instP.append(ab.querySelector('.seg.inst'),$('part'));
+ const seekG=ab.querySelector('.sgrp .grp');
+ const laneC=document.createElement('span');laneC.className='fx';laneC.innerHTML=`<label class="row2"><span>Waveform</span><select id="colane" aria-label="Colour the waveform by">${Object.entries(LANES).map(([k,v])=>`<option value="${k}"${k===CO.lane?' selected':''}>${v}</option>`).join('')}</select></label><label class="chk"><input type="checkbox" id="cowave"${CO.wave?' checked':''}> Show</label>`;
+ const recC=document.createElement('span');recC.className='fx';recC.innerHTML=`<label class="chk"><input type="checkbox" id="corec"${CO.recOn?' checked':''}> Record marked play-throughs</label>`;
+ const roleC=document.createElement('span');roleC.className='fx';roleC.innerHTML=`<label class="row2"><span>Role</span><select id="fnrole"><option value="student">Student</option><option value="teacher">Teacher</option></select></label>`;
+ const routC=document.createElement('button');routC.type='button';routC.id='rchip';routC.className='rchip';
+ [['inst','Music','Instrument and part','pane',instP],['open','Music','Open music','ctl',$('learnBtn')],['fing','Music','Edit fingering','ctl',g('.fgw')],
+  ['transport','Playback','Play, previous, next','ctl',g('.grp:not(.tempo):not(.fgw)')],['tempo','Playback','Tempo','ctl',g('.tempo')],['metro','Playback','Metronome','ctl',$('metro').closest('.grp')],['seek','Playback','Position in the piece','ctl',seekG],
+  ['tuner','View','Tuner','ctl',$('tunerBtn')],['reset','View','Reset the 3D view','ctl',viewB],['display','View','Display settings','pane',sec['Display']],
+  ['listen','Listen & assess','Start listening','ctl',wrap([mic,meter])],['mode','Listen & assess','Practice mode','ctl',wrap([modeL,$('pmode'),$('pstart')])],['level','Listen & assess','Marking level','ctl',wrap([lvl])],
+  ['lane','Listen & assess','Waveform colours','ctl',laneC],['analysis','Listen & assess','Analysis','act',()=>openPanel('analysis')],
+  ['rec','Recordings','Record marked play-throughs','ctl',recC],['takes','Recordings','Takes and compare','act',()=>openPanel('takes')],
+  ['routine','Practice','Practice routine','act',()=>openPanel('practice','today'),routC],['goals','Practice','Goals','act',()=>openPanel('practice','goals')],['notes','Practice','Session notes','act',()=>openPanel('practice','notes')],
+  ['tech','Practice','Technique tracking','act',()=>openPanel('practice','tech')],['summary','Practice','Summary for teacher','act',()=>openPanel('practice','summary')],
+  ['role','Teacher','Student or teacher','ctl',roleC],['teacher','Teacher','Teacher tools','act',()=>openPanel('teacher','students')],['community','Teacher','Teacher community (mock-up)','act',()=>openPanel('teacher','community')],
+  ['sound','Settings','Sound','pane',sec['Sound']],['psettings','Settings','Practice settings','pane',sec['Practice']]
+ ].forEach(([id,cat,label,kind,x,rib])=>fnAdd({id,cat,label,kind,node:kind==='act'?null:x,act:kind==='act'?x:null,rib}));
+ /* the menu panel, rebuilt as the list */
+ const head=ab.querySelector('.shead');ab.innerHTML='';ab.appendChild(head);
+ ab.insertAdjacentHTML('beforeend',`<p class="small fnintro">Tick a function to pin it to the ribbon under the music. Unticked functions stay here.</p><div id="fnlist"></div><button type="button" id="fnreset">Back to the default ribbon</button>`);
+ const L=$('fnlist');
+ for(const c of CATS){const d=document.createElement('details');d.className='fcat';d.open=store.get('sc-cat-'+c,true);d.innerHTML=`<summary>${esc(c)}</summary>`;d.addEventListener('toggle',()=>store.set('sc-cat-'+c,d.open));
+  for(const f of FN.filter(x=>x.cat===c)){const row=document.createElement('div');row.className='fn';row.dataset.fn=f.id;
+   row.innerHTML=`<label class="pin"><input type="checkbox" aria-label="Pin ${esc(f.label)} to the ribbon"><span>${esc(f.label)}</span></label><div class="fbody"></div>`;
+   f.row=row;f.body=row.querySelector('.fbody');f.cb=row.querySelector('input');f.cb.addEventListener('change',()=>{const P=pins();P[f.id]=f.cb.checked;store.set('sc-pins',P);fnPlace()});
+   if(f.kind==='act'){const b=document.createElement('button');b.type='button';b.textContent=f.label;b.addEventListener('click',f.act);f.body.appendChild(b)}
+   if(f.kind==='pane'&&f.node)f.body.appendChild(f.node);
+   d.appendChild(row)}
+  L.appendChild(d)}
+ $('fnreset').addEventListener('click',()=>{store.set('sc-pins',{});fnPlace()});
+ /* the ribbon: pinned items, then the "More" button, then the status line */
+ rb.insertAdjacentHTML('afterbegin','<div class="ritems" id="ritems"></div><div class="rmorew"><button type="button" id="rmore" aria-expanded="false" aria-controls="rmorep" hidden>More ▾</button><div class="rmorep" id="rmorep" hidden></div></div>');
+ $('rmore').addEventListener('click',()=>{const o=$('rmorep').hidden,P=$('rmorep');P.hidden=!o;$('rmore').setAttribute('aria-expanded',String(o));if(o){const r=$('rmore').getBoundingClientRect(),w=P.offsetWidth;P.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';P.style.bottom=(innerHeight-r.top+8)+'px'}});
+ document.addEventListener('click',e=>{if(!$('rmorep').hidden&&!e.target.closest('.rmorew'))$('rmorep').hidden=true,$('rmore').setAttribute('aria-expanded','false')});
+laneC.querySelector('#colane').addEventListener('change',e=>{CO.lane=e.target.value;store.set('sc-lane',CO.lane);drawLane();if(!$('cpanel').hidden)drawPanel()});
+laneC.querySelector('#cowave').addEventListener('change',e=>{CO.wave=e.target.checked;store.set('sc-wave',CO.wave);renderScore()});
+recC.querySelector('#corec').addEventListener('change',e=>{CO.recOn=e.target.checked;store.set('sc-recon',CO.recOn)});
+roleC.querySelector('#fnrole').addEventListener('change',e=>{store.set('sc-role',e.target.value);syncRole();if(!$('cpanel').hidden)drawPanel()});
+ routC.addEventListener('click',()=>openPanel('practice','today'));
+ fnPlace();[...rb.children].forEach(c=>{if(!c.matches('#ritems,.rmorew,#msg')&&!c.children.length)c.remove()}); /* the old, now empty, groups */
+ addEventListener('resize',ribbonFit);
 }
-function detSetup(){if(!PR.an)return;PR.cfg=detCfg();PR.an.fftSize=PR.cfg.windowSize;PR.buf=new Float32Array(PR.an.fftSize);PR.det=PP.createDetector(PR.cfg)}
-async function micOn(){
- if(!PP){prMsg('The pitch detector didn’t load. Reload the page.');return}
- if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){prMsg('<b>This browser won’t give the page a microphone.</b> Try Chrome, Edge, Firefox or Safari.');return}
- audio();
- try{PR.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
- catch(e){prMsg('<b>'+(e&&e.name==='NotAllowedError'?'Microphone access was declined.</b> Allow it in the address bar, then press Start listening again.':e&&e.name==='NotFoundError'?'No microphone was found.</b> Plug one in or choose one in your sound settings.':'The microphone couldn’t be opened.</b>'));return}
- PR.src=ac.createMediaStreamSource(PR.stream);PR.an=ac.createAnalyser();PR.an.smoothingTimeConstant=0;PR.src.connect(PR.an);detSetup();
- PR.on=true;$('mic').textContent='■ Stop listening';$('mic').setAttribute('aria-pressed','true');$('tuner').hidden=false;
- if(!$('pres').textContent)prMsg('Listening. Play a note to see it on the board.');
- cancelAnimationFrame(PR.raf);PR.raf=requestAnimationFrame(prLoop);
-}
-function micOff(){
- if(PR.running)prStop(true);
- if(PR.stream)PR.stream.getTracks().forEach(t=>t.stop());if(PR.src)PR.src.disconnect();
- Object.assign(PR,{on:false,stream:null,src:null,an:null,det:null});cancelAnimationFrame(PR.raf);
- $('mic').textContent='🎙 Start listening';$('mic').setAttribute('aria-pressed','false');$('tuner').hidden=true;$('lvl').style.width='0';
- if(liveOv){liveOv=null;drawMarks()}
-}
-const wName=m=>{const s=spell(m,keyF()),wm=m+inst.wshift;return noteName(s)+(Math.floor((wm-(s.alt||0))/12)-1)};
-function tuner(r){
- const n=$('tnNote'),nd=$('tnNeedle'),c=$('tnC');
- $('lvl').style.width=Math.max(0,Math.min(100,(r.dbfs+70)*1.6))+'%';
- if(!r.voiced||r.smoothedMidi==null){n.textContent='–';c.textContent='';nd.style.left='50%';nd.className='';return}
- const mf=r.smoothedMidi,m=Math.round(mf),ct=Math.round((mf-m)*100),L=LV[$('plevel').value];
- n.textContent=wName(m);c.textContent=ct===0?'in tune':(ct>0?'+':'−')+Math.abs(ct)+' c '+(ct>0?'sharp':'flat');
- nd.style.left=(50+Math.max(-50,Math.min(50,ct)))+'%';nd.className=Math.abs(ct)<=L.c?'ok':'off';
-}
-function prLoop(now){
- PR.raf=requestAnimationFrame(prLoop);
- if(!PR.an||!PR.det)return;
- PR.an.getFloatTimeDomainData(PR.buf);
- const r=PR.det.process(PR.buf,now);tuner(r);
- const m=r.voiced&&r.midi!=null?Math.round(r.midi):null;
- if(m!==PR.st.m){PR.st={m,since:now}}
- const held=now-PR.st.since;
- if(!r.voiced)PR.need=false;
- const mode=$('pmode').value;
- if(PR.running&&mode==='mark'&&playing)PR.reads.push({t:songT(),m:r.voiced?r.midi:null,v:r.voiced,c:r.voiced&&r.smoothedMidi!=null?(r.smoothedMidi-Math.round(r.smoothedMidi))*100:null});
- if(mode==='live'&&m!=null&&held>=70&&m!==PR.liveM)showLive(m);
- if(mode==='wait'&&PR.running)waitStep(r,m,held,now);
- if(mode==='mark'&&PR.running)markStep();
-}
-/* Find my note: the cheapest fingering for the note heard, given where the hand already is */
-function showLive(m){
- const cs=cands(inst,[m]);PR.liveM=m;
- if(!cs.length){$('now').innerHTML=`<div class="nm">${esc(wName(m))}</div><div class="warn">Outside the ${esc(inst.name.toLowerCase())}’s range here.</div>`;return}
- let best=cs[0],bc=Infinity;for(const x of cs){const v=x.c+(PR.liveC?trans(inst,PR.liveC,x,.5,0):0);if(v<bc){bc=v;best=x}}
- PR.liveC=best;const n=Object.assign({m},spell(m,keyF()));
- liveOv={c:best,e:{t:0,d:1,q:0,ns:[n],ms:[m]}};
- const f=best.fs[0];
- $('now').innerHTML=`<div class="nm">${esc(wName(m))}</div><div class="row"><i class="badge b${f===0?'0':f}">${f===0?'0':f}</i>${esc(inst.str[best.ss[0]])} string · ${f===0?'open':f==='T'?'thumb':'finger '+f}</div><div class="pos">${esc(posLabel(inst,best))}</div>`;
- drawMarks();
-}
-/* Wait for me */
-function waitStep(r,m,held,now){
- const e=events[cur];if(!e)return;
- if(PR.need){if(held>650&&m!=null)PR.need=false;else return}
- if(m==null)return;
- if(e.ms.includes(m)&&held>=110&&r.judgeable){
-  const ct=r.smoothedMidi!=null?(r.smoothedMidi-Math.round(r.smoothedMidi))*100:0,L=LV[$('plevel').value];
-  const st=PR.res[cur]&&PR.res[cur].tries?'retry':Math.abs(ct)<=L.c?'ok':'tune';
-  PR.res[cur]=Object.assign(PR.res[cur]||{},{st,ct});paintNote(cur,st==='ok'?'ok':st==='tune'?'bad':'late');
-  PR.need=true;
-  if(cur+1<events.length){setCur(cur+1);prMsg(`<b>Next: ${esc(events[cur].ns.map(n=>wName(n.m)).join(' + '))}</b>${st==='tune'?' · last note was '+(ct>0?'sharp':'flat'):''}`)}
-  else prDone();
- }else if(!e.ms.includes(m)&&held>=300&&r.judgeable){
-  if(PR.wrongSince!==PR.st.since){PR.wrongSince=PR.st.since;PR.res[cur]=Object.assign(PR.res[cur]||{},{tries:((PR.res[cur]||{}).tries||0)+1});
-   const want=e.ms[0],d=m-want;prMsg(`You’re playing <b>${esc(wName(m))}</b>. Aim for <b>${esc(wName(want))}</b>, ${Math.abs(d)>=12?'an octave or more '+(d>0?'lower':'higher'):Math.abs(d)+' semitone'+(Math.abs(d)>1?'s':'')+' '+(d>0?'lower':'higher')}.`)}
- }
-}
-/* Marked play-through: notes are judged once the next one has started */
-function markStep(){
- const t=songT(),L=LV[$('plevel').value];
- while(PR.judged+1<events.length){
-  const k=PR.judged+1,nx=events[k+1],end=nx?nx.t+L.ms/1000*rate():events[k].t+events[k].d+.3;
-  if(t<end&&playing)break;judge(k);PR.judged=k;
- }
- if(!playing&&PR.running)prDone();
-}
-function judge(k){
- const e=events[k],L=LV[$('plevel').value],nx=events[k+1];
- const a=e.t-L.ms/1000*rate()*1.5,b=nx?nx.t+L.ms/1000*rate():e.t+e.d+.3;
- const rs=PR.reads.filter(x=>x.t>=a&&x.t<b&&x.v&&x.m!=null);
- const lat=PR.cfg?PR.cfg.windowSize/PR.cfg.sampleRate*500:40; /* detector window delay, ms */
- const hit=rs.filter(x=>e.ms.some(m=>Math.abs(x.m-m)<.5));
- let res;
- if(!hit.length)res={st:rs.length>3?'wrong':'missed',heard:rs.length?Math.round(rs[Math.floor(rs.length/2)].m):null};
- else{
-  const cs=hit.map(x=>x.c).filter(c=>c!=null).sort((p,q)=>p-q),ct=cs.length?cs[Math.floor(cs.length/2)]:0;
-  const dt=((hit[0].t-e.t)/rate())*1000-lat;
-  res={ct,dt,st:Math.abs(ct)>L.c?'tune':dt>L.ms?'late':dt<-L.ms?'early':'ok'};
- }
- PR.res[k]=res;paintNote(k,res.st==='ok'?'ok':res.st==='late'?'late':res.st==='early'?'early':'bad');
-}
-function paintNote(k,cls){for(const id of noteEls[k]||[]){const g=document.getElementById(id);if(g){g.classList.remove('ok','late','early','bad');g.classList.add(cls)}}}
-function clearPaint(){$('score').querySelectorAll('g.ok,g.late,g.early,g.bad').forEach(g=>g.classList.remove('ok','late','early','bad'))}
-function prDone(){
- PR.running=false;$('pstart').textContent='Start';
- const rs=PR.res.filter(Boolean),n=events.length,cnt=s=>rs.filter(r=>r.st===s).length;
- const tn=rs.filter(r=>r.ct!=null&&r.st!=='wrong'&&r.st!=='missed'),avg=tn.length?tn.reduce((s,r)=>s+r.ct,0)/tn.length:0;
- let h;
- if($('pmode').value==='wait'){
-  const first=rs.filter(r=>r.st==='ok').length;
-  h=`<b>Finished.</b> ${first} of ${n} notes right first time and in tune · ${cnt('tune')} out of tune · ${cnt('retry')} needed another go.`;
- }else{
-  h=`<b>Finished.</b> ${cnt('ok')} of ${n} notes right · ${cnt('tune')} out of tune · ${cnt('late')} late · ${cnt('early')} early · ${cnt('wrong')} wrong · ${cnt('missed')} missed.`;
- }
- if(tn.length>3&&Math.abs(avg)>=8)h+=` Overall you tend to play <b>${avg>0?'sharp':'flat'}</b> (${avg>0?'+':'−'}${Math.round(Math.abs(avg))} cents).`;
- const worst=PR.res.map((r,i)=>({r,i})).filter(x=>x.r&&x.r.st!=='ok').slice(0,6);
- if(worst.length)h+='<ul class="fix">'+worst.map(({r,i})=>`<li><button type="button" data-go="${i}">${esc(events[i].ns.map(x=>wName(x.m)).join(' + '))}</button> ${r.st==='tune'?(r.ct>0?'sharp':'flat')+' by '+Math.round(Math.abs(r.ct))+' cents':r.st==='late'?'late by '+Math.round(r.dt)+' ms':r.st==='early'?'early by '+Math.round(-r.dt)+' ms':r.st==='wrong'?'wrong note'+(r.heard!=null?' (heard '+esc(wName(r.heard))+')':''):r.st==='retry'?'needed another go':'not heard'}</li>`).join('')+'</ul><p class="small">Select a note to jump to it and see its fingering.</p>';
- prMsg(h);
-}
-function countIn(){
- return new Promise(res=>{
-  audio();const e0=events[0],e1=events.find(e=>e.q>e0.q+1e-6);
-  const spq=e1?(e1.t-e0.t)/(e1.q-e0.q):.6,beat=Math.max(.25,spq/rate()),M=song.measures&&song.measures[0],nb=M?Math.round(M.len)||4:4;
-  const t=ac.currentTime+.1;
-  for(let i=0;i<nb;i++){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=i?1000:1500;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.4,t+i*beat);g.gain.exponentialRampToValueAtTime(.001,t+i*beat+.06);o.start(t+i*beat);o.stop(t+i*beat+.08)}
-  prMsg(`Count-in: ${nb} beats…`);setTimeout(res,(nb*beat+.1)*1000);
- });
-}
-async function prStart(){
- const mode=$('pmode').value;
- if(mode==='watch'||mode==='live'){prMsg(mode==='live'?'In <b>Find my note</b> just play: the board shows where each note sits and which finger to use.':'Choose <b>Wait for me</b> or <b>Marked play-through</b> to practise the music, or <b>Find my note</b> to explore.');return}
- if(!events.length)return;
- if(!PR.on){await micOn();if(!PR.on)return}
- stop();clearPaint();PR.res=[];PR.reads=[];PR.judged=-1;PR.need=true;
- PR.running=true;$('pstart').textContent='■ Stop';
- if(mode==='wait'){setCur(0,true);prMsg(`<b>Play ${esc(events[0].ns.map(n=>wName(n.m)).join(' + '))}</b>. The music moves on when you play the right note.`+(inst.id==='guitar'&&events.some(e=>e.ms.length>1)?' For chords, any one note of the chord counts.':''));return}
- setCur(0,true);off=0;await countIn();if(!PR.running)return;
- prMsg((($('snd').checked&&$('pback').checked)?'Playing along: wear headphones so the microphone hears only you. ':'')+'Play now…');
- await play();
-}
-function prStop(quiet){PR.running=false;stop();$('pstart').textContent='Start';if(!quiet)prMsg('Stopped.')}
-/* Scale and arpeggio builder */
-const SC={major:{n:'major scale',up:[0,2,4,5,7,9,11]},natural:{n:'natural minor scale',up:[0,2,3,5,7,8,10],mi:1},harmonic:{n:'harmonic minor scale',up:[0,2,3,5,7,8,11],mi:1},
- melodic:{n:'melodic minor scale',up:[0,2,3,5,7,9,11],dn:[0,2,3,5,7,8,10],mi:1},chromatic:{n:'chromatic scale',up:[0,1,2,3,4,5,6,7,8,9,10,11]},
- arpM:{n:'major arpeggio',up:[0,4,7]},arpm:{n:'minor arpeggio',up:[0,3,7],mi:1},dom7:{n:'dominant 7th arpeggio',up:[0,4,7,10]}};
-const MAJF={0:0,7:1,2:2,9:3,4:4,11:5,6:6,5:-1,10:-2,3:-3,8:-4,1:-5};
-const KN=['C','C♯/D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
-function makeScale(){
- const pc=+$('skey').value,ty=SC[$('stype').value],oct=+$('soct').value,bpm=+$('sbpm').value;
- const fifths=MAJF[ty.mi?(pc+3)%12:pc],lo=Math.min(...inst.open),hi=Math.max(...inst.open)+inst.maxOff-2;
- let root=lo+((pc-lo%12)+12)%12;let o=oct;while(o>1&&root+12*o>hi)o--;
- const up=[];for(let k=0;k<o;k++)for(const s of ty.up)up.push(root+12*k+s);up.push(root+12*o);
- const dset=ty.dn||ty.up,dn=[];for(let k=o-1;k>=0;k--)for(const s of dset.slice().reverse())dn.push(root+12*k+s);
- const seq=up.concat(dn.slice(0,0)).concat(dn.filter((m,i)=>!(i===0&&m===up[up.length-1])));
- const spq=60/bpm,notes=[];let q=0;
- seq.forEach((m,i)=>{const last=i===seq.length-1,b=last?2:1;const sp=ty===SC.chromatic?spell(m,i<up.length?1:-1):spell(m,fifths);notes.push(Object.assign({t:q*spq,d:b*spq*.95,q,qd:b,m},sp));q+=b});
- const KNm=ty.mi?KN[pc].split('/')[fifths<0?1:0]||KN[pc]:KN[pc].split('/')[fifths<0?1:0]||KN[pc];
- const title=`${KNm} ${ty.n}, ${o} octave${o>1?'s':''}`;
- setSong({title,parts:[{name:title,notes}],measures:buildMeasures(Math.ceil(q/4)*4,[{q:0,beats:4,bt:4}],[{q:0,fifths}])});
- $('oct').value='0';rebuild();
- if(o<oct)msg(`${title}: the top of ${oct} octaves is out of reach here, so it stops at ${o}.`);
-}
-$('mic').addEventListener('click',()=>PR.on?micOff():micOn());
-$('pstart').addEventListener('click',()=>PR.running?prStop():prStart());
-$('pmode').addEventListener('change',()=>{if(PR.running)prStop(true);PR.liveM=null;if(liveOv){liveOv=null;setCur(cur,true)}
- const m=$('pmode').value;$('pstart').disabled=m==='watch'||m==='live';
- prMsg({watch:'Watch the fingering and listen. Nothing is marked.',live:'Play any note: the board, hand and tuner follow you.'+(PR.on?'':' Press <b>Start listening</b> first.'),wait:'Press <b>Start</b>. The music waits until you play each note.',mark:'Press <b>Start</b>: after a count-in the music plays in time and every note is marked.'}[m]);
- if((m==='live')&&!PR.on)micOn();});
-$('pgate').addEventListener('change',()=>{if(PR.det){PR.cfg.noiseGateDb=+$('pgate').value;PR.det=PP.createDetector(PR.cfg)}});
-$('sload').addEventListener('click',makeScale);
-$('pres').addEventListener('click',ev=>{const b=ev.target.closest('[data-go]');if(b){stop();setCur(+b.dataset.go)}});
-$('pstart').disabled=true;
+const pins=()=>store.get('sc-pins',{}),pinned=f=>{const P=pins();return f.id in P?!!P[f.id]:FN_DEF.includes(f.id)};
+function fnPlace(){const R=$('ritems');R.innerHTML='';$('rmorep').innerHTML='';
+ for(const f of FN){const on=pinned(f);f.cb.checked=on;f.row.classList.toggle('on',on);
+  if(f.kind==='ctl'){if(on){const s=document.createElement('span');s.className='rit';s.dataset.fn=f.id;s.appendChild(f.node);R.appendChild(s);f.body.innerHTML='<span class="onrib">On the ribbon</span>'}
+   else{f.body.innerHTML='';f.body.appendChild(f.node)}}
+  else if(on){const s=document.createElement('span');s.className='rit';s.dataset.fn=f.id;let b=f.rib;
+   if(!b){b=document.createElement('button');b.type='button';b.textContent=f.label;b.addEventListener('click',f.kind==='pane'?()=>menuGo(f):f.act)}s.appendChild(b);R.appendChild(s)}}
+ ribbonRoutine();ribbonFit()}
+function menuGo(f){menuOpen(true);const d=f.row.closest('details');d.open=true;f.row.scrollIntoView({block:'center'});f.row.classList.add('flash');setTimeout(()=>f.row.classList.remove('flash'),1200)}
+/* items that don't fit on one line go into "More" (the status text gives way first) */
+function ribbonFit(){const R=$('ritems'),M=$('rmorep'),btn=$('rmore');if(!R)return;
+ while(M.firstChild)R.appendChild(M.firstChild);M.hidden=true;btn.hidden=true;
+ const its=[...R.children];if(!its.length)return;const max=R.parentNode.clientWidth-24;
+ if(R.scrollWidth<=max-120)return;btn.hidden=false;const room=max-btn.offsetWidth-16;
+ let w=0;const gap=12;for(const it of its){w+=it.offsetWidth+gap;if(w>room)M.appendChild(it)}}
+function ribbonRoutine(){const b=$('rchip');if(!b)return;const s=sess(),R=routine();
+ if(s&&!s.done){const st=R.steps[s.idx];b.textContent=`Routine · ${s.idx+1}/${R.steps.length}${st?' · '+st.name.split(':')[0]:''}${s.paused?' (paused)':''}`;b.classList.add('live')}
+ else{b.textContent='Practice routine';b.classList.remove('live')}}
+fnBuild();syncRole();setTimeout(resumeNote,1500);

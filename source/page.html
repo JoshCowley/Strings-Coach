@@ -187,6 +187,57 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .drawer .practice{border:0;padding:0;margin:0;background:none}.drawer .cols{display:block;margin-top:18px}.drawer .cols>div{margin-bottom:16px}
 .drawer .steps{grid-template-columns:1fr}
 @media(max-width:700px){.brand{display:none}.dock{gap:6px 10px}.hint{display:none}}
+/* ---- Coach (Dec 2026): menu list, ribbon pins, waveform lane, analysis, takes, practice, teacher ---- */
+.rbar{flex-wrap:nowrap;position:relative}
+.ritems{display:flex;align-items:center;gap:6px 12px;min-width:0;flex:0 1 auto;overflow:hidden}
+.rit{display:flex;align-items:center;gap:6px;flex:none}.rit>.fx,.fx{display:inline-flex;align-items:center;gap:6px}
+.rit .row2{min-height:38px;gap:6px;font-size:14px}.rit select{min-height:38px;max-width:170px}.rit label.chk{min-height:38px;font-size:14px}
+.rbar #learnBtn{background:var(--card);color:var(--ink);border-color:var(--line);font-weight:500;min-width:0}
+.rbar .msg{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rmorew{position:relative;flex:none}.rmorep{position:fixed;z-index:40;display:flex;flex-wrap:wrap;gap:8px 12px;width:min(520px,92vw);padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.14)}
+.rchip.live{border-color:var(--acc);color:var(--acc);font-weight:600}
+.fnintro{margin:0}.fcat{border-top:1px solid var(--line);padding:6px 0}.fcat>summary{cursor:pointer;font:600 12px/1 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:8px 0;list-style-position:outside}
+.fn{display:grid;grid-template-columns:1fr;gap:4px;padding:6px 0 8px;border-radius:8px}.fn.flash{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.fn .pin{display:flex;align-items:center;gap:10px;min-height:40px;font-weight:600;cursor:pointer}.fn .pin input{width:20px;height:20px;accent-color:var(--acc)}
+.fn .fbody{padding-left:30px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.fn .fbody:empty{display:none}.onrib{font-size:13px;color:var(--mute)}
+.fpane{display:flex;flex-direction:column;gap:2px;width:100%}.fn .fbody .seg.inst{display:flex;flex-wrap:wrap}
+#fnreset{margin-top:10px;align-self:flex-start}
+.side .fpop{position:fixed;left:8px;top:8px;bottom:auto;z-index:60}
+#now .cotone{margin-top:6px;border-top:1px solid var(--line);padding-top:4px}#now .cof{align-items:flex-start}
+#now .cof i,.coann i,.coanns i,.cokey i{display:inline-grid;place-items:center;flex:none;width:16px;height:16px;border-radius:50%;color:#fff;font:700 10px/1 Inter,sans-serif;font-style:normal}
+@media(max-width:700px){.stage #now .cotone .row:not(.cof){display:none}.stage #now .cotone .cof{display:flex}}
+.cofin{margin:6px 0 0}.cofin button{min-height:34px;padding:0 10px;margin:2px 4px 2px 0}
+.cpanel{position:fixed;z-index:55;left:8px;top:8px;width:min(1040px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.18);padding:0 18px 20px}
+.cphead{position:sticky;top:0;z-index:3;background:var(--card);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.cphead .seg{flex-wrap:wrap}.cphead button{min-height:40px}
+.cpin h2{margin:12px 0 6px}.cpin h3{font:600 16px/1.3 Inter,system-ui,sans-serif;margin:16px 0 6px}.cpin h4{margin:14px 0 6px;font:600 14px/1.3 Inter,sans-serif}
+.cotop{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:flex-end}.cotop h2{margin:2px 0}
+.cosum{max-width:80ch}.cokey{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:6px 0}.cokey span{display:inline-flex;gap:6px;align-items:center}.cokey i{border-radius:3px;width:14px;height:10px}
+.cowrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--bg);margin:6px 0}
+.cowave{display:block}.cowave .bl{stroke:var(--line);stroke-width:1px}.cowave .bn{font:500 10px 'IBM Plex Mono',monospace;fill:var(--mute)}.cowave .nn{font:600 11px Inter,sans-serif;fill:var(--ink)}
+.cowave .fl{font:700 8px Inter,sans-serif;fill:#fff;text-anchor:middle}.cowave .cm{font-size:12px;fill:var(--acc)}
+.cseg{cursor:pointer}.cseg .hit{fill:transparent}.cseg:hover .hit{fill:color-mix(in srgb,var(--ink) 6%,transparent)}.cseg.sel .hit{fill:color-mix(in srgb,var(--acc) 14%,transparent);stroke:var(--acc);stroke-width:1.5px}
+.cocols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:22px}
+.coanns,.tlist,.glist,.nlist{list-style:none;padding:0;margin:0}.coanns li button,.tlist li button{display:flex;gap:8px;align-items:flex-start;text-align:left;width:100%;min-height:44px;padding:6px 10px;margin:3px 0;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:14px;justify-content:flex-start}
+.coanns li button{display:block}.coanns i{margin-right:6px;vertical-align:-2px;width:12px;height:12px}
+.codet p{margin:4px 0}.coann{display:flex;gap:8px;align-items:flex-start}.coann i{width:12px;height:12px;margin-top:4px}.cocm{margin-top:10px}
+.cpanel textarea,.cpanel input:not([type]),.cpanel input[type=text],.cpanel input[type=email],.cpanel input[type=date],.cpanel input[type=number]{font:400 15px Inter,system-ui,sans-serif;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px 10px;min-height:44px;width:100%}
+.bar>input:not([type=checkbox]),.bar>form>input{width:auto;flex:1 1 220px}.fld textarea{width:100%}
+.ctab{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0}.ctab th,.ctab td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}.ctab th{font-weight:600;color:var(--mute);font-size:13px}
+.ctab .acts{display:flex;flex-wrap:wrap;gap:4px}.ctab button{min-height:36px;padding:0 8px;font-size:14px}.warnb{border-color:var(--acc);color:var(--acc)}
+.psub{margin:10px 0 4px;flex-wrap:wrap}.psub button{min-height:38px}
+.pnext{border-left:3px solid var(--acc);background:var(--bg);padding:8px 12px;border-radius:0 8px 8px 0;margin:8px 0}
+.rsteps{padding-left:22px}.rsteps li{padding:8px 0;border-bottom:1px solid var(--line)}.rsteps li>div:first-child{display:flex;flex-direction:column}.rsteps li.done b{text-decoration:line-through;color:var(--mute)}.rsteps li.cur{background:color-mix(in srgb,var(--acc) 7%,transparent);border-radius:8px;padding:8px}
+.redit{padding-left:22px}.redit li{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 0}.redit input[data-r=name]{flex:1 1 220px;width:auto}.redit input[data-r=min]{width:76px}.redit button{min-height:38px;padding:0 10px}
+.glist li{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)}.glist li.lg{flex-wrap:wrap}.glist li.lg>div{display:flex;flex-direction:column;flex:1 1 220px}.glist button{min-height:36px}
+.nform{display:grid;gap:8px;max-width:720px}.nlist li{border-bottom:1px solid var(--line);padding:8px 0}.nlist p{margin:2px 0}.nlist .fb{color:var(--acc)}
+.spark{vertical-align:middle}.sumtxt{white-space:pre-wrap;font:13px/1.5 'IBM Plex Mono',ui-monospace,monospace;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;max-height:340px;overflow:auto}
+.trole{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:10px}.trole .small{max-width:60ch;margin:0}
+.stu{border:1px solid var(--line);border-radius:10px;padding:6px 12px;margin:6px 0}.stu summary{cursor:pointer;min-height:36px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mock{border:1px dashed var(--acc);border-radius:10px;padding:8px 12px;margin:10px 0;background:color-mix(in srgb,var(--acc) 6%,transparent)}
+.comm{display:grid;grid-template-columns:minmax(160px,220px) 1fr;gap:18px}.comm nav ul{list-style:none;padding:0;margin:0 0 10px}.comm nav button{width:100%;justify-content:flex-start;margin:2px 0;min-height:38px}
+.compose{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px}.post{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0;background:var(--bg)}.post h4{margin:4px 0}.att{display:inline-block;font-size:12.5px;border:1px solid var(--line);border-radius:6px;padding:2px 8px;margin-right:6px}
+@media(max-width:700px){.comm{grid-template-columns:1fr}.cpanel{padding:0 12px 16px}}
 </style>
 </head>
 <body>
@@ -1017,7 +1068,7 @@ function renderScore(){
   P.row=row;P.x=x0;x0+=P.w;});
  /* stretch each line to the full width */
  for(let r=0;r<=row;r++){const L=plan.filter(p=>p.row===r),used=L.reduce((a,p)=>a+p.w,0),k=r<row||used>avail*.6?avail/used:1;let x=10;L.forEach(p=>{p.w*=k;p.x=x;x+=p.w})}
- const H=176,total=x0+24; /* one line: finger numbers and bowings above, the worm below */ /* room for the worm under the last line */
+ const H=176+waveH(),total=x0+24; /* one line: finger numbers and bowings above, the worm below */ /* room for the worm under the last line */
  const R=new VF.Renderer(box,VF.Renderer.Backends.SVG);R.resize(total,H);const ctx=R.getContext();
  const ties=[],last={},firstSn={},snRow={},fingL=[];
  /* from Grade 3 on, learning-path pieces are read without finger numbers in the notation (the 3D board still shows them) */
@@ -1267,7 +1318,7 @@ function setSong(s){
 function demo(){
  try{PATH.step=null}catch(_){}
  setSong({title:'Demo',parts:[
-  {name:'Ode to Joy (Beethoven) in D',notes:demoNotes(inst,'ode')},
+  {name:'Ode to Joy (Beethoven) in D',notes:demoNotes(inst,'ode'),dyn:[{k:'dyn',q:0,v:'p'},{k:'wedge',q:4,q1:7.9,v:'cresc'},{k:'dyn',q:8,v:'mf'},{k:'dyn',q:16,v:'f'},{k:'wedge',q:24,q1:30,v:'dim'},{k:'dyn',q:28,v:'p'}]}, /* demo dynamics, added so the phrasing check has markings to compare with */
   {name:'D major scale, two octaves',notes:demoNotes(inst,'scale')}],measures:buildMeasures(32,[{q:0,beats:4,bt:4}],[{q:0,fifths:2}])});
 }
 
@@ -1309,7 +1360,7 @@ async function micOn(){
  catch(e){PR.starting=false;prMsg('<b>'+(e&&e.name==='NotAllowedError'?'Microphone access was declined.</b> Allow it in the address bar, then press Start listening again.':e&&e.name==='NotFoundError'?'No microphone was found.</b> Plug one in or choose one in your sound settings.':'The microphone couldn’t be opened.</b>'));return}
  PR.src=ac.createMediaStreamSource(PR.stream);engineSetup();
  PR.sink=ac.createGain();PR.sink.gain.value=0;PR.sink.connect(ac.destination); /* keeps the tap running; outputs silence */
- const feed=(x,t)=>{if(PR.en)PR.en.push(x,t)};
+ const feed=(x,t)=>{if(PR.en)PR.en.push(x,t);recFeed(x,t)};
  try{
   if(!ac.audioWorklet)throw 0;
   if(!PR.tapOk){const url=URL.createObjectURL(new Blob([TAP_SRC],{type:'application/javascript'}));await ac.audioWorklet.addModule(url);URL.revokeObjectURL(url);PR.tapOk=true}
@@ -2113,6 +2164,7 @@ document.addEventListener('keydown',e=>{
 ['dragleave','drop'].forEach(t=>stage.addEventListener(t,e=>{e.preventDefault();stage.classList.remove('over')}));
 stage.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
 
+/*COACH*/
 stage.classList.toggle('tall',inst.bowed);
 loadBank(inst.id);
 if(init3d()){scene.background=new THREE.Color(cssCol('--stage'));buildBoard();resize()}

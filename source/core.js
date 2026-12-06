@@ -322,12 +322,17 @@ function parseXml(text){
   const tempo=[],parts=[],measures=[];let pi=0,ts={beats:4,bt:4},fifths=0;
   for(const part of root.children){
     if(part.nodeName!=='part')continue;
-    let div=1,cur=0,last=0,tr=0;const notes=[],ties={};
+    let div=1,cur=0,last=0,tr=0;const notes=[],ties={},dyn=[];
     for(const meas of part.children){
       if(meas.nodeName!=='measure')continue;
       if(pi===0)measures.push({q:cur,beats:ts.beats,bt:ts.bt,fifths});
       for(const el of meas.children){
         const nn=el.nodeName;
+        /* written dynamics and hairpins, for the phrasing check (any part) */
+        if(nn==='direction'){const off=(+txt(el,'offset',0)||0)/div;
+          for(const d of el.getElementsByTagName('dynamics'))for(const c of d.children)dyn.push({k:'dyn',q:cur+off,v:c.nodeName});
+          for(const w of el.getElementsByTagName('wedge')){const ty=w.getAttribute('type');if(ty==='crescendo'||ty==='diminuendo')dyn.push({k:'wedge',q:cur+off,v:ty==='crescendo'?'cresc':'dim',open:1});
+            else if(ty==='stop'){const o=dyn.slice().reverse().find(x=>x.k==='wedge'&&x.open);if(o){o.q1=cur+off;delete o.open}}}}
         if(nn==='attributes'){
           const d=txt(el,'divisions');if(d)div=+d||1;
           if(pi===0){const tm=kid(el,'time');if(tm&&txt(tm,'beats')){ts={beats:parseInt(txt(tm,'beats'))||4,bt:+txt(tm,'beat-type',4)||4}}
@@ -362,7 +367,8 @@ function parseXml(text){
         }
       }
     }
-    parts.push({id:part.getAttribute('id'),name:names[part.getAttribute('id')]||('Part '+(pi+1)),notes});pi++;
+    dyn.forEach(x=>{if(x.open){x.q1=cur;delete x.open}});
+    parts.push({id:part.getAttribute('id'),name:names[part.getAttribute('id')]||('Part '+(pi+1)),notes,dyn});pi++;
   }
   tempo.sort((a,b)=>a.q-b.q);
   if(!tempo.length||tempo[0].q>0)tempo.unshift({q:0,bpm:120});

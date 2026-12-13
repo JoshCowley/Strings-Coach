@@ -3,8 +3,8 @@
 3D cello, double bass, violin and guitar fingering lab with practice modes that listen through the microphone.
 
 - Live site: https://joshcowley.github.io/Strings-Coach/
-- `index.html` plus `models/` and `samples/` is the complete site. To run it locally, use a web server (for example `python3 -m http.server` in this folder, then http://localhost:8000), not a double-click: browsers block the 3D models and microphone on `file://` pages.
-- `source/` holds the template (`page.html`), the fingering and file-reading code (`core.js`), the pitch engine (`listen.js`, `chord_check.js`), tone and phrasing measures (`tone.js`), recordings, analysis and takes (`coach.js`), and practice, teacher and menu code (`prac.js`).
+- `index.html` plus `models/` and `snd/` is the complete site. To run it locally, use a web server (for example `python3 -m http.server` in this folder, then http://localhost:8000), not a double-click: browsers block the 3D models and microphone on `file://` pages.
+- `source/` holds the 6 December build split into parts (the later additions live only in `index.html`): the template (`page.html`), the fingering and file-reading code (`core.js`), the pitch engine (`listen.js`, `chord_check.js`), tone and phrasing measures (`tone.js`), recordings, analysis and takes (`coach.js`), and practice, teacher and menu code (`prac.js`).
 - Practice modes: Tuner, Find my note, Wait for me, Marked play-through.
 - Marked play-throughs are recorded (in the browser only). The score shows the waveform under the timing worm, coloured by dynamics, note shape, articulation or tone, with flags for a noisy start, an unsteady sustain or a thin sound; tapping a note explains its flags. The Analysis panel shows the take as an annotated waveform with comments and playback. Takes can be saved, exported, imported and compared with a teacher's reference take.
 - Practice tools: a routine that resumes where it stopped and warns before leaving unfinished, weekly and long-term goals, session notes, technique tracking, and a 7-day summary for the teacher (email draft, text or data file). Teacher tab: imported student files, feedback and routine files, and a mock-up of a teacher community. All data stays in the browser; nothing is sent to a server.
@@ -12,13 +12,25 @@
 - The tone and phrasing thresholds were set on synthetic test tones (`tests/tone/`) and still need checking against real student recordings.
 - Scale builder: major; harmonic, melodic and natural minor; chromatic; whole-tone; major and minor pentatonic; all seven modes; major, minor, augmented, dominant 7th and diminished 7th arpeggios; 1–3 octaves, straight or broken thirds. Notes are spelled by scale degree.
 - Graded course for each instrument, Preliminary to Grade 6: each grade lists the technique it introduces and sets technical studies, scales and arpeggios, and original études playable in the app, plus public-domain étude books for the teacher to choose from. Steps pass at a set score and tempo; a grade opens when the previous one is complete. Not an official exam syllabus. Progress and a teacher-filled repertoire checklist are saved in the browser.
-- Tempo box with ±5% / ±10% steps (changes mid-play without a jump) and a metronome that follows the music's beats while playing. Levels: Beginner ±35 cents / ±250 ms, Intermediate ±25 / ±150, Advanced ±15 / ±90.
+- Tempo box with ±5% / ±10% steps (changes mid-play without a jump) and a metronome that follows the music's beats while playing. Marking levels: Beginner ±49 cents / ±350 ms, Intermediate ±35 / ±210, Advanced ±21 / ±126, Pro ±15 / ±90.
 - Tested only with synthesised bowed-string audio through a simulated microphone in headless Chrome. Not yet tried with a real instrument, a real microphone, or Safari/Firefox.
+
+## Added 12–13 December 2026
+
+- Musical feedback on each analysed take, written as advice, not just numbers.
+- Technique guides for each instrument: bow hold, posture, intonation, shifting and tone.
+- Weekly practice plan and a practice log with feedback.
+- Learning path redone for Preliminary to Grade 4: 20 original pieces (16 to 36 bars), with a theory panel and quizzes for each grade. Grades 5 and 6 are not redone yet. Informed by AMEB and ABRSM progressions; not an official syllabus.
+- Learning tools menu group.
+- Rock school for guitar: an original graded rock program (informed by, not copied from, existing rock syllabuses).
+- New instrument sounds (`snd/`), with a guitar sound picker in Settings: steel, nylon, electric clean or electric overdriven.
+- Remote lessons for teaching over video calls: music settings for Zoom, Teams and Meet; a lag check using beeps across the call; a play-along clock shared by start code, with the teacher's click shifted by the lag; recording on the device, saved as a sound file for the student to send through the school's usual app.
+- All of these keep data in the browser. They were tested in a simulated browser only, not yet with real instruments, real calls or real students.
 
 ## Credits and licences
 
 - 3D instruments (CC BY 4.0): “Cello” by VM-Models and “Old Double Bass Low Poly Decimated” by Musicmastermatt, on Sketchfab. Textures resized, strings replaced, scaled to real string lengths.
-- Instrument samples: nbrosowsky/tonejs-instruments (CC BY 3.0).
+- Instrument samples (`snd/`): from the tonejs-instruments collection (CC BY 3.0), full-length copies from the npm tonejs-instrument-*-mp3 packages, retuned, level-matched and looped. Original sources: violin and double bass from Versilian Studios (VSCO), cello and nylon guitar from Freesound, electric guitar from Karoryfer, steel acoustic guitar from the University of Iowa Musical Instrument Samples.
 - Hands: WebXR Input Profiles generic hand (MIT).
 - Libraries loaded from CDNs: three.js r128 (MIT), VexFlow 4 (MIT).
 - Pitch detection: Note Pong detector (McLeod Pitch Method), from Music Theory Tools.

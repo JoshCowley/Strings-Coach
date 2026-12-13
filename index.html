@@ -48,6 +48,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .bowg{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#1a8f86;color:#fff;font:700 15px Inter,sans-serif;flex:none}
 .now .pos{font-size:14px;color:var(--mute);margin-top:6px}
 .warn{font-size:13px;color:var(--acc);margin-top:4px}
+.why{font-size:13px;color:var(--mute);margin-top:6px;line-height:1.35}.why b{display:block;color:var(--ink,inherit);font-weight:600}.why span{display:block;margin-top:2px}
 .drop{position:absolute;inset:0;display:none;place-items:center;background:color-mix(in srgb,var(--acc) 18%,transparent);font:600 20px Inter,sans-serif;border:3px dashed var(--acc);border-radius:14px}
 .stage.over .drop{display:grid}
 .stage:has(#tuner:not([hidden])) .hint{display:none} /* the tuner takes the hint's corner */
@@ -286,6 +287,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
  <details class="menu"><summary>Settings</summary><div class="pop">
   <h4 class="sh">Sound</h4><label class="chk"><input type="checkbox" id="snd" checked> Sound <span class="time" id="sndst" aria-live="polite"></span></label><label class="row2"><span>Metronome volume</span><select id="mvol"><option value=".15">Soft</option><option value=".35" selected>Medium</option><option value=".7">Loud</option></select></label>
   <h4 class="sh">Practice</h4>
+  <label class="row2"><span>Fingering rules</span><select id="fstyle"><option value="auto">Auto: simple for Preliminary and Grade 1, smooth after</option><option value="smooth">Smooth: break the rules for smooth changes</option><option value="standard">Standard: first position and open strings</option></select></label>
   <label class="row2"><span>Level</span><select id="plevel">
     <option value="beginner">Beginner (±49 cents, ±350 ms)</option><option value="intermediate" selected>Intermediate (±35 cents, ±210 ms)</option><option value="advanced">Advanced (±21 cents, ±126 ms)</option><option value="pro">Pro (±15 cents, ±90 ms)</option></select></label>
   <label class="row2"><span>Room</span><select id="pgate"><option value="-56">Quiet room</option><option value="-50" selected>Classroom</option><option value="-42">Noisy room</option></select></label>
@@ -483,14 +485,112 @@ function combos(n,k,consec){
   rec(0,[]);return out;
 }
 
-/* All ways to play one event (ms sorted high to low; string 0 is the highest string). */
-function cands(inst,ms){
+/* ===== Fingering rules (Dec 2026) =====
+   How a teacher chooses fingerings: follow the standard rules (stay in position, open strings in first position, fingers in
+   order) and break them when that gives a smoother join between notes. Sources read for this (ideas only, nothing copied):
+   Simon Fischer on holding fingers down and on double stops (The Strad); The Strad on cello double stops; violinist.com
+   (P. Thompson Kruse) on fingering choices; cellofun.eu on shift types; notreble.com on bass fingering and pivoting;
+   Douglas Niedt and classicalguitarcorner.com on guitar fingering, pivot and guide fingers; worshipguitaracademy on guide fingers.
+   Rules used (Smooth style):
+   - shifts: a semitone shift is the easiest to hide; shifting and crossing strings at the same time is harder; a guide finger
+     that stays on its string makes a chord shift easier; on bass a semitone move is a pivot (the thumb stays put); a fast
+     chromatic run uses a different finger on each semitone rather than sliding one finger
+   - keep a finger down when the next shape has the same note on the same string (pivot finger)
+   - two notes in a row on different strings take two different fingers (no hopping one finger across), except a slow fifth
+   - double stops: no hopping a finger from string to string between shapes
+   - at least two notes in a position: an extension (or another string) beats shifting away and back for one note
+   - the 4th finger instead of an open string for a lone crossing (the notes either side are on the lower string) or for a
+     long melodic note (vibrato and matching tone). Auto style keeps open strings for Preliminary and Grade 1 steps and for scale
+     steps (scales are usually played with open strings in first position).
+   - guitar chords: barres only where no open string sounds under the barre; a partial barre or a 2-3-4 shape is offered as
+     an alternative so the change to the next chord can keep a finger down
+   Data added to each chosen fingering (other fields unchanged): why (plain-English reasons, up to 3), rules (codes),
+   hold (fingers kept down from the last note or chord: [{f,s,o}]), guide ({f,s,from,to}: the finger that stays on its string
+   and slides), barre (guitar: {f:'1',fret,from,to}, strings from..to, 0 = high string, lie under finger 1). */
+const FR={
+  cur:null,_c:null,_t:0,
+  style(){try{const v=localStorage.getItem('sc-fstyle');return /^(auto|smooth|standard)$/.test(v||'')?v:'auto'}catch(_){return 'auto'}},
+  calc(){const now=Date.now();if(this._c&&now-this._t<500)return this._c;
+    const s=this.style();let beg=false;try{beg=typeof window!=='undefined'&&typeof window.SCKeepOpen==='function'&&!!window.SCKeepOpen()}catch(_){}
+    this._c={on:s!=='standard',open4:s==='smooth'||(s==='auto'&&!beg)};this._t=now;return this._c},
+  begin(){this._c=null;this.cur=this.calc()},
+  on(){return(this.cur||this.calc()).on},
+  open4(){return(this.cur||this.calc()).open4},
+  /* musical context of each event: long (a long note, or the last note before a breath) and lonely (an open-string note
+     between two nearby notes that sit on the next lower string) */
+  ctx(inst,events){const span={violin:5,cello:3,bass:2}[inst.id]||0,isOpen=m=>inst.open.includes(m);
+    return events.map((e,i)=>{const x={long:false,lonely:false},ms=[...new Set(e.ms)];if(ms.length!==1||!span)return x;
+    const m=ms[0],j=inst.open.indexOf(m);if(j<0||j>=inst.open.length-1)return x;
+    const one=ev=>{if(!ev)return null;const u=[...new Set(ev.ms)];return u.length===1?u[0]:NaN};
+    const p=events[i-1],n=events[i+1],a=one(p),b=one(n),lo=inst.open[j+1],beat=e.qd>0?e.d/e.qd:.5,gapAfter=n?n.t-(e.t+e.d):9;
+    /* a neighbour the hand plays on the lower string near this note: stopped, above the lower open string, within the hand's span */
+    const near=v=>v!=null&&v===v&&!isOpen(v)&&v>lo&&v>=m-span&&v<=m+4;
+    if(!near(a)||(n&&!near(b)&&gapAfter<.5*beat))return x;
+    const qa=p.qd||0,qb=n?n.qd||0:0;
+    x.long=e.d>=.45&&e.qd>=1&&((!!n&&e.qd>=1.5*Math.max(qa,qb))||(e.qd>=2&&e.qd>qa&&(!n||gapAfter>=.5*beat)));
+    if(n&&near(b)&&a<m&&b<m&&m-a<=4&&m-b<=4&&e.t-(p.t+p.d)<.25&&gapAfter<.25)x.lonely=true;
+    return x})},
+  /* one note in a position between two notes in another: try to keep the hand where it is */
+  stay(inst,events,C,res){
+    const same=(u,v)=>u.fr.p===v.fr.p&&u.fr.kind===v.fr.kind;
+    for(let i=1;i<res.length-1;i++){const a=res[i-1],x=res[i],b=res[i+1],e=events[i];
+      if(!a||!x||!b||a.allOpen||x.allOpen||b.allOpen||e.fix||e.fixc||x.k!==1||!C[i])continue;
+      if(!same(a,b)||same(a,x))continue;
+      const ea=events[i-1],eb=events[i+1],ta=e.t-ea.t,ga=e.t-(ea.t+ea.d),tb=eb.t-e.t,gb=eb.t-(e.t+e.d);
+      const now=x.c+trans(inst,a,x,ta,ga)+trans(inst,x,b,tb,gb);let best=null,bv=now+.6;
+      for(const y of C[i]){if(y===x||y.allOpen||!same(a,y))continue;const v=y.c+trans(inst,a,y,ta,ga)+trans(inst,y,b,tb,gb);if(v<bv){bv=v;best=y}}
+      if(best){best._stay=true;res[i]=best}}
+  },
+  /* reasons in plain words, plus hold / guide data for the hand model */
+  note(inst,events,res,CX){
+    const sn=s=>inst.id==='guitar'?'string '+(s+1):'the '+inst.str[s]+' string';
+    const moved=(u,v)=>u.fr.p!==v.fr.p||u.fr.kind!==v.fr.kind;
+    const EXT={fwd:1,back:1,ext4:1,stretch:1};
+    res.forEach((c,i)=>{if(!c)return;const p=res[i-1],n=res[i+1],e=events[i],x=(CX&&CX[i])||{},why=[],rules=[];
+      c.hold=[];c.guide=null;
+      if(c.barre){why.push(`Barre: finger 1 lies flat across strings ${c.barre.from+1} to ${c.barre.to+1} at fret ${c.barre.fret}.`);rules.push('barre')}
+      if(p&&!p.allOpen&&!c.allOpen){
+        const an=frAnch(p,c);c.hold=an;
+        if(an.length&&(p.k>1||c.k>1)){why.push(an.length===1?`Keep finger ${an[0].f} down on ${sn(an[0].s)}: that note is in both shapes, so the hand pivots around it.`:`Keep fingers ${an.map(a=>a.f).join(' and ')} down: those notes are in both shapes.`);rules.push('pivot')}
+        const g=moved(p,c)?frGuide(p,c):null;
+        if(g){c.guide=g;if(p.k>1||c.k>1){why.push(`Guide finger ${g.f} stays on ${sn(g.s)} and slides to the new shape.`);rules.push('guide')}}
+      }
+      if(c.k===1&&!c.allOpen&&inst.bowed&&inst.open.includes(c.ms[0])&&(x.lonely||x.long)&&FR.open4()){
+        const op=inst.str[inst.open.indexOf(c.ms[0])];
+        why.push(x.lonely?`Finger ${c.fs[0]} on the ${inst.str[c.ss[0]]} string instead of open ${op}: you stay on one string, so there’s no string crossing for a single note.`:`Finger ${c.fs[0]} instead of open ${op}: it’s a long note, so you can use vibrato and it matches the tone of the notes around it.`);rules.push('stopped-not-open')}
+      if(c.allOpen&&c.k===1&&p&&n&&!p.allOpen&&!n.allOpen&&moved(p,n)){why.push('Open string: the hand moves to its new position while this note rings, so the shift can’t be heard.');rules.push('shift-on-open')}
+      if(p&&!p.allOpen&&!c.allOpen&&moved(p,c)){
+        const pe=events[i-1],gap=e.t-(pe.t+pe.d);
+        if(gap>.4){why.push('The shift happens in the rest, so nothing is heard.');rules.push('shift-in-rest')}
+        else if(p.k===1&&c.k===1&&p.ss[0]===c.ss[0]&&Math.abs(p.ms[0]-c.ms[0])===1){why.push('Shift on a semitone: the smallest move, and the easiest to hide.');rules.push('semitone-shift')}
+        if(inst.id==='bass'&&p.fr.kind==='neck'&&c.fr.kind==='neck'&&Math.abs(p.fr.p-c.fr.p)===1){why.push('Pivot: keep the thumb where it is and turn the hand a semitone.');rules.push('bass-pivot')}
+      }
+      if(c._stay){why.push(EXT[c.fr.v]?`An extension instead of a shift: the hand stays in ${posLabel(inst,c).split(' ·')[0]} for this one note.`:'Played here so the hand stays in position: shifting away and back for one note is harder.');rules.push('stay')}
+      if(inst.bowed&&c.k===2&&c.fs[0]!==0&&c.fs[1]!==0){const dm=c.ms[0]-c.ms[1],f=c.fs;
+        if(f[0]===f[1]){why.push(`Fifth: finger ${f[0]} lies flat across both strings. Keep it light.`);rules.push('fifth')}
+        else if(dm===3||dm===4){why.push(`Third: fingers ${f[1]} and ${f[0]}, the usual shape for thirds (the lower string takes the higher finger).`);rules.push('third')}
+        else if(dm===8||dm===9){why.push(`Sixth: neighbouring fingers ${f[1]} and ${f[0]}, the higher finger on the higher string.`);rules.push('sixth')}
+        else if(dm===12){why.push(`Octave: fingers ${f[1]} and ${f[0]}. Keep both down as the hand moves.`);rules.push('octave')}}
+      c.why=why.slice(0,3);c.rules=rules;
+    });
+  }
+};
+/* fingers that stay down: the same finger on the same string at the same place in both shapes */
+function frAnch(a,b){const out=[];if(!a||!b)return out;a.fs.forEach((f,i)=>{if(!f)return;for(let j=0;j<b.fs.length;j++)if(String(b.fs[j])===String(f)&&b.ss[j]===a.ss[i]&&b.os[j]===a.os[i]){out.push({f:String(f),s:a.ss[i],o:a.os[i]});break}});return out}
+/* a guide finger: the same finger on the same string, at a new place */
+function frGuide(a,b){if(!a||!b)return null;for(let i=0;i<a.fs.length;i++){const f=a.fs[i];if(!f||f==='T')continue;for(let j=0;j<b.fs.length;j++)if(String(b.fs[j])===String(f)&&b.ss[j]===a.ss[i]&&b.os[j]!==a.os[i])return{f:String(f),s:a.ss[i],from:a.os[i],to:b.os[j]}}return null}
+/* fingers that hop to another string between two shapes */
+function frHops(a,b){let n=0;if(!a||!b)return 0;a.fs.forEach((f,i)=>{if(!f||f==='T')return;const j=b.fs.findIndex(g=>String(g)===String(f));if(j>=0&&b.ss[j]!==a.ss[i])n++});return n}
+
+/* All ways to play one event (ms sorted high to low; string 0 is the highest string).
+   ctx (optional, from solve): the musical context of this event, used by the Smooth fingering rules. */
+function cands(inst,ms,ctx){
   const out=[],k=ms.length;
   for(const ss of combos(inst.open.length,k,inst.bowed)){
     const os=ms.map((m,i)=>m-inst.open[ss[i]]);
     if(os.some(o=>o<0||o>inst.maxOff))continue;
     const allOpen=os.every(o=>o===0);
-    if(inst.id==='guitar'&&k>1&&!allOpen){const g=guitarShape(inst,ss,os,ms);if(g)out.push(g);continue}
+    if(inst.id==='guitar'&&k>1&&!allOpen){for(const g of guitarShapes(inst,ss,os,ms))out.push(g);continue}
     for(const fr of inst.frames){
       const fs=[],used={};let ok=true;
       for(let i=0;i<k;i++){
@@ -509,6 +609,7 @@ function cands(inst,ms){
         if(f==='T')c+=.15;
       }
       if(inst.bowed&&k>2)c+=.4*(k-2);
+      if(ctx&&inst.bowed&&k===1&&allOpen&&FR.open4()&&ms[0]!==inst.open[inst.open.length-1]){if(ctx.lonely)c+=.6;else if(ctx.long)c+=.55} /* Smooth rules: a 4th finger beats the open string for a lone crossing or a long melodic note */
       out.push({fr,ss,os,fs,allOpen,c,k,ms});
     }
   }
@@ -516,26 +617,52 @@ function cands(inst,ms){
   return out.slice(0,90);
 }
 
-/* Guitar chords use chord-shape fingering: fingers in fret order (lower string first), finger 1 barres when more than four strings are stopped. */
-function guitarShape(inst,ss,os,ms){
+/* Guitar chords use chord-shape fingering: fingers in fret order (lower string first), finger 1 barres when more than four
+   strings are stopped. A barre is only possible when no open string sounds under it. Smooth rules add two alternatives,
+   chosen only when they make the change to the next chord easier: a partial barre over the notes at the lowest fret, and a
+   2-3-4 shape that leaves finger 1 free. */
+function guitarShapes(inst,ss,os,ms){
   const st=ss.map((s,i)=>({i,s,o:os[i]})).filter(x=>x.o>0);
+  if(!st.length)return[];
   const lo=Math.min(...st.map(x=>x.o)),hi=Math.max(...st.map(x=>x.o));
-  if(hi-lo>3)return null;
+  if(hi-lo>3)return[];
   st.sort((a,b)=>a.o-b.o||b.s-a.s);
-  const fs=os.map(()=>0);let f=1;const barre=st.length>4;
-  for(const x of st){if(barre&&x.o===lo){fs[x.i]='1';continue}if(barre&&f===1)f=2;if(f>4)return null;fs[x.i]=String(f++)}
-  const ff={};fs.forEach((v,i)=>{if(v)ff[v]=os[i]-lo});
-  return {fr:{p:lo,kind:'neck',v:'chord',f:ff,c:0},ss,os,fs,allOpen:false,c:inst.h*lo+.1*(hi-lo)+(barre?.5:0),k:ss.length,ms};
+  const out=[],S=FR.cur||FR.calc();
+  const make=(barre,start,extra,v)=>{
+    const fs=os.map(()=>0);let f=start;
+    for(const x of st){if(barre&&x.o===lo){fs[x.i]='1';continue}if(barre&&f===1)f=2;if(f>4)return null;fs[x.i]=String(f++)}
+    let br=null;
+    if(barre){const bs=st.filter(x=>x.o===lo).map(x=>x.s),from=Math.min(...bs),to=Math.max(...bs);
+      for(let s=from;s<=to;s++){const k=ss.indexOf(s);if(k>=0&&os[k]===0)return null} /* an open string under the barre would be stopped by it */
+      if(bs.length>=2)br={f:'1',fret:lo,from,to}}
+    const ff={};fs.forEach((x,i)=>{if(x&&ff[x]==null)ff[x]=os[i]-lo});
+    return{fr:{p:lo,kind:'neck',v,f:ff,c:0},ss,os,fs,allOpen:false,c:inst.h*lo+.1*(hi-lo)+(barre?.5:0)+extra,k:ss.length,ms,barre:br};
+  };
+  const need=st.length>4,g0=make(need,1,0,'chord');if(g0)out.push(g0);
+  if(S.on&&!need){
+    if(st.filter(x=>x.o===lo).length>=2){const g=make(true,1,.15,'chord-barre');if(g)out.push(g)}
+    if(st.length<=3){const g=make(false,2,.12,'chord-234');if(g)out.push(g)}
+  }
+  return out;
 }
+function guitarShape(inst,ss,os,ms){return guitarShapes(inst,ss,os,ms)[0]||null}
 function trans(inst,a,b,dt,gap){
-  let c=0;const fa=a.fr,fb=b.fr;
+  let c=0;const fa=a.fr,fb=b.fr,S=FR.cur||FR.calc(),solo=a.k===1&&b.k===1&&!a.allOpen&&!b.allOpen;
   if(fa.p!==fb.p||fa.kind!==fb.kind){
     let s=inst.shiftBase+inst.shiftPer*Math.abs(fa.p-fb.p);
     if(fa.kind!==fb.kind)s+=.6;
     if(a.k===1&&b.k===1&&a.ss[0]===b.ss[0]&&a.fs[0]===b.fs[0]&&a.fs[0]!==0){
       /* same-finger (guide finger) shift: easy on fingers 1-3; sliding up and down on the 4th finger is a glissando,
          not a way to move through a scale, so it costs more (one clean shift beats a chain of little slides) */
-      if(inst.bowed&&a.fs[0]===4)s+=.6;else s=Math.max(.5,s-.5);
+      if(inst.bowed&&(a.fs[0]===4||(S.on&&String(a.fs[0])==='4')))s+=.6;else s=Math.max(.5,s-.5);
+    }   /* (finger names are strings, so Standard never sees the 4th-finger extra; Smooth and Auto do) */
+    if(S.on&&!a.allOpen&&!b.allOpen){
+      if(solo){const dm=Math.abs(a.ms[0]-b.ms[0]);
+        if(a.ss[0]===b.ss[0]){if(dm===1)s*=.7;else if(dm===2)s*=.85;  /* a semitone shift is the easiest to hide */
+          if(dm===1&&String(a.fs[0])===String(b.fs[0])&&dt<.3)s+=.35}  /* fast chromatic run: a new finger for each semitone */
+        else s+=.3}                                                     /* shifting and crossing strings at once */
+      else if(frGuide(a,b))s=Math.max(.4,s-.35);                       /* a chord shift with a guide finger on its string */
+      if(inst.id==='bass'&&fa.kind==='neck'&&fb.kind==='neck'&&Math.abs(fa.p-fb.p)===1)s*=.55; /* bass pivot */
     }
     if(b.allOpen)s*=.4;                       /* the hand moves while an open string sounds */
     else{if(dt<.18)s*=1.6;if(gap>.5)s*=.6}
@@ -544,6 +671,11 @@ function trans(inst,a,b,dt,gap){
   const d=Math.abs(a.ss[0]-b.ss[0]);
   if(inst.bowed)c+=(.12*d+(d>1?.7*(d-1):0))*(dt<.2?1.5:1);
   else c+=.04*d;
+  if(S.on&&!a.allOpen&&!b.allOpen){
+    const an=frAnch(a,b).length;if(an&&(a.k>1||b.k>1))c-=Math.min(.36,.12*an);  /* pivot fingers stay down */
+    if(solo){const f=a.fs[0];if(f!=='T'&&String(f)===String(b.fs[0])&&a.ss[0]!==b.ss[0])c+=inst.bowed&&a.os[0]===b.os[0]&&dt>.35?.1:.3} /* one finger hopping strings */
+    else if(inst.bowed&&(a.k>1||b.k>1))c+=.15*frHops(a,b);              /* double stops: no hopping within the shapes */
+  }
   return c;
 }
 
@@ -551,9 +683,10 @@ function trans(inst,a,b,dt,gap){
 function fkey(c){return c.ss.join(',')+'|'+c.fs.join(',')}
 /* Viterbi over the whole piece: lowest total cost of hand positions, shifts and string crossings. */
 function solve(inst,events){
-  const C=events.map(e=>{
-    let ms=[...new Set(e.ms)].sort((a,b)=>b-a),drop=0,cs=cands(inst,ms);
-    while(!cs.length&&ms.length>1){ms=ms.slice(0,-1);drop++;cs=cands(inst,ms)}
+  FR.begin();const CX=FR.ctx(inst,events);
+  const C=events.map((e,ei)=>{
+    let ms=[...new Set(e.ms)].sort((a,b)=>b-a),drop=0,cs=cands(inst,ms,CX[ei]);
+    while(!cs.length&&ms.length>1){ms=ms.slice(0,-1);drop++;cs=cands(inst,ms,CX[ei])}
     e.drop=drop;
     /* a fingering the teacher or student chose for this note is kept; the rest of the piece is worked out around it */
     if(e.fixc)return [e.fixc]; /* a fingering written in the editor, used as it is */
@@ -588,6 +721,8 @@ function solve(inst,events){
     seg.push(i);backs.push(bk);cost=cur;
   }
   flush();
+  if(FR.cur.on)FR.stay(inst,events,C,res);
+  FR.note(inst,events,res,CX);FR.cur=null;
   return res;
 }
 
@@ -1696,11 +1831,17 @@ const handSide=()=>$('flip').checked?1:-1;
    to the strings, stopping with the pad (bass) or the front of the pad (cello); thumb behind, perpendicular to the neck;
    wrist below and outside the hand, forearm angling down and away. Mirrored board space: hand on the -z side, +x towards the bridge, +y out of the board. */
 const HP={
- cello:{arch:1.6,cp:[.85,1,.18],fw:[0,.8,.58],nrm:[0,-.58,.8],ky:.4,kz:.36,thumb:'2',keep:true,hov:.11,sc:1.08,pad:0,slant:{'1':.1,'2':.05,'3':.02,'4':0},fore:[.6,-.3,-.75]},
- violin:{arch:1.6,cp:[.5,1,.6],fw:[-.28,.92,.27],nrm:[.1,-.2,.97],ky:-.18,kz:.3,thumb:'2',keep:false,hov:.06,sc:1.05,pad:0}, /* violin, matched to reference photos: palm and wrist below the neck, base knuckles beside the board on the E side just under string level, fingers rising and curving over onto their tips (arch about 2 cm), wrist straight with the forearm leaning back towards the body, thumb behind the neck */
- bass:{arch:1.6,cp:[.85,1,.18],fw:[0,.8,.55],nrm:[0,-.55,.83],ky:.44,kz:.34,thumb:'12',keep:true,hov:.1,sc:1.08,pad:.07,padF:{'4':.015},cup:{'1':-.06,'2':0,'3':.04,'4':-.14},slant:{'1':.08,'2':.04,'4':0},fore:[.65,-.25,-.72]},
- guitar:{arch:1.6,cp:[.85,1,.2],fw:[-.15,.8,.58],nrm:[.08,-.58,.81],ky:.36,kz:.3,thumb:'2',keep:false,hov:.05,sc:1.05}
+ cello:{arch:1.6,cp:[.85,1,.18],fw:[0,.8,.58],nrm:[0,-.58,.8],ky:.4,kz:.36,thumb:'2',keep:true,hov:.17,roll:.12,sc:1.08,pad:0,slant:{'1':.1,'2':.05,'3':.02,'4':0},fore:[.6,-.3,-.75]},
+ violin:{arch:1.6,cp:[.5,1,.6],fw:[-.28,.92,.27],nrm:[.1,-.2,.97],ky:-.18,kz:.3,thumb:'2',keep:false,hov:.17,roll:.1,sc:1.05,pad:0}, /* violin, matched to reference photos: palm and wrist below the neck, base knuckles beside the board on the E side just under string level, fingers rising and curving over onto their tips (arch about 2 cm), wrist straight with the forearm leaning back towards the body, thumb behind the neck */
+ bass:{arch:1.6,cp:[.85,1,.18],fw:[0,.8,.55],nrm:[0,-.55,.83],ky:.44,kz:.34,thumb:'12',keep:true,hov:.17,roll:.12,sc:1.08,pad:.07,padF:{'4':.015},cup:{'1':-.06,'2':0,'3':.04,'4':-.14},slant:{'1':.08,'2':.04,'4':0},fore:[.65,-.25,-.72]},
+ guitar:{arch:1.6,cp:[.85,1,.2],fw:[-.15,.8,.58],nrm:[.08,-.58,.81],ky:.36,kz:.3,thumb:'2',keep:false,hov:.17,roll:.18,barre:.28,sc:1.05}
 };
+/* Dec 2026 hand update: fingers that aren't playing hover a little above the strings (about 1 cm) over the string their
+   neighbours are on; the wrist rolls round the neck towards the strings being played (elbow and wrist follow the string,
+   as string and guitar teachers describe); guitar fingers sharing a fret step back from it in a diagonal so they fit side
+   by side; a guitar barre lays the 1st finger flat and straight across the strings, just behind the fret, with the base
+   knuckle beside the near edge of the neck, the wrist dropped forward and the thumb low behind the neck. Fingers are kept
+   from passing through each other in poseHandFor (sepFingers). */
 function handGoal(c){
  if(!c||!hand)return null;
  const P=HP[inst.id],fr=c.fr,side=handSide(),mir=side>0,zf=z=>mir?-z:z,o={};
@@ -1710,12 +1851,30 @@ function handGoal(c){
  const hx=k=>{const t=fr.p+o[k];return t>.2?stopX(Math.max(1,Math.round(t)))+(t-Math.round(t))*(X(t+1)-X(t)):X(.4)};
  /* Wb: fingerboard width here; Hs: hand-size unit (the close-up board is drawn wider than life, so the hand scales with it; on the real instrument the hand is life-size) */
  const xm=(hx('1')+hx('4'))/2,Wb=W(xm),Hs=geoM()?({bass:8.6,cello:8,violin:7.2}[inst.id]||8):Wb,sc=Hs*P.sc/hand.midLen;
+ /* fingers on two or more strings at once (a bowed fifth or a guitar barre) */
+ const byF={};c.fs.forEach((f,i)=>{if(f&&f!=='T')(byF[f]=byF[f]||[]).push(c.ss[i])});
+ /* when the fingering names a barre, finger 1 lies across every string it covers, not only the ones it sounds */
+ if(inst.id==='guitar'&&c.barre&&byF['1']&&String(c.barre.f||'1')==='1'){const lo=Math.min(c.barre.from,c.barre.to),hi=Math.max(c.barre.from,c.barre.to);if(hi>lo&&hi<inst.str.length){byF['1']=[];for(let s=lo;s<=hi;s++)byF['1'].push(s)}}
+ const barre=inst.id==='guitar'&&byF['1']&&byF['1'].length>=2;
+ /* where across the board the played strings lie: 0 the string nearest the hand, 1 the farthest */
+ const zt=c.ss.length?c.ss.reduce((a,s)=>a+zf(Z(s,xm)),0)/c.ss.length:zf(Z(1,xm)),reach=Math.max(0,zt+Wb*.4);
+ const across=c.ss.length&&!c.allOpen?Math.min(1,Math.max(0,(zt/Wb+.4)/.8)):.5;
  let n1,a1,f1;
  if(P.fw){n1=new V3(...P.nrm).normalize();const fq=new V3(...P.fw).normalize();fq.addScaledVector(n1,-fq.dot(n1)).normalize();a1=new V3().crossVectors(fq,n1).normalize();f1=new V3().crossVectors(n1,a1)}
  else{n1=new V3(...P.nrm).normalize();a1=new V3(1,0,0);a1.addScaledVector(n1,-a1.dot(n1)).normalize();f1=new V3().crossVectors(n1,a1)}
  /* the hand rocks around the thumb: slanted towards the scroll when the 1st finger plays, square when the 4th plays */
  const play=c.fs.find(f=>f&&f!=='T'),th=((P.slant||{})[play]||0);
  if(th){let q=new THREE.Quaternion().setFromAxisAngle(n1,th);if(f1.clone().applyQuaternion(q).x>0)q=new THREE.Quaternion().setFromAxisAngle(n1,-th);a1.applyQuaternion(q);f1.applyQuaternion(q)}
+ /* wrist roll round the neck: the fingers lean further across for the far strings and stand more upright for the near
+    ones; for a barre the wrist drops forward so the fingers lie along the fret */
+ const roll=(P.roll||0)*(across-.5)*2+(barre?P.barre||0:0);
+ if(roll){const q=new THREE.Quaternion().setFromAxisAngle(new V3(1,0,0),roll);a1.applyQuaternion(q);f1.applyQuaternion(q);n1.applyQuaternion(q)}
+ /* wrist turn for chords and double stops: when the fingertips line up across the strings (fingers on the same or
+    neighbouring frets), the wrist turns so the knuckles angle along that line and the fingers come in side by side
+    instead of crowding each other */
+ let yw=0;{const st=[];c.fs.forEach((f,i)=>{if(f&&f!=='T'&&!(byF[f].length>1))st.push({f:+f,o:c.os[i],x:stopX(c.os[i]),z:zf(Z(c.ss[i],xm))})});
+  if(st.length>1&&!barre){st.sort((p,q)=>p.f-q.f);const a=st[0],b=st[st.length-1];if(b.f>a.f){const ang=Math.atan2(-(b.z-a.z),b.x-a.x),ym=inst.id==='guitar'&&Math.max(...st.map(s=>st.filter(t=>t.o===s.o).length))>=3?1.1:.5;yw=Math.max(-ym,Math.min(ym,ym*ang)); /* three fingers on one guitar fret (the open A shape): the hand turns well round so they lie along the fret */
+   const q=new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),yw);a1.applyQuaternion(q);f1.applyQuaternion(q);n1.applyQuaternion(q)}}}
  const B0=new THREE.Matrix4().makeBasis(hand.a0,hand.f0,hand.n0),B1=new THREE.Matrix4().makeBasis(a1,f1,n1);
  const G=new THREE.Quaternion().setFromRotationMatrix(B1.multiply(B0.transpose()));
  const pad=.008*sc,tips={},hov={},pressed={};
@@ -1723,31 +1882,51 @@ function handGoal(c){
  c.fs.forEach((f,i)=>{if(f){const x=stopX(c.os[i]),py=(inst.id==='guitar'?.19:hTop(x,Z(c.ss[i],x)))+strR(c.ss[i]);tips[f]=new V3(x,py+pad,zf(Z(c.ss[i],x))+(f==='T'?0:P.padF&&P.padF[f]!=null?P.padF[f]*Hs:po));pressed[f]=c.ss[i]}});
  /* one finger on two or more strings: a fifth on a bowed instrument (the pad lies flat across both strings) or a guitar barre
     (the finger lies flat across the strings, its tip just past the farthest one) */
- const flat={},byF={};c.fs.forEach((f,i)=>{if(f&&f!=='T')(byF[f]=byF[f]||[]).push(c.ss[i])});
+ const flat={},xr={};
  for(const f in byF){const ss=byF[f];if(ss.length<2)continue;const x=tips[f].x,zs=ss.map(s=>zf(Z(s,x))),y=Math.max(...ss.map(s=>(inst.id==='guitar'?.19:hTop(x,Z(s,x)))+strR(s)))+pad;
   if(inst.id==='guitar'){tips[f]=new V3(x,y,Math.max(...zs)+.35*strR(ss[0])+.04*Hs);flat[f]=1}else tips[f]=new V3(x,y-.3*strR(ss[0]),(Math.min(...zs)+Math.max(...zs))/2+po)}
+ /* guitar: fingers sharing a fret can't all sit right behind it. They step back in a diagonal, the lower-numbered finger
+    furthest from the fret (the order the knuckles come in), still inside the fret space so each note stays clean */
+ if(inst.id==='guitar'){const byO={};c.fs.forEach((f,i)=>{if(f&&f!=='T'&&!flat[f]&&tips[f])(byO[c.os[i]]=byO[c.os[i]]||new Set()).add(f)});
+  for(const ok in byO){const fs=[...byO[ok]].sort(),n=fs.length;if(n<2)continue;const o2=+ok,sp=X(o2)-X(o2-1);
+   fs.forEach((f,j)=>{tips[f].x=X(o2)-sp*(.12+.6*(n-1-j)/(n-1))})}
+  /* how far each fretted fingertip may slide inside its fret space if two fingers still crowd each other */
+  c.fs.forEach((f,i)=>{if(f&&f!=='T'&&!flat[f]&&c.os[i]>0){const sp=X(c.os[i])-X(c.os[i]-1);xr[f]=[X(c.os[i])-sp*.9,X(c.os[i])-sp*.05,tips[f].z-.07*Wb,tips[f].z+.07*Wb]}})}
  /* keep lower fingers down on the same string (cello and bass, single notes in the neck positions) */
  const pf=Object.keys(pressed);
  if(P.keep&&fr.kind==='neck'&&c.k===1&&pf.length===1&&pf[0]!=='T'){
   const s=pressed[pf[0]];for(const k of['1','2','3','4'])if(k<pf[0]&&!tips[k]){const x=hx(k);if(x>X(.3)){tips[k]=new V3(x,hTop(x,Z(s,x))+strR(s)+pad,zf(Z(s,x))+po)}}
  }
- const sMid=c.ss.length?c.ss[0]:1;
- for(const k of['1','2','3','4'])if(!tips[k]){const x=hx(k);tips[k]=new V3(x,yS(sMid,x)+P.hov*Hs,zf(Z(sMid,x))+(inst.bowed?po:-.04*Hs));hov[k]=1}
- if(!tips.T){const tx=P.thumb==='2'?hx('2'):(hx('1')+hx('2'))/2;tips.T=new V3(tx,yBot(tx)-neckD()*(1+.25*tx/neckEnd())+pad*.6,zf(.05*Hs));hov.T=1}
+ /* fingers that aren't playing hover just above the strings, curved and ready, over the string their nearest playing
+    neighbour is on (further from it, a little higher) */
+ const sMid=c.ss.length?c.ss[0]:1,down=['1','2','3','4'].filter(k=>tips[k]&&pressed[k]!=null);
+ for(const k of['1','2','3','4'])if(!tips[k]){
+  let ref=null,bd=9;for(const q of down){const d=Math.abs(+q-+k)+(+q>+k?.1:0);if(d<bd){bd=d;ref=q}}
+  const x=hx(k),sR=ref&&!flat[ref]?pressed[ref]:sMid,n=inst.open.length;
+  let yT=-1e9;for(let s=Math.max(0,sR-1);s<=Math.min(n-1,sR+1);s++)yT=Math.max(yT,yS(s,x));
+  tips[k]=new V3(x,yT+P.hov*Hs*(1+.2*Math.min(2,Math.max(0,bd-1))),zf(Z(sR,x))+(inst.bowed?po:-.04*Hs));hov[k]=1}
+ if(!tips.T){const tx=P.thumb==='2'&&!barre?hx('2'):(hx('1')+hx('2'))/2;tips.T=new V3(tx,yBot(tx)-neckD()*(1+.25*tx/neckEnd()+(barre?.25:0))+pad*.6,zf(.05*Hs));hov.T=1}
  /* the whole hand (and elbow) travels across towards lower strings rather than the fingers over-reaching */
- const zt=c.ss.length?c.ss.reduce((a,s)=>a+zf(Z(s,xm)),0)/c.ss.length:zf(Z(1,xm)),reach=Math.max(0,zt+Wb*.4);
+ const rm=hand.rw['middle-finger-phalanx-proximal'].p,kOff=f=>hand.rw[JN[f]+'-phalanx-proximal'].p.clone().sub(rm).applyQuaternion(G).multiplyScalar(sc);
  const offP=hand.rw['pinky-finger-phalanx-proximal'].p.clone().sub(hand.rw['middle-finger-phalanx-proximal'].p).applyQuaternion(G).multiplyScalar(sc);
  const kx=inst.bowed?(hx('1')+hx('2')+hx('3')+hx('4'))/4-offP.x*.17:(hx('2')+hx('3'))/2; /* bowed: knuckles centred on the fingers so the hand sits level (horizontal to the floor) */
- const K=P.fw?new V3(kx,P.ky*Hs+.05*reach,-Wb*.5-P.kz*Hs+.45*reach):new V3(kx,P.ky*Wb+.12*reach,-Wb*.5-P.kz*Wb+.55*reach);
+ let K=P.fw?new V3(kx,P.ky*Hs+.05*reach,-Wb*.5-P.kz*Hs+.45*reach):new V3(kx,P.ky*Wb+.12*reach,-Wb*.5-P.kz*Wb+.55*reach);
+ if(barre){
+  /* barre: the 1st finger's base knuckle sits level with the strings just outside the nearest barred string, so the finger
+     lies straight along the fret to just past the farthest one; the other knuckles follow in a line along the neck */
+  const t1=tips['1'],L1=hand.len('1').reduce((a,b)=>a+b,0)*sc,zN=Math.min(...byF['1'].map(s=>zf(Z(s,t1.x))));
+  const kz=Math.max(t1.z-.97*L1,zN-.12*Hs),dz=t1.z-kz,ky=t1.y+.004*sc+(dz<.97*L1?Math.min(.25*Hs,.5*Math.sqrt((.97*L1)**2-dz*dz)):0);
+  K=new V3(t1.x-.01*Hs,ky,kz).sub(kOff('1'));
+ }
  /* chords and double stops: each finger reaches its own string independently. If a finger would have to straighten to reach a
     far string, the hand moves across (and down) towards it, so the fingers stay curved and land on their tips */
- if(c.k>1&&hand.len){const rm=hand.rw['middle-finger-phalanx-proximal'].p,yMin=Math.max(...inst.open.map((_,s)=>yS(s,xm)))+.12*Hs;
+ else if(c.k>1&&hand.len){const yMin=Math.max(...inst.open.map((_,s)=>yS(s,xm)))+.12*Hs;
   for(let it=0;it<40;it++){const mv=new V3();let n=0;
-   for(const f of['1','2','3','4']){if(hov[f])continue;const kn=K.clone().add(hand.rw[JN[f]+'-phalanx-proximal'].p.clone().sub(rm).applyQuaternion(G).multiplyScalar(sc)),
+   for(const f of['1','2','3','4']){if(hov[f])continue;const kn=K.clone().add(kOff(f)),
      L=hand.len(f).reduce((a,b)=>a+b,0)*sc,v=tips[f].clone().sub(kn);v.x=0;const d=kn.distanceTo(tips[f]),[lo,hi]=flat[f]?[.8,.95]:[.5,.8];
      if(d>hi*L){mv.addScaledVector(v.normalize(),d-hi*L);n++}else if(d<lo*L){mv.addScaledVector(v.normalize(),d-lo*L);n++}}
    if(!n||mv.length()<.002*Hs)break;mv.multiplyScalar(.5);if(mv.length()>.05*Hs)mv.setLength(.05*Hs);K.add(mv);if(K.y<yMin)K.y=yMin}}
- return{G,K,tips,hov,flat,sc,mir,Wb:Hs,f1,fore:P.fore,cup:P.cup,arch:P.arch,cp:P.cp};
+ return{G,K,tips,hov,flat,xr,barre,yw,sc,mir,Wb:Hs,f1,fore:P.fore,cup:P.cup,arch:P.arch,cp:P.cp};
 }
 /* Hand motion: the hand rides a critically damped spring along the neck; each fingertip travels on a short arc
    (lift, move, land) instead of sliding, and the next fingering is prepared a moment before its note sounds. */
@@ -1768,7 +1947,7 @@ function setHandGoal(cand,maxT){
  const snap=!hand.cur||hand.cur.mir!==g.mir||!$('anim').checked||matchMedia('(prefers-reduced-motion: reduce)').matches;
  if(snap){hand.cur={G:g.G.clone(),K:g.K.clone(),vK:new V3(),tips:Object.fromEntries(FK.map(k=>[k,g.tips[k].clone()])),arcs:{},sc:g.sc,mir:g.mir,Wb:g.Wb};poseHand();return}
  const c=hand.cur,shift=c.K.distanceTo(g.K)>.08*g.Wb,T0=Math.min(maxT||.22,.22);
- const gd=shift?guideOf(prev,cand,g):null;
+ const gd=shift?guideOf(prev,cand,g):null,hold=new Set((cand.hold||[]).map(x=>String(x.f))); /* fingers the fingering keeps down slide in contact, never lift */
  if(gd){
   hand.guide=gd;
   const Ts=Math.max(.14,Math.min(.34,(maxT||.3)*.55)),fo=gd.f,newF=String(cand.fs.find(f=>f!==0&&f!=='T')||'');
@@ -1778,7 +1957,7 @@ function setHandGoal(cand,maxT){
    if(k===fo){c.arcs[k]={a:from,b:slide,t:0,T:Ts,lift:0,next:newF===fo?null:{b:g.tips[k].clone(),T:.1,lift:.02*g.Wb}};continue}
    const d=c.tips[k].distanceTo(g.tips[k]);
    if(k===newF)c.arcs[k]={a:c.tips[k].clone(),b:g.tips[k].clone(),t:-Ts*.75,T:Math.max(.08,Ts*.5),lift:.025*g.Wb,hold:1}; /* drops once the guide has arrived */
-   else if(d>.01*g.Wb)c.arcs[k]={a:c.tips[k].clone(),b:g.tips[k].clone(),t:0,T:Ts,lift:.025*g.Wb};
+   else if(d>.01*g.Wb)c.arcs[k]={a:c.tips[k].clone(),b:g.tips[k].clone(),t:0,T:Ts,lift:hold.has(k)?0:.025*g.Wb};
   }
   return;
  }
@@ -1786,7 +1965,7 @@ function setHandGoal(cand,maxT){
   const a=c.arcs[k],end=a?a.b:c.tips[k];
   if(end.distanceTo(g.tips[k])<.01*g.Wb)continue;
   const d=c.tips[k].distanceTo(g.tips[k]);
-  const lift=g.hov[k]&&!shift?.02*g.Wb:shift?.03*g.Wb:.06*g.Wb; /* fingers lift to change note, only lighten during a shift */
+  const lift=hold.has(k)?0:g.hov[k]&&!shift?.02*g.Wb:shift?.03*g.Wb:.06*g.Wb; /* fingers lift to change note, only lighten during a shift */
   c.arcs[k]={a:c.tips[k].clone(),b:g.tips[k].clone(),t:0,T:Math.max(.06,Math.min(T0,.06+.012*d)),lift};
  }
 }
@@ -1823,27 +2002,92 @@ function followHand(){
  }
  lastAnchor=a;
 }
+/* Fingers never pass through each other. Each finger is treated as three capsules (about the thickness of the model's
+   finger bones; the first third of each base bone is left out because the knuckles sit side by side). Where two overlap:
+   a finger in the air (resting, or moving to its next note) moves aside and up; two fingers that are both pressing keep
+   their tips on the notes and bow apart sideways at the middle joints, the one on top arching over the other, as a real
+   hand does in a cramped chord. */
+const FRAD={'1':[9.4,7.8,7],'2':[9,8.2,7.3],'3':[8,7.7,6.8],'4':[7.4,6.6,6]};
+function segPts(p1,q1,p2,q2){
+ const d1=q1.clone().sub(p1),d2=q2.clone().sub(p2),r=p1.clone().sub(p2),a=d1.dot(d1),e=d2.dot(d2),f=d2.dot(r),c=d1.dot(r),b=d1.dot(d2),dn=a*e-b*b;
+ let s=dn>1e-12?Math.min(1,Math.max(0,(b*f-c*e)/dn)):0,t=e>1e-12?(b*s+f)/e:0;
+ if(t<0){t=0;s=a>1e-12?Math.min(1,Math.max(0,-c/a)):0}else if(t>1){t=1;s=a>1e-12?Math.min(1,Math.max(0,(b-c)/a)):0}
+ const pa=p1.clone().addScaledVector(d1,s),pb=p2.clone().addScaledVector(d2,t);return{pa,pb,d:pa.distanceTo(pb)};
+}
+function fingerSegs(F){const p=F.pts;return[[p[0].clone().lerp(p[1],.35),p[1]],[p[1],p[2]],[p[2],p[3]]]}
+function sepFingers(FF,sc,xr){
+ const ks=['1','2','3','4'],gap=.0012*sc,re=F=>{F.pts=chain(F.K,F.T,F.L,F.up,F.hv,F.mc,F.cp)};
+ let clean=true,res=0,pr=null;
+ for(let it=0;it<30;it++){let any=false;res=0;
+  for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){
+   const A=FF[ks[i]],B=FF[ks[j]],sa=fingerSegs(A),sb=fingerSegs(B);let best=null;
+   for(let a=0;a<3;a++)for(let b=0;b<3;b++){const r=segPts(sa[a][0],sa[a][1],sb[b][0],sb[b][1]),pen=(FRAD[A.k][a]+FRAD[B.k][b])*.001*sc+gap-r.d;if(pen>0&&(!best||pen>best.pen))best={pen,pa:r.pa,pb:r.pb,a,b}}
+   if(!best)continue;any=true;if(best.pen>res){res=best.pen;pr=[A.k,B.k]}
+   const n=best.pa.clone().sub(best.pb);if(n.lengthSq()<1e-12)n.set(0,0,1);n.normalize(); /* from B towards A */
+   const push=(F,dir,d)=>{const v=dir.clone();if(v.y<0)v.y=0;if(v.lengthSq()<1e-9)v.set(0,1,0);v.normalize();v.y+=1;v.normalize(); /* a finger in the air goes up and over, never through */F.T.addScaledVector(v,d);F.T.y+=.2*d;if(F.T.y<F.T0.y)F.T.y=F.T0.y;re(F)};
+   const sway=(F,dir,d)=>{if(F.sw>1.1)return;const ax=F.T.clone().sub(F.K).normalize(),np=dir.clone().addScaledVector(ax,-dir.dot(ax));if(np.lengthSq()<1e-9)return;np.normalize();
+    const Lt=F.L[0]+F.L[1]+F.L[2],an=Math.min(.25,d/(.28*Lt));F.sw+=an;F.up.addScaledVector(np,Math.tan(an)).normalize();re(F)};
+   const slide=(F,dir,d)=>{const r=xr&&xr[F.k];if(!r)return;const v=new V3(dir.x,0,dir.z);if(v.lengthSq()<1e-6)return;v.normalize();const x=Math.min(r[1],Math.max(r[0],F.T.x+v.x*d)),z=Math.min(r[3],Math.max(r[2],F.T.z+v.z*d));if(x!==F.T.x||z!==F.T.z){F.T.x=x;F.T.z=z;re(F)}};
+   const d=best.pen*1.15;
+   if(A.free&&B.free){push(A,n,d*.5);push(B,n.clone().negate(),d*.5);if(!best.a&&!best.b){sway(A,n,d*.4);sway(B,n.clone().negate(),d*.4)}}
+   else if(A.free){push(A,n,d);if(!best.a)sway(A,n,d*.5)}
+   else if(B.free){push(B,n.clone().negate(),d);if(!best.b)sway(B,n.clone().negate(),d*.5)}
+   else{const aTop=best.pa.y>=best.pb.y;sway(aTop?A:B,aTop?n:n.clone().negate(),d*.65);sway(aTop?B:A,aTop?n.clone().negate():n,d*.45);
+    if(it>1){slide(A,n,d*.5);slide(B,n.clone().negate(),d*.5)}}
+  }
+  if(it===0&&any)clean=false;if(!any){res=0;break}}
+ return{res,clean,pr};
+}
 function poseHandFor(h){
- const c=h.cur,g=h.goal,sc=c.sc,G=c.G;
+ const c=h.cur,g=h.goal,sc=c.sc;let G=c.G;
  h.root.scale.set(sc,sc,c.mir?-sc:sc);
  const rm=h.rw['middle-finger-phalanx-proximal'].p;
  const rigid=n=>c.K.clone().add(h.rw[n].p.clone().sub(rm).applyQuaternion(G).multiplyScalar(sc));
  const set=(n,pos,q)=>{const o=h.J[n];_M.compose(pos.clone().divideScalar(sc),q,ONE);_L.multiplyMatrices(h.armInv,_M);_L.decompose(o.position,o.quaternion,o.scale)};
  const gq=n=>G.clone().multiply(h.rw[n].q);
- set('wrist',rigid('wrist'),gq('wrist'));
+ const CUP=g.cup||{'1':-.08,'2':.03,'3':.18,'4':.32},mvg=!!g.K&&c.K.distanceTo(g.K)>.03*c.Wb; /* while the hand is still travelling (or the wrist still turning), fingers other than a guide finger are light on the string and can give way */
+ const hold=new Set(((h.lastCand&&h.lastCand.hold)||[]).map(x=>String(x.f))); /* fingers the fingering keeps down through the change stay pressed */
+ let fW,nW,Wp,cq,cup,up,upF,FF,lift=null;
+ const build=()=>{
  /* cupped palm: the ring and little-finger rays roll in towards the palm (and the index slightly), arching the palm like holding a ball */
- const fW=h.f0.clone().applyQuaternion(G).normalize(),nW=h.n0.clone().multiplyScalar(h.pal).applyQuaternion(G).normalize(),Wp=rigid('wrist'),CUP=g.cup||{'1':-.08,'2':.03,'3':.18,'4':.32},cq={};
+  fW=h.f0.clone().applyQuaternion(G).normalize(),nW=h.n0.clone().multiplyScalar(h.pal).applyQuaternion(G).normalize();Wp=rigid('wrist');cq={};
  for(const k of['1','2','3','4']){let q=new THREE.Quaternion().setFromAxisAngle(fW,CUP[k]);const v=rigid(JN[k]+'-phalanx-proximal').sub(Wp);
   if(v.clone().applyQuaternion(q).dot(nW)<v.dot(nW)===(CUP[k]>0))q=new THREE.Quaternion().setFromAxisAngle(fW,-CUP[k]);cq[k]=q}
- const cup=(k,p)=>p.clone().sub(Wp).applyQuaternion(cq[k]).add(Wp);
- for(const k of['1','2','3','4'])set(JN[k]+'-metacarpal',cup(k,rigid(JN[k]+'-metacarpal')),cq[k].clone().multiply(gq(JN[k]+'-metacarpal')));
- const up=h.n0.clone().multiplyScalar(h.pal).applyQuaternion(G).negate();
+  cup=(k,p)=>p.clone().sub(Wp).applyQuaternion(cq[k]).add(Wp);
+ up=h.n0.clone().multiplyScalar(h.pal).applyQuaternion(G).negate();
  /* wrapped round a neck the palm faces where the fingers reach, so the back of the hand alone can't say which way a finger arches:
     add 'straight up off the board' so each finger bends across the neck and arches up and over, never along the neck */
- const upF=g.arch?up.clone().add(new V3(0,g.arch,0)).normalize():up; /* board space: +y is straight up off the fingerboard */
+ upF=g.arch?up.clone().add(new V3(0,g.arch,0)).normalize():up; /* board space: +y is straight up off the fingerboard */
+ FF={};
  for(const k of FK){
-  const ch=CH(k),L=h.len(k).map(v=>v*sc),K=k==='T'?rigid(ch[0]):cup(k,rigid(ch[0]));
-  const fl=g.flat&&g.flat[k],pts=chain(K,c.tips[k],L,k==='T'?(g.tup?new V3(...g.tup):g.hov.T?new V3(-1,0,0):up):upF,g.hov[k],fl?.02:g.curl,k==='T'?null:fl?[1,.45,.1]:g.cp);
+  const ch=CH(k),L=h.len(k).map(v=>v*sc),K=k==='T'?rigid(ch[0]):cup(k,rigid(ch[0])),fl=g.flat&&g.flat[k],a=c.arcs&&c.arcs[k];
+  const F=FF[k]={k,ch,L,K,T:c.tips[k].clone(),T0:c.tips[k].clone(),up:(k==='T'?(g.tup?new V3(...g.tup):g.hov.T?new V3(-1,0,0):up):upF).clone(),hv:g.hov[k],mc:fl?.02:g.curl,cp:k==='T'?null:fl?[1,.45,.1]:g.cp,sw:0,
+   free:k!=='T'&&(!!g.hov[k]||!!(a&&a.t<a.T*.8)||((mvg||h.eyT!=null)&&!(h.guide&&h.guide.f===k)&&!hold.has(k))||lift===k)};
+  F.pts=chain(F.K,F.T,F.L,F.up,F.hv,F.mc,F.cp);
+ }
+ return h===hand?sepFingers(FF,sc,g.xr):{res:0,clean:true}; /* left hand only: fingers never pass through each other */
+ };
+ /* If two fingers that are both pressing still crowd each other (three fingers in one fret on the guitar, say), the wrist
+    turns a little further round, a few degrees at a time, until they fit; once the chord fits comfortably it eases back. */
+ let sr;
+ if(h===hand){const yq=a=>new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),a).multiply(c.G),at=a=>{G=yq(a);return build()},ok=x=>Math.abs(x)<=.9&&Math.abs(x+(g.yw||0))<=1.15; /* the whole wrist turn, chord shape plus this, stays within about 65 degrees */
+  h.ey=h.ey||0;
+  if(h.eyT!=null){h.ey+=Math.max(-.08,Math.min(.08,h.eyT-h.ey));if(Math.abs(h.eyT-h.ey)<1e-3)h.eyT=null}
+  sr=at(h.ey);
+  if(h.eyT==null){
+   if(sr.clean&&h.ey){const r2=at(h.ey*.9);if(r2.res>0)sr=at(h.ey);else{h.ey*=.9;sr=r2}}
+   else if(sr.res>0){let d=h.eyd||Math.sign(g.yw||1)||1,e=h.ey,best=sr.res,flips=0;
+    for(let t=0;t<8&&best>0;t++){const e2=e+d*.06;if(!ok(e2)){if(flips++)break;d=-d;continue}const r2=at(e2);if(r2.res<best-1e-6){e=e2;best=r2.res}else{if(flips++)break;d=-d}}
+    /* still stuck: look once for this chord (and once more when the hand has arrived) across the whole range the wrist can turn, and head for the best spot */
+    const sk=mvg?'m':'s';if(best>0&&(h.eyScan!==g||h.eyScanK!==sk)){h.eyScan=g;h.eyScanK=sk;let bt=e,br=best;for(let x=-.9;x<.91;x+=.1){if(!ok(x))continue;const r2=at(x);if(r2.res<br-1e-6||(r2.res<1e-9&&br<1e-9&&Math.abs(x-h.ey)<Math.abs(bt-h.ey))){bt=x;br=r2.res}}if(bt!==e)h.eyT=bt}
+    h.eyd=d;h.ey=e;sr=at(e)}}}
+ else sr=build();
+ /* last resort, while a chord lands: if two pressing fingers still can't share the space, the higher one waits a moment in the air */
+ if(h===hand&&sr.res>0&&sr.pr){const [a,b]=sr.pr,fl=g.flat||{},pick=[b,a].find(k=>k!=='T'&&!fl[k]&&!hold.has(k)&&!(h.guide&&h.guide.f===k));if(pick){lift=pick;sr=build()}}
+ set('wrist',rigid('wrist'),gq('wrist'));
+ for(const k of['1','2','3','4'])set(JN[k]+'-metacarpal',cup(k,rigid(JN[k]+'-metacarpal')),cq[k].clone().multiply(gq(JN[k]+'-metacarpal')));
+ for(const k of FK){
+  const {ch,pts}=FF[k];
   let q=null;
   for(let i=0;i<3;i++){
    const nd=pts[i+1].clone().sub(pts[i]).normalize();
@@ -2161,6 +2405,7 @@ function setCur(i,force){
   if(e.ns.some(n=>n.moved))w+='<div class="warn">Moved by an octave to fit the instrument</div>';
   if(bows[i])w=`<div class="row"><b class="bowg">${bows[i]==='down'?'⊓':'V'}</b>${bows[i]==='down'?'Down-bow':'Up-bow'}${bowPlan[i]?' · '+esc(bowWords(bowPlan[i])):''}</div>`+w;
   if(e.drop)w+=`<div class="warn">Chord trimmed: lowest ${e.drop>1?e.drop+' notes':'note'} left out</div>`;
+  if(c.why&&c.why.length)w+=`<div class="why"><b>Why this fingering</b>${c.why.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`;
   now.innerHTML=`<div class="nm">${esc(c.ms.map(m=>written(e.ns.find(x=>x.m===m)||{m})).join(' '))}</div>${rows}<div class="pos">${esc(posLabel(inst,c))}</div>${w}`;
  }
  markScore(i);
@@ -4823,6 +5068,11 @@ document.head.insertAdjacentHTML('beforeend',`<style>.rktrackbar{margin-bottom:6
 .rkopt.ok{outline:2px solid #2f7d4f}.rkopt.no{outline:2px solid #b2362a}.rktab{margin-top:6px}.rktab pre{padding:6px;border:1px solid var(--line);border-radius:6px;max-height:40vh;overflow:auto}.rkeb{flex-wrap:wrap;gap:6px}.rktasks{margin:4px 0;padding-left:20px}</style>`);
 window.__RK={RK_G,RK_PIECES,RK_TECH,RK_KNOW,RK_ERR,RB,J,E,rkBackFor,rkTab,rkEarNew,rkDraw,rkOrder,rkJamStart,rkJamStop};
 }
+/* Fingering rules (Dec 2026): the Settings choice, and which Learning path steps keep open strings in Auto */
+window.SCKeepOpen=()=>{try{const st=PATH.step;if(!st)return false;if(GRADES[st.g]&&GRADES[st.g].lv==='beginner')return true;const s=PATHS[inst.id]&&PATHS[inst.id][st.g]&&PATHS[inst.id][st.g][st.i];return!!(s&&s.k==='scale')}catch(_){return false}};
+(()=>{const s=$('fstyle');if(!s)return;s.value=FR.style();
+  s.addEventListener('change',()=>{try{localStorage.setItem('sc-fstyle',s.value)}catch(_){}FR._c=null;
+    if(events&&events.length){applyFixes();sol=solve(inst,events);if(inst.bowed){bowPlan=planBow()}renderScore();setCur(Math.max(0,cur),true)}})})();
 fnBuild();syncRole();setTimeout(resumeNote,1500);
 /* ===================== Learning tools (Dec 2026) =====================
    Practice tools and musicianship trainers for violin, cello, double bass and guitar:

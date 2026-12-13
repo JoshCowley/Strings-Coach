@@ -27,6 +27,13 @@
 - Remote lessons for teaching over video calls: music settings for Zoom, Teams and Meet; a lag check using beeps across the call; a play-along clock shared by start code, with the teacher's click shifted by the lag; recording on the device, saved as a sound file for the student to send through the school's usual app.
 - All of these keep data in the browser. They were tested in a simulated browser only, not yet with real instruments, real calls or real students.
 
+## Added later on 13 December 2026
+
+- Fingering rules that know when to follow the standard choice and when to break it for a smoother move: cheaper shifts, guide and pivot fingers held down through shifts and chords, no one finger hopping across strings, and guitar barres only where no open string sits under them. Settings → Practice → Fingering style offers Auto, Smooth and Standard (the earlier choices), and the Now panel explains "Why this fingering".
+- A more natural hand model: fingers no longer pass through each other in chords or double stops, resting fingers lift slightly off the strings, the wrist rolls and turns to fit each shape, and guitar barre chords use a flat first finger with a lower thumb. Held fingers stay down and slide between notes.
+
+These were tested in a simulated browser only. Two fast guitar chord changes still show a brief brush between fingers on the way, and the look on screen has not yet been checked.
+
 ## Credits and licences
 
 - 3D instruments (CC BY 4.0): “Cello” by VM-Models and “Old Double Bass Low Poly Decimated” by Musicmastermatt, on Sketchfab. Textures resized, strings replaced, scaled to real string lengths.

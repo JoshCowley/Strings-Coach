@@ -49,6 +49,14 @@ These were tested in a simulated browser only. Two fast guitar chord changes sti
 
 These were tested in a simulated browser only. None of them has been checked on screen, by ear, or with a real instrument, microphone, camera or student yet. Microphone, camera and file access all stay in the browser; nothing is sent to a server.
 
+## Added 15 December 2026
+
+- A play bar in the bottom-left corner of the display (back to start, previous, play/pause, next, tempo and metronome). It appears whenever the toolbar's Play is covered by a panel, turned off or pushed under More; View › "Transport in the display: always show" keeps it up all the time.
+- An intonation display that is always in the bottom-right corner of the display: a 4-second pitch trace in cents with a green band for the chosen level, measured against the written note while practising, the open string in tuner mode, or the nearest note. It stays idle until Listen is pressed and uses the coach's existing pitch listener on the device. View › "Intonation display: small" shrinks it.
+- A fix for playback that had stopped making any sound.
+
+These were tested in a simulated browser only. They have not been checked on screen, by ear, or with a real microphone yet.
+
 ## Credits and licences
 
 - 3D instruments (CC BY 4.0): “Cello” by VM-Models and “Old Double Bass Low Poly Decimated” by Musicmastermatt, on Sketchfab. Textures resized, strings replaced, scaled to real string lengths.

@@ -3246,8 +3246,10 @@ function artVoice(m,when,d,o){
 /* hook into playback: the scheduler passes the note; other callers (tools, jam) keep the plain voice */
 {const v0=voice;voice=function(m,when,d,n){const o=n&&AX.get(n);if(o&&ac){try{if(artVoice(m,when,d,o))return}catch(e){}}return v0(m,when,d)}}
 {const rb0=rebuild;rebuild=function(k){const r=rb0(k);try{artPlan()}catch(_){}return r}}
-{const pl0=play;play=async function(){try{if($('snd').checked){const ps=[];for(const o of AX.values())if(o.k){const b=BK[inst.id+'-'+(o.k==='snap'?'pizz':o.k)];if(b&&b.state==='loading')ps.push(b.p)}
-  if(ps.length){$('play').textContent='Loading…';await Promise.race([Promise.all(ps),new Promise(r=>setTimeout(r,6000))])}}}catch(_){}return pl0()}}
+{const pl0=play;play=async function(){try{if($('snd').checked){audio();const ps=[];for(const o of AX.values())if(o.k){const b=BK[inst.id+'-'+(o.k==='snap'?'pizz':o.k)];if(b&&b.state==='loading')ps.push(b.p)}
+  if(ps.length){$('play').textContent='Loading…';await Promise.race([Promise.all(ps),new Promise(r=>setTimeout(r,4000))])}}}catch(_){}return pl0()}}
+/* phones and Safari only let sound start inside a tap: wake the sound engine on any tap or key, in case it was made while waiting for recordings */
+['pointerup','touchend','click','keydown'].forEach(e=>document.addEventListener(e,()=>{try{if(ac&&ac.state!=='running'&&ac.state!=='closed')ac.resume().catch(()=>{})}catch(_){}},true));
 /* single sounds with marks, for the Workshop and the sounds panel: SCSound.art(midi, when, seconds, ['pizz'], {li,lo,slot,v}) */
 SCSound.art=function(m,when,d,marks,ex){audio();const M=new Set(marks||[]),o=Object.assign({li:false,lo:false,slot:d,v:1},artClass(M,null),ex||{});
  if(o.li==null)o.li=false;if(ART_KIND[o.k]&&inst.bowed)artBank(o.k==='snap'?'pizz':o.k);if(inst.id==='trumpet'&&(o.k==='stac'||o.k==='mute'))artBank(o.k);
@@ -10507,6 +10509,220 @@ G$('gnpanel').addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.data
 
 (window.SCMenuQueue=window.SCMenuQueue||[]).push(['add',{menu:'Jam',id:'gn-open',label:'Granular lab: shape a recording with movement…',run:gOpen,order:60,keywords:'granular grains sampler texture camera gesture movement body sound design freeze stretch electronic'}]);
 window.SCGran={open:gOpen,close:gClose,load:gLoad,start:gStart,stop:gStop,fromJam:gFromJam,camOn:gCamOn,camOff:gCamOff,state:GN,_t:{GPAR,GSRC,GPRE,gEff,gFeat,gTick,toN,fromN}};
+}
+
+/* ===================== Always-on transport and intonation display (Dec 2026) =====================
+   1 Transport in the display (#scrail): back to the start, previous, play/pause (or start/stop while practising), next,
+     tempo and metronome, at the bottom left of the display window. It drives the real toolbar controls, so nothing is
+     duplicated. By default it shows whenever the toolbar's own Play button can't be seen or reached: a panel, the start
+     screen or the phone menu is over it, it's been taken off the toolbar or pushed under More. View › "Transport in the
+     display: always show" keeps it up all the time.
+   2 Intonation display (#scvz): always at the bottom right of the display window. It reads the same microphone frames
+     as the tuner and the live pitch line (wraps onFrame), so there's no second listener. Mic off: an idle card with a
+     Listen button (the browser asks the student first). Shows the note, cents sharp or flat against the marking level's
+     green band, a 4-second trace, and while practising the written note; in Tuner mode the nearest open string.
+     It replaces the old tuner card in the same corner. A – button makes it small; View › "Intonation display: small".
+   Both float above panels and the start screen (z-index 68, before the dialogs in the page) and follow the display
+   window's corner as it moves. Everything stays on the device. Storage: sc-dock (settings only). window.SCDock.
+   Runs inside the main script, before the window.SCMain anchor (after the interactive practice block). */
+{
+const DK$=id=>document.getElementById(id);
+const DKS=Object.assign({rail:'auto',into:'full'},(()=>{try{return JSON.parse(localStorage.getItem('sc-dock'))||{}}catch(_){return{}}})());
+const dkSave=()=>{try{localStorage.setItem('sc-dock',JSON.stringify(DKS))}catch(_){}};
+document.head.insertAdjacentHTML('beforeend',`<style id="scdockcss">
+#scrail,#scvz{position:fixed;z-index:68;background:color-mix(in srgb,var(--card) 95%,transparent);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.16);font:500 14px/1.2 Inter,system-ui,sans-serif;color:var(--ink)}
+#scrail{display:flex;align-items:center;gap:4px;padding:4px;left:16px;bottom:240px}
+#scrail[hidden],#scvz[hidden],#scrailtp[hidden]{display:none}
+#scrail button,#scrailtp button{min-height:40px;min-width:40px;margin:0;padding:0 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:500 15px/1 Inter,system-ui,sans-serif;width:auto}
+#scrail .pl{background:var(--acc);color:var(--acc-ink,#fff);border-color:var(--acc);font-weight:600;min-width:96px}
+#scrail .sep{width:1px;align-self:stretch;background:var(--line);margin:3px 2px}
+#scrail .tf,#scrailtp .tf{display:flex;align-items:center;gap:4px}
+#scrail .bpm,#scrailtp .bpm{width:56px;min-height:40px;text-align:center;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:500 15px Inter,system-ui,sans-serif;padding:0 2px}
+#scrail [aria-pressed=true],#scrailtp [aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);color:var(--acc)}
+#scrail .tb{display:none;font-weight:600}
+#scrail.cmp .tb{display:inline-flex}#scrail.cmp .st,#scrail.cmp>.tf{display:none}
+#scrailtp{position:fixed;z-index:68;display:flex;flex-direction:column;gap:8px;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 26px rgba(0,0,0,.2);font:500 13px Inter,system-ui,sans-serif;color:var(--mute)}
+#scvz{right:16px;bottom:240px;width:236px;padding:6px 8px 8px}
+#scvz .vh{display:flex;align-items:center;gap:6px;min-height:28px}
+#scvz .vh b{font-size:13px;color:var(--mute);font-weight:600;flex:1}
+#scvz .vn{font:600 17px/1 Spectral,Georgia,serif;color:var(--ink)}
+#scvz .vx{min-height:28px;min-width:28px;width:auto;margin:0;padding:0 6px;border:0;background:none;color:var(--mute);font-size:16px}
+#scvz canvas{display:block;width:100%;height:64px;border-radius:8px;background:var(--bg);margin-top:4px}
+#scvz .vr{display:flex;justify-content:space-between;gap:6px;margin-top:5px;font-size:13px;min-height:18px;color:var(--mute)}
+#scvz .vr b{color:var(--ink)}#scvz .vr b.ok{color:#2e8b57}#scvz .vr b.sh{color:#c0392b}#scvz .vr b.fl{color:#2f6fb3}
+#scvz .vm{display:block;width:100%;min-height:38px;margin:6px 0 0;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:500 14px Inter,system-ui,sans-serif}
+#scvz .vm[hidden]{display:none}
+#scvz .vi{font-size:12.5px;color:var(--mute);margin:4px 0 0}
+#scvz.mini{width:auto;min-width:132px;padding:4px 6px 4px 10px}
+#scvz.mini canvas,#scvz.mini .vi,#scvz.mini .vr{display:none}
+#scvz.mini .vh b{flex:none}
+#scvz.mini .vm{display:inline-block;width:auto;min-height:34px;margin:0 0 0 4px;padding:0 8px}
+#scvz .vd{width:12px;height:12px;border-radius:50%;background:var(--line);flex:none;display:none}
+#scvz.mini .vd{display:inline-block}
+#scvz .vd.ok{background:#2e8b57}#scvz .vd.sh{background:#c0392b}#scvz .vd.fl{background:#2f6fb3}
+#scvz .vc{display:none;font-size:13px;color:var(--ink);font-weight:600}
+#scvz.mini .vc{display:inline}
+@media(pointer:coarse){#scrail button,#scrail .bpm,#scrailtp button,#scrailtp .bpm{min-height:44px;min-width:44px}#scvz .vx{min-height:40px;min-width:40px}}
+#tuner{display:none!important} /* the intonation display takes over the tuner's corner */
+.stage .ltchip{bottom:calc(var(--scvz-h,140px) + 22px)}
+.stage.scrailon .pres{bottom:calc(var(--scrail-h,52px) + 22px)}
+#ixline{bottom:var(--scvz-top,44px)}
+.cpanel::after,.drawer::after,.schome::after,.scdrawer::after{content:'';display:block;height:76px;pointer-events:none}
+</style>`);
+const ICO={start:'⏮',prev:'◀',next:'▶︎|'};
+const dkHTML=`<div id="scrail" role="toolbar" aria-label="Transport: play and tempo" hidden>
+<button type="button" class="st" data-rk="start" aria-label="Back to the start" title="Back to the start">${ICO.start}</button><button type="button" data-rk="prev" aria-label="Previous note" title="Previous note">${ICO.prev}</button><button type="button" class="pl" data-rk="play">▶ Play</button><button type="button" data-rk="next" aria-label="Next note" title="Next note">${ICO.next}</button><span class="sep" aria-hidden="true"></span>
+<span class="tf" id="scrailtf"><button type="button" data-rk="slow" aria-label="5 percent slower" title="5% slower">−</button><input class="bpm" id="scrailbpm" type="number" min="20" max="300" step="1" inputmode="numeric" aria-label="Tempo, beats per minute" title="Tempo (beats per minute)"><button type="button" data-rk="fast" aria-label="5 percent faster" title="5% faster">+</button><button type="button" data-rk="metro" aria-pressed="false" title="Metronome">Metronome</button></span>
+<button type="button" class="tb" data-rk="tempo" aria-expanded="false" aria-controls="scrailtp" aria-label="Tempo and metronome">♩ <span id="scrailtv">100</span></button></div>
+<div id="scrailtp" role="dialog" aria-label="Tempo and metronome" hidden><span>Tempo (beats per minute)</span></div>
+<section id="scvz" aria-label="Intonation">
+<div class="vh"><span class="vd" id="scvzd" aria-hidden="true"></span><b>Intonation</b><span class="vn" id="scvzn"></span><span class="vc" id="scvzcm"></span><button type="button" class="vm" id="scvzmic">🎙 Listen</button><button type="button" class="vx" id="scvzsz" aria-label="Make the intonation display smaller" title="Smaller">–</button></div>
+<canvas id="scvzc" width="440" height="128" role="img" aria-label="Your tuning over the last four seconds: above the middle is sharp, below is flat, the green band is in tune at your marking level"></canvas>
+<div class="vr" id="scvzr" aria-live="off"></div>
+<p class="vi" id="scvzi">The microphone is off. Press Listen to see your tuning. Nothing leaves this device.</p></section>`;
+/* in the page before the dialogs, so Preferences and Find still sit on top */
+{const anc=DK$('scpal');if(anc)anc.insertAdjacentHTML('beforebegin',dkHTML);else document.body.insertAdjacentHTML('beforeend',dkHTML)}
+const RAIL=DK$('scrail'),VZ=DK$('scvz'),TP=DK$('scrailtp'),TF=DK$('scrailtf');
+
+/* ---------- 1 transport: every button drives the real control ---------- */
+const realPct=p=>document.querySelector(`.tempo [data-pct="${p}"]`)||document.querySelector(`[data-pct="${p}"]`);
+function railDo(k){
+ const f=DK$('play');
+ if(k==='play'){if(f)f.click()}
+ else if(k==='prev'||k==='next'){const b=DK$(k);if(b)b.click()}
+ else if(k==='start'){const s=DK$('seek');if(s){s.value='0';s.dispatchEvent(new Event('input',{bubbles:true}))}else{try{stop();setCur(0)}catch(_){}}}
+ else if(k==='slow'||k==='fast'){const b=realPct(k==='slow'?'-5':'5');if(b)b.click()}
+ else if(k==='metro'){const c=DK$('metro');if(c){c.checked=!c.checked;c.dispatchEvent(new Event('change',{bubbles:true}))}}
+ else if(k==='tempo'){tpShow(TP.hidden);return}
+ railSync();
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rk]');if(b&&(RAIL.contains(b)||TP.contains(b))){railDo(b.dataset.rk);return}
+ if(!TP.hidden&&!TP.contains(e.target)&&!(e.target.closest&&e.target.closest('[data-rk="tempo"]')))tpShow(false)});
+DK$('scrailbpm').addEventListener('change',e=>{const v=Math.round(+e.target.value),b=DK$('bpm');if(b&&v>=20&&v<=300){b.value=String(v);b.dispatchEvent(new Event('change',{bubbles:true}))}railSync()});
+DK$('scrailbpm').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+function tpShow(on){const tb=RAIL.querySelector('[data-rk="tempo"]');
+ if(on){TP.appendChild(TF);TP.hidden=false;const r=tb.getBoundingClientRect(),w=TP.offsetWidth,h=TP.offsetHeight;
+  TP.style.left=Math.max(6,Math.min(r.left,innerWidth-w-6))+'px';TP.style.top=Math.max(6,r.top-h-8)+'px';const i=DK$('scrailbpm');if(i)i.focus()}
+ else{TP.hidden=true;if(TF.parentNode!==RAIL)RAIL.insertBefore(TF,tb)}
+ tb.setAttribute('aria-expanded',String(!!on))}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!TP.hidden){tpShow(false);RAIL.querySelector('[data-rk="tempo"]').focus()}});
+function railSync(){
+ const p=DK$('play'),pl=RAIL.querySelector('.pl');if(p&&pl&&pl.textContent!==p.textContent)pl.textContent=p.textContent;
+ const b=DK$('bpm'),i=DK$('scrailbpm');if(b&&i&&document.activeElement!==i&&i.value!==b.value)i.value=b.value;
+ const tv=DK$('scrailtv');if(b&&tv&&tv.textContent!==b.value)tv.textContent=b.value;
+ const m=DK$('metro'),mb=TF.querySelector('[data-rk="metro"]');if(m&&mb)mb.setAttribute('aria-pressed',String(!!m.checked));
+}
+/* can the toolbar's own Play button be seen and pressed right now? */
+function toolbarPlayOk(){
+ const p=DK$('play');if(!p||!p.isConnected)return false;
+ if(p.closest('[hidden]')||p.closest('#side'))return false;
+ const r=p.getBoundingClientRect();if(r.width<4||r.height<4)return false;
+ const x=r.left+r.width/2,y=r.top+r.height/2;if(x<0||y<0||x>innerWidth||y>innerHeight)return false;
+ if(typeof document.elementFromPoint!=='function')return false;
+ const el=document.elementFromPoint(x,y);return !!el&&(el===p||p.contains(el));
+}
+let railWas=null;
+function railVis(){
+ const dd=DK$('scdd');if(dd&&!dd.hidden&&railWas!==null)return railWas; /* a menu is open for a moment: keep things still */
+ const on=DKS.rail==='always'||!toolbarPlayOk();
+ if(on!==railWas){railWas=on;RAIL.hidden=!on;if(!on)tpShow(false);const st=DK$('stage');if(st)st.classList.toggle('scrailon',on);place()}
+ return on;
+}
+
+/* ---------- placement: both follow the display window's bottom corners ---------- */
+function place(){
+ const st=DK$('stage'),R=document.documentElement.style;
+ let r=st?st.getBoundingClientRect():null;
+ if(!r||r.width<40||r.height<40)r={left:8,right:innerWidth-8,bottom:innerHeight-70,top:0,width:innerWidth-16};
+ const M=10,bot=Math.max(6,innerHeight-r.bottom+M);
+ VZ.classList.toggle('mini',DKS.into==='mini');
+ VZ.style.right=Math.max(6,innerWidth-r.right+M)+'px';VZ.style.bottom=bot+'px';
+ const vw=VZ.offsetWidth||236,vh=VZ.offsetHeight||140;
+ RAIL.style.left=Math.max(6,r.left+M)+'px';RAIL.style.bottom=bot+'px';
+ /* narrow display: the tempo folds into a ♩ button */
+ RAIL.classList.remove('cmp');
+ if(!RAIL.hidden){const room=r.width-2*M-vw-10;if(RAIL.offsetWidth>room)RAIL.classList.add('cmp');if(RAIL.offsetWidth>room&&!VZ.classList.contains('mini')){/* still too wide: lift the rail above the intonation display */RAIL.style.bottom=(bot+vh+8)+'px'}}
+ if(RAIL.classList.contains('cmp')===false&&!TP.hidden)tpShow(false);
+ R.setProperty('--scvz-h',vh+'px');R.setProperty('--scvz-top',(bot+vh+8)+'px');R.setProperty('--scrail-h',(RAIL.offsetHeight||48)+'px');
+ const c=DK$('scvzc');if(c&&c.offsetWidth){const d=Math.min(2,devicePixelRatio||1),w=Math.round(c.offsetWidth*d),h=Math.round(c.offsetHeight*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h;vzDraw()}}
+}
+addEventListener('resize',place);
+try{const st=DK$('stage');if(st&&window.ResizeObserver)new ResizeObserver(place).observe(st)}catch(_){}
+
+/* ---------- 2 intonation display ---------- */
+const VZD={ring:[],ema:null,tgt:null,cand:null,candSince:0,hist:[],last:null,raf:0,lastVoiced:0,label:'',tun:false,aim:false};
+{const _of=onFrame;onFrame=function(f){try{return _of(f)}finally{try{vzFrame(f)}catch(e){console.error(e)}}}}
+const vzLv=()=>{try{return LV[DK$('plevel').value]||LV.intermediate}catch(_){return{c:35}}};
+const vzName=m=>{try{return wName(m)}catch(_){return String(m)}};
+function vzTarget(mf,now){
+ const md=DK$('pmode')?DK$('pmode').value:'watch';VZD.tun=false;VZD.aim=false;
+ if(md==='tuner'&&!inst.wind){const t=tunerStrings(mf);if(Math.abs(t.d)<150){VZD.tun=true;VZD.label=inst.str[t.i]+' string';return inst.open[t.i]}}
+ if(PR.running&&(md==='wait'||md==='mark')&&events[cur]&&events[cur].ms&&events[cur].ms.length===1){VZD.aim=true;const m=events[cur].ms[0];VZD.label=vzName(m);return m}
+ const r=Math.round(mf);
+ if(VZD.tgt==null||Math.abs(mf-VZD.tgt)>.6){if(VZD.cand!==r){VZD.cand=r;VZD.candSince=now}if(VZD.tgt==null||now-VZD.candSince>.12)VZD.tgt=r}
+ VZD.label=vzName(VZD.tgt);return VZD.tgt;
+}
+function vzFrame(f){
+ const now=f.time;
+ if(f.voiced&&f.clarity>.6){
+  VZD.ring.push(f.m);if(VZD.ring.length>5)VZD.ring.shift();
+  const med=VZD.ring.slice().sort((a,b)=>a-b)[VZD.ring.length>>1];
+  VZD.ema=VZD.ema==null||Math.abs(med-VZD.ema)>.7?med:VZD.ema+.35*(med-VZD.ema);
+  const tg=vzTarget(VZD.ema,now);const h={t:now,c:(VZD.ema-tg)*100,tg};VZD.hist.push(h);VZD.last=h;VZD.lastVoiced=now;
+ }else{VZD.ring=[];VZD.ema=null;VZD.hist.push({t:now,c:null,tg:null})}
+ while(VZD.hist.length&&VZD.hist[0].t<now-4.2)VZD.hist.shift();
+ if(!VZD.raf)VZD.raf=requestAnimationFrame(()=>{VZD.raf=0;vzDraw()});
+}
+const vzTol=()=>VZD.tun?5:vzLv().c;
+function vzDraw(){
+ const cv=DK$('scvzc'),on=!!PR.on,mini=DKS.into==='mini';
+ DK$('scvzmic').hidden=on;DK$('scvzmic').textContent=PR.starting?'Asking for the mic…':(mini?'🎙':'🎙 Listen');
+ DK$('scvzmic').setAttribute('aria-label','Turn on the microphone to see your tuning');
+ DK$('scvzi').hidden=on;
+ const L=vzTol(),now=VZD.hist.length?VZD.hist[VZD.hist.length-1].t:0,fresh=VZD.last&&now-VZD.last.t<.35&&on;
+ const cls=c=>Math.abs(c)<=L?'ok':c>0?'sh':'fl';
+ /* words */
+ const n=DK$('scvzn'),rd=DK$('scvzr'),dot=DK$('scvzd'),cm=DK$('scvzcm');
+ if(!on){n.textContent='';rd.innerHTML='';dot.className='vd';cm.textContent=''}
+ else if(!fresh){n.textContent=VZD.last&&now-VZD.last.t<2?VZD.label:'';rd.innerHTML='<span>Play a note</span>';dot.className='vd';cm.textContent=''}
+ else{const c=Math.round(VZD.last.c),k=cls(c),inT=Math.abs(c)<=Math.min(5,L);
+  n.textContent=VZD.label;dot.className='vd '+k;cm.textContent=inT?'in tune':(c>0?'+':'−')+Math.abs(c)+' c';
+  const say=VZD.tun?(inT||Math.abs(c)<=L?'In tune':Math.abs(c)+' c · '+(c>0?'tune down':'tune up')):(inT?'In tune':Math.abs(c)+' cents '+(c>0?'sharp':'flat'));
+  rd.innerHTML=`<b class="${inT?'ok':k}">${say}</b><span>${VZD.aim?'aim: '+vzName(VZD.last.tg):VZD.tun?'tuner':'green = ±'+L+' c'}</span>`}
+ if(!cv||mini||!cv.getContext)return;
+ const x=cv.getContext('2d');if(!x)return;
+ const W=cv.width,H=cv.height,R=50,yOf=c=>H/2-Math.max(-R,Math.min(R,c))/R*(H/2-4);
+ const cs=getComputedStyle(document.documentElement),mute=cs.getPropertyValue('--mute').trim()||'#777';
+ x.clearRect(0,0,W,H);
+ x.fillStyle='rgba(192,57,43,.09)';x.fillRect(0,0,W,yOf(L));x.fillStyle='rgba(47,111,179,.09)';x.fillRect(0,yOf(-L),W,H-yOf(-L));
+ x.fillStyle='rgba(46,139,87,.2)';x.fillRect(0,yOf(L),W,yOf(-L)-yOf(L));
+ x.strokeStyle=mute;x.globalAlpha=.55;x.lineWidth=1;x.setLineDash([3,5]);x.beginPath();x.moveTo(0,H/2);x.lineTo(W,H/2);x.stroke();x.setLineDash([]);x.globalAlpha=1;
+ const fs=Math.round(H*.17);x.font=fs+'px Inter,system-ui,sans-serif';x.fillStyle=mute;x.fillText('sharp',6,fs+2);x.fillText('flat',6,H-6);
+ if(!on||!VZD.hist.length)return;
+ const t1=now,xs=t=>(W-14)-(t1-t)/4*(W-14);
+ x.lineWidth=Math.max(2,H/40);x.lineCap='round';let prev=null;
+ for(const h of VZD.hist){if(h.c==null){prev=null;continue}const px=xs(h.t),py=yOf(h.c);
+  if(prev&&prev.tg===h.tg){x.strokeStyle=h.c>L?'#c0392b':h.c<-L?'#2f6fb3':'#2e8b57';x.beginPath();x.moveTo(prev.x,prev.y);x.lineTo(px,py);x.stroke()}prev={x:px,y:py,tg:h.tg}}
+ if(fresh){const c=VZD.last.c;x.fillStyle=c>L?'#c0392b':c<-L?'#2f6fb3':'#2e8b57';x.beginPath();x.arc(W-14,yOf(c),Math.max(4,H/14),0,Math.PI*2);x.fill()}
+}
+DK$('scvzmic').addEventListener('click',async()=>{try{const p=micOn();vzDraw();await p}catch(e){console.error(e)}vzDraw();place()});
+function vzSize(mini){DKS.into=mini?'mini':'full';dkSave();const b=DK$('scvzsz');b.textContent=mini?'+':'–';b.title=mini?'Bigger':'Smaller';b.setAttribute('aria-label',mini?'Make the intonation display bigger':'Make the intonation display smaller');vzDraw();place();try{SCMenu.refresh()}catch(_){}}
+DK$('scvzsz').addEventListener('click',()=>vzSize(DKS.into!=='mini'));
+function railAlways(on){DKS.rail=on?'always':'auto';dkSave();railWas=null;railVis();try{SCMenu.refresh()}catch(_){}}
+
+/* ---------- keep it current ---------- */
+let dkLastOn=null;
+setInterval(()=>{if(document.hidden)return;railVis();if(!RAIL.hidden)railSync();
+ if(PR.on!==dkLastOn){dkLastOn=PR.on;if(!PR.on){VZD.hist=[];VZD.last=null}vzDraw();place()}
+ else if(PR.on&&VZD.last&&VZD.hist.length&&!VZD.raf)vzDraw()},300);
+['play','prev','next','metro','bpm','pmode'].forEach(id=>{const e=DK$(id);if(e)e.addEventListener(id==='play'||id==='prev'||id==='next'?'click':'change',()=>setTimeout(()=>{railSync();vzDraw()},0))});
+document.querySelectorAll('[data-pct]').forEach(b=>b.addEventListener('click',()=>setTimeout(railSync,0)));
+vzSize(DKS.into==='mini');railSync();railVis();vzDraw();place();setTimeout(place,300);
+
+(window.SCMenuQueue=window.SCMenuQueue||[]).push(
+ ['add',{menu:'View',id:'dk-rail',label:'Transport in the display: always show',run:()=>railAlways(DKS.rail!=='always'),check:()=>DKS.rail==='always',group:'Practice views',order:72,keywords:'play pause stop tempo transport controls metronome previous next start always'}],
+ ['add',{menu:'View',id:'dk-into',label:'Intonation display: small',run:()=>vzSize(DKS.into!=='mini'),check:()=>DKS.into==='mini',group:'Practice views',order:73,keywords:'intonation tuning tuner pitch cents sharp flat meter visualiser'}]);
+window.SCDock={rail:RAIL,vz:VZ,state:DKS,place,railVis,railSync,railDo,vzDraw,vzFrame,vzSize,railAlways,toolbarPlayOk,_t:VZD};
 }
 
 /* window.SCMain: read-only view of the main script's values for blocks kept in their own files (Workshop). */

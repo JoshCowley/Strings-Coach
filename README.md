@@ -51,8 +51,8 @@ These were tested in a simulated browser only. None of them has been checked on 
 
 ## Added 15 December 2026
 
-- A play bar in the bottom-left corner of the display (back to start, previous, play/pause, next, tempo and metronome). It appears whenever the toolbar's Play is covered by a panel, turned off or pushed under More; View › "Transport in the display: always show" keeps it up all the time.
-- An intonation display that is always in the bottom-right corner of the display: a 4-second pitch trace in cents with a green band for the chosen level, measured against the written note while practising, the open string in tuner mode, or the nearest note. It stays idle until Listen is pressed and uses the coach's existing pitch listener on the device. View › "Intonation display: small" shrinks it.
+- A transport strip along the top of the bottom ribbon (back to start, previous, play/pause, next, tempo and metronome), always shown and kept above open panels. The matching buttons in the top toolbar are hidden so there is one set.
+- A small intonation display that is always in the bottom-right corner of the display (about 184 by 64 pixels): note name, cents off in green, amber or red, and a short pitch trace with a green band for the chosen level, measured against the written note while practising, the open string in tuner mode, or the nearest note. It stays idle until Listen is pressed and uses the coach's existing pitch listener on the device. The – button, or View › "Intonation display: small", shrinks it to a dot and the cents.
 - A fix for playback that had stopped making any sound.
 
 These were tested in a simulated browser only. They have not been checked on screen, by ear, or with a real microphone yet.

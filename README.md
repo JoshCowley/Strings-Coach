@@ -55,6 +55,10 @@ These were tested in a simulated browser only. None of them has been checked on 
 - A small intonation display that is always in the bottom-right corner of the display (about 184 by 64 pixels): note name, cents off in green, amber or red, and a short pitch trace with a green band for the chosen level, measured against the written note while practising, the open string in tuner mode, or the nearest note. It stays idle until Listen is pressed and uses the coach's existing pitch listener on the device. The – button, or View › "Intonation display: small", shrinks it to a dot and the cents.
 - A fix for playback that had stopped making any sound.
 
+- The transport strip and the intonation display now both sit in the bottom ribbon, above the notation, and never cover menus or panels.
+- Screen sizes: on iPad and iPhone the score strip is shorter, labels drop out and panels use the full width; on a phone turned sideways the status bar hides.
+- A practice loop after each take, set by the teacher under Teacher › Practice loop settings.
+
 These were tested in a simulated browser only. They have not been checked on screen, by ear, or with a real microphone yet.
 
 ## Credits and licences

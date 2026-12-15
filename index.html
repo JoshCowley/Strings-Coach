@@ -9848,10 +9848,10 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 const ixPanel=(id,title)=>{document.body.insertAdjacentHTML('beforeend',`<aside class="cpanel ixp" id="${id}" hidden aria-label="${title}"><div class="cphead"><h2 style="margin:0;font-size:18px">${title}</h2><button type="button" data-ixclose="${id}" aria-label="Close ${title}">✕</button></div><div class="cpin" id="${id}b"></div></aside>`);return IX$(id)};
 let ixBack=null;
 function ixOpen(id){const P=IX$(id);if(P.hidden){ixBack=document.activeElement;try{if(!IX$('side').hidden)menuOpen(false)}catch(_){}}
- ['ixgrowp','ixloopp','ixplayp'].forEach(x=>{if(x!==id&&IX$(x))IX$(x).hidden=true});P.hidden=false;const b=P.querySelector('[data-ixclose]');b&&b.focus()}
+ ['ixgrowp','ixloopp','ixplayp','ixtloopp'].forEach(x=>{if(x!==id&&IX$(x))IX$(x).hidden=true});P.hidden=false;const b=P.querySelector('[data-ixclose]');b&&b.focus()}
 function ixClose(id){const P=IX$(id);if(!P||P.hidden)return;P.hidden=true;if(id==='ixplayp')gameStop();try{ixBack&&ixBack.focus&&ixBack.focus()}catch(_){}}
 document.addEventListener('click',e=>{const b=ixC(e,'[data-ixclose]');if(b)ixClose(b.dataset.ixclose)});
-addEventListener('keydown',e=>{if(e.key!=='Escape')return;for(const id of ['ixgrowp','ixloopp','ixplayp'])if(IX$(id)&&!IX$(id).hidden){e.stopPropagation();ixClose(id);return}});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;for(const id of ['ixgrowp','ixloopp','ixplayp','ixtloopp'])if(IX$(id)&&!IX$(id).hidden){e.stopPropagation();ixClose(id);return}});
 
 /* ---------- shared: every analysis frame of the practice microphone ---------- */
 const IXF={hist:[],ring:[],ema:null,tgt:null,tgtSince:0,cand:null,candSince:0};
@@ -9973,6 +9973,47 @@ setInterval(()=>{try{hintTick();loopTick()}catch(e){console.error(e)}},200);
 /* ================= 3 Mistake looper ================= */
 const LP={on:false,passing:false,iA:0,iB:0,b0:0,nb:2,rate:.7,full:1,cleanFull:0,passes:[],last:null,stopAt:null,waitT:null};
 ixPanel('ixloopp','Mistake looper');
+/* Practice loop after each take (Josh, Dec 15): the teacher sets these on this device in teacher mode */
+const TL_DEF={auto:true,reps:3,start:.6,maxBars:4,secs:2,hold:true,skip:false,retry:true};
+const TL=Object.assign({},TL_DEF,ixGet('sc-ix-tloop',{}));
+const tlSave=()=>ixSet('sc-ix-tloop',TL);
+const ixTeacher=()=>{try{return roleOf()==='teacher'}catch(_){return document.documentElement.dataset.role==='teacher'}};
+/* trouble in each bar of the last take: wrong and missed count 2, other slips 1 */
+function barBad(){const M=ixM(),bad=new Array(M.length).fill(0);PR.res.forEach((r,i)=>{if(!r||!events[i])return;const w=r.st==='ok'?0:r.st==='wrong'||r.st==='missed'?2:1;bad[barIdx(events[i].q)]+=w});return bad}
+/* sections of 1 to maxBars bars around the worst bars, at most n of them, in the order of the piece */
+function planSections(maxBars,n){
+ const bad=barBad(),used=new Array(bad.length).fill(false),out=[];
+ const order=bad.map((v,i)=>i).filter(i=>bad[i]>0).sort((a,b)=>bad[b]-bad[a]||a-b);
+ for(const b of order){if(out.length>=n)break;if(used[b])continue;let a=b,e=b;
+  while(e-a+1<maxBars){const L=a>0&&!used[a-1]?bad[a-1]:-1,R=e<bad.length-1&&!used[e+1]?bad[e+1]:-1;if(Math.max(L,R)<=0)break;if(R>=L)e++;else a--}
+  let sum=0;for(let k=a;k<=e;k++)sum+=bad[k];if(sum<2)continue;
+  for(let k=Math.max(0,a-1);k<=Math.min(bad.length-1,e+1);k++)used[k]=true;out.push({b0:a,nb:e-a+1,bad:sum})}
+ return out.sort((x,y)=>x.b0-y.b0);
+}
+/* speeds for the repeats: the first at the teacher's starting speed, speeding up each time, the last at full speed */
+function planRates(full,start,reps){const r0=Math.max(.3,full*start);if(reps<=1)return[Math.round(r0*100)/100];const out=[];for(let k=0;k<reps;k++)out.push(Math.round((r0+(full-r0)*k/(reps-1))*100)/100);return out}
+const barsTxt=x=>x.nb>1?`bars ${x.b0+1}–${x.b0+x.nb}`:`bar ${x.b0+1}`;
+function planStart(secs){
+ if(LP.on)loopStop();clearTimeout(LP.autoT);
+ const full=Math.min(RATE,1)>=.3?Math.min(RATE,1):1;
+ LP.plan={piece:pieceName(),secs,k:0,good:0,tries:0,done:false,full,rates:planRates(full,TL.start,TL.reps),hold:TL.hold};
+ ixSet('sc-ix-plan',{piece:LP.plan.piece,secs,hold:TL.hold,d:Date.now()});
+ planSection();LP.last=`Get ready: ${barsTxt(secs[0])} first.`;ixOpen('ixloopp');loopDraw();
+ LP.autoT=setTimeout(()=>{if(LP.plan&&!LP.plan.done&&!LP.on&&!IX$('ixloopp').hidden)loopStart()},3500);
+}
+function planSection(){const P=LP.plan,x=P.secs[P.k];LP.b0=x.b0;LP.nb=x.nb;LP.full=P.full;P.good=0;P.tries=0;LP.rate=P.rates[0]}
+function planEnd(skipped){
+ const P=LP.plan;if(!P)return;clearTimeout(LP.autoT);if(LP.on)loopStop();P.done=true;localStorage.removeItem('sc-ix-plan');
+ LP.last=skipped?'Loop skipped. You can play the whole piece now.':`All ${P.secs.length>1?P.secs.length+' sections':'the loops'} done. Now play the whole piece again.`;
+ try{setCur(0,true);off=0}catch(_){}loopDraw();
+}
+/* hold the whole piece while a loop from the last take is still to do (also after a reload) */
+function planPending(){if(LP.plan)return !LP.plan.done&&LP.plan.hold;const s=ixGet('sc-ix-plan',null);return !!(s&&s.hold&&s.piece===pieceName())}
+{const _ps=prStart;prStart=function(){
+ if(!LP.passing&&['mark','wait'].includes(ixMode())&&planPending()){
+  if(!LP.plan){const s=ixGet('sc-ix-plan',null);LP.plan={piece:s.piece,secs:s.secs,k:0,good:0,tries:0,done:false,full:1,rates:planRates(1,TL.start,TL.reps),hold:true};planSection()}
+  prMsg(`<b>Loop ${ixEsc(barsTxt(LP.plan.secs[LP.plan.k]))} first.</b> The whole piece opens again once the loops are done.`,true);ixOpen('ixloopp');loopDraw();return}
+ return _ps.apply(this,arguments)}}
 const ixM=()=>song&&song.measures&&song.measures.length?song.measures:[{q:0,len:4}];
 function barIdx(q){const M=ixM();let b=0;for(let i=0;i<M.length;i++)if(M[i].q<=q+1e-6)b=i;else break;return b}
 /* the bars of the last marked take with the most trouble: wrong and missed count double */
@@ -9991,13 +10032,14 @@ function loopRange(){
 }
 function loopOpen(fromTake){
  if(!events.length){msg('Open a piece first.',1);return}
+ if(LP.plan&&LP.plan.done)LP.plan=null;
  if(fromTake){const b=weakBars(LP.nb);LP.b0=b==null?0:b}
  LP.b0=Math.max(0,Math.min(LP.b0,ixM().length-1));
  if(!LP.on){LP.rate=Math.max(.5,Math.round(Math.min(RATE,1)*.7*20)/20);LP.full=Math.min(RATE,1)>=.5?Math.min(RATE,1):1}
  ixOpen('ixloopp');loopDraw();
 }
 function loopDraw(){
- const B=IX$('ixlooppb');if(!B)return;const M=ixM();loopRange();
+ const B=IX$('ixlooppb');if(!B)return;if(LP.plan){planDraw(B);return}const M=ixM();loopRange();
  const e0=events[LP.iA],e1=events[LP.iB],last=LP.passes.slice(-8);
  B.innerHTML=`<p>Loop the hard bars slowly. Every time through is marked; the speed goes up only when the bars come out clean, until they’re clean at full speed twice.</p>
  <div class="ixbar"><span>Bars</span><button type="button" data-lp="prev" aria-label="Earlier bars">◀</button><b>${LP.b0+1}${LP.nb>1?'–'+Math.min(M.length,LP.b0+LP.nb):''}</b><button type="button" data-lp="next" aria-label="Later bars">▶</button>
@@ -10012,6 +10054,9 @@ function loopDraw(){
 }
 IX$('ixloopp').addEventListener('change',e=>{if(e.target.id==='ixlpn'){LP.nb=+e.target.value;loopDraw()}});
 IX$('ixloopp').addEventListener('click',e=>{const b=ixC(e,'[data-lp]');if(!b)return;const k=b.dataset.lp,M=ixM();
+ if(LP.plan){if(k==='go'){clearTimeout(LP.autoT);loopStart()}else if(k==='stop')loopStop('Paused. Press Go on when you’re ready.');else if(k==='skip'&&(TL.skip||ixTeacher()))planEnd(true);
+  else if(k==='whole'){LP.plan=null;ixClose('ixloopp');ixSetMode('mark');prStart();return}else if(k==='close'){LP.plan=null;ixClose('ixloopp');return}else if(k==='tset'){tlOpen();return}
+  loopDraw();return}
  if(k==='prev'&&!LP.on)LP.b0=Math.max(0,LP.b0-1);else if(k==='next'&&!LP.on)LP.b0=Math.min(M.length-1,LP.b0+1);
  else if(k==='weak'&&!LP.on){const w=weakBars(LP.nb);if(w!=null)LP.b0=w}
  else if(k==='slower'&&!LP.on)LP.rate=Math.max(.4,Math.round((LP.rate-.05)*20)/20);else if(k==='faster'&&!LP.on)LP.rate=Math.min(LP.full,Math.round((LP.rate+.05)*20)/20);
@@ -10019,7 +10064,7 @@ IX$('ixloopp').addEventListener('click',e=>{const b=ixC(e,'[data-lp]');if(!b)ret
  loopDraw()});
 function loopStart(){
  if(PR.running)prStop(true);
- LP.on=true;LP.passes=[];LP.cleanFull=0;LP.last='Get ready…';LP.rate0=RATE;loopPass();
+ LP.on=true;if(!LP.plan||!LP.passes.length&&LP.plan.k===0)LP.passes=[];LP.cleanFull=0;LP.last='Get ready…';if(LP.rate0==null)LP.rate0=RATE;loopPass();
 }
 function loopStop(why){
  LP.on=false;clearTimeout(LP.waitT);
@@ -10035,7 +10080,7 @@ async function loopPass(){
  setRate(LP.rate);try{IX$('bpm').value=Math.round(baseBpm()*RATE)}catch(_){}
  PR.judged=LP.iA-1;PR.running=true;PR.started=false;LP.passing=true;syncPlay();
  setCur(LP.iA,true);off=events[LP.iA].t;
- LP.last=`Pass ${LP.passes.length+1} at ${Math.round(LP.rate*100)}%: count-in…`;loopDraw();
+ LP.last=LP.plan?`${barsTxt(LP.plan.secs[LP.plan.k])[0].toUpperCase()+barsTxt(LP.plan.secs[LP.plan.k]).slice(1)}, repeat ${LP.plan.good+1} of ${LP.plan.rates.length} at ${Math.round(LP.rate*100)}%: count-in…`:`Pass ${LP.passes.length+1} at ${Math.round(LP.rate*100)}%: count-in…`;loopDraw();
  const down=await countIn();if(!PR.running||!LP.on){LP.passing=false;return}
  prMsg(`Bars ${LP.b0+1}${LP.nb>1?'–'+(LP.b0+LP.nb):''} at ${Math.round(LP.rate*100)}%: play now…`);
  off=events[LP.iA].t;await play();if(playing&&ac)t0=Math.max(ac.currentTime,down);
@@ -10054,6 +10099,14 @@ function loopEndPass(){
  let ok=0,tot=0,bad=0;for(let i=LP.iA;i<=LP.iB;i++){const r=PR.res[i];tot++;if(r&&r.st==='ok')ok++;if(!r||r.st==='wrong'||r.st==='missed')bad++}
  PR.worm=true;try{drawWorm()}catch(_){}
  const clean=ok/Math.max(1,tot)>=.9&&bad===0,p={n:LP.passes.length+1,rate:LP.rate,ok,tot,clean};LP.passes.push(p);
+ if(LP.plan){const P=LP.plan;
+  if(TL.retry&&ok/Math.max(1,tot)<.5&&P.tries<3){P.tries++;p.redo=true;LP.last=`${ok} of ${tot} green. Once more at ${Math.round(LP.rate*100)}% before speeding up.`}
+  else{P.good++;P.tries=0;
+   if(P.good>=P.rates.length){const x=P.secs[P.k];try{const L=ixGet('sc-ix-loop',[]);L.push({d:new Date().toISOString().slice(0,10),piece:pieceName(),bars:`${x.b0+1}-${x.b0+x.nb}`,passes:P.rates.length,auto:true});ixSet('sc-ix-loop',L.slice(-50))}catch(_){}
+    if(P.k+1>=P.secs.length){planEnd(false);prMsg(`<b>${ixEsc(LP.last)}</b>`,true);return}
+    P.k++;planSection();LP.last=`${barsTxt(x)[0].toUpperCase()+barsTxt(x).slice(1)} done. Next: ${barsTxt(P.secs[P.k])} at ${Math.round(LP.rate*100)}%.`}
+   else{LP.rate=P.rates[P.good];LP.last=`${ok} of ${tot} green. Speeding up to ${Math.round(LP.rate*100)}%.`}}
+  prMsg(`<b>${ixEsc(LP.last)}</b>`,true);loopDraw();LP.waitT=setTimeout(loopPass,1800);return}
  const atFull=LP.rate>=LP.full-.001;
  if(clean&&atFull){LP.cleanFull++;if(LP.cleanFull>=2){LP.last=`Clean at full speed twice in ${LP.passes.length} passes. Well done: now play the whole piece.`;loopStop(LP.last);recordLoop(p);return}LP.last='Clean at full speed. Once more to lock it in.'}
  else if(clean){LP.rate=Math.min(LP.full,Math.round((LP.rate+.1)*20)/20);LP.last=`Clean! Speeding up to ${Math.round(LP.rate*100)}%.`}
@@ -10064,11 +10117,50 @@ function loopEndPass(){
  LP.waitT=setTimeout(loopPass,1800);
 }
 function recordLoop(p){const L=ixGet('sc-ix-loop',[]);try{L.push({d:new Date().toISOString().slice(0,10),piece:pieceName(),bars:`${LP.b0+1}-${LP.b0+LP.nb}`,passes:LP.passes.length})}catch(_){}ixSet('sc-ix-loop',L.slice(-50))}
+function planDraw(B){
+ const P=LP.plan,last=LP.passes.slice(-8),T=ixTeacher();loopRange();
+ const secs=P.secs.map((x,i)=>`<li>${P.done||i<P.k?'✓':i===P.k?'▶':'○'} ${ixEsc(barsTxt(x))}${i===P.k&&!P.done?` · repeat ${Math.min(P.good+1,P.rates.length)} of ${P.rates.length}`:''}</li>`).join('');
+ const sp=P.rates.map((r,i)=>`<span class="${!P.done&&i===P.good?'ixok':'ixmute'}">${Math.round(r*100)}%</span>`).join(' → ');
+ B.innerHTML=`<p><b>Practice loop from your last take.</b> Each section plays ${P.rates.length} time${P.rates.length>1?'s':''}, slower first and faster each repeat${P.hold?', before you play the whole piece again':''}.</p>
+ <ol style="list-style:none;padding-left:0">${secs}</ol>
+ <div class="ixbar"><span>Speeds</span>${sp}</div>
+ <div class="ixbar">${P.done?'<button type="button" class="primary" data-lp="whole">▶ Play the whole piece</button><button type="button" data-lp="close">Close</button>':LP.on?'<button type="button" class="primary" data-lp="stop">■ Pause the loop</button>':'<button type="button" class="primary" data-lp="go">▶ '+(LP.passes.length?'Go on':'Start the loop')+'</button>'}
+ ${!P.done&&(TL.skip||T)?'<button type="button" data-lp="skip">Skip the loop</button>':''}</div>
+ <div aria-live="polite">${LP.last?`<p class="ixbig">${ixEsc(LP.last)}</p>`:''}</div>
+ ${last.length?`<table><tr><th>Pass</th><th>Speed</th><th>Green notes</th></tr>${last.map(p=>`<tr><td>${p.n}</td><td>${Math.round(p.rate*100)}%</td><td class="${p.clean?'ixok':''}">${p.ok} of ${p.tot}${p.clean?' ✓':''}${p.redo?' · again':''}</td></tr>`).join('')}</table>`:''}
+ <p class="ixmute">Set by ${T?'you':'your teacher'}: ${TL.reps} repeat${TL.reps>1?'s':''} from ${Math.round(TL.start*100)}% speed.${T?' <button type="button" data-lp="tset">Change</button>':''}</p>`;
+}
 /* after a marked play-through: offer the looper on the weakest bars */
 {const _pd=prDone;prDone=function(){const mark=ixMode()==='mark';_pd.apply(this,arguments);if(!mark)return;
  try{if(GR.active)growAfter()}catch(e){console.error(e)}
+ if(LP.on||LP.passing)return;
+ try{if(TL.auto&&!GR.active){const secs=planSections(TL.maxBars,TL.secs);if(secs.length){IX$('pres').insertAdjacentHTML('beforeend',`<p><b>Practice loop next:</b> ${ixEsc(secs.map(barsTxt).join(', '))}, ${TL.reps} time${TL.reps>1?'s':''} each, from ${Math.round(TL.start*100)}% speed.</p>`);planStart(secs)}else localStorage.removeItem('sc-ix-plan');return}}catch(e){console.error(e)}
  try{const w=weakBars(2);if(w!=null&&!LP.on){const M=ixM();IX$('pres').insertAdjacentHTML('beforeend',`<p><button type="button" class="ixloopbtn" data-ixloop>Loop bars ${w+1}–${Math.min(M.length,w+2)} until they’re clean</button></p>`)}}catch(e){console.error(e)}}}
 document.addEventListener('click',e=>{if(ixC(e,'[data-ixloop]')){LP.nb=2;loopOpen(true)}});
+
+/* ---- teacher settings for the practice loop ---- */
+ixPanel('ixtloopp','Practice loop settings');
+function tlOpen(){ixOpen('ixtloopp');tlDraw()}
+function tlDraw(){
+ const B=IX$('ixtlooppb');if(!B)return;const T=ixTeacher(),dis=T?'':' disabled',P=planRates(1,TL.start,TL.reps);
+ const sel=(id,vals,cur,fmt)=>`<select id="${id}"${dis}>${vals.map(v=>`<option value="${v}"${Math.abs(v-cur)<1e-9?' selected':''}>${fmt(v)}</option>`).join('')}</select>`;
+ const chk=(id,on,txt)=>`<label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input type="checkbox" id="${id}"${on?' checked':''}${dis}> <span>${txt}</span></label>`;
+ B.innerHTML=`<p>After each marked play-through the coach finds the weakest bars and loops them, slower first and faster each repeat.${T?'':' <b>Only a teacher can change these.</b> Switch to teacher on this device to change them.'}</p>
+ ${chk('tlauto',TL.auto,'Loop the weakest bars automatically after each take')}
+ <div class="ixbar"><span>Repeats of each section</span>${sel('tlreps',[1,2,3,4,5,6,8,10],TL.reps,v=>v)}</div>
+ <div class="ixbar"><span>First repeat at</span>${sel('tlstart',[.4,.45,.5,.55,.6,.65,.7,.75,.8,.85,.9,.95],TL.start,v=>Math.round(v*100)+'%')}<span class="ixmute">of the student’s tempo</span></div>
+ <div class="ixbar"><span>Longest section</span>${sel('tlbars',[1,2,3,4],TL.maxBars,v=>v+' bar'+(v>1?'s':''))}</div>
+ <div class="ixbar"><span>Sections after each take</span>${sel('tlsecs',[1,2,3],TL.secs,v=>v)}</div>
+ ${chk('tlhold',TL.hold,'Students finish the loops before they can play the whole piece again')}
+ ${chk('tlretry',TL.retry,'If under half the notes are right, repeat that pass at the same speed (up to 3 times)')}
+ ${chk('tlskip',TL.skip,'Students may skip the loop')}
+ <p class="ixmute">Speeds for each section: ${P.map(r=>Math.round(r*100)+'%').join(' → ')} of the tempo. The last repeat is at full speed.</p>
+ ${T?'<div class="ixbar"><button type="button" id="tlreset">Back to the usual settings</button></div>':''}
+ <p class="ixmute">These settings are kept on this device. Set them on each student’s device in teacher mode, then switch back to student.</p>`;
+}
+IX$('ixtloopp').addEventListener('change',e=>{if(!ixTeacher())return;const t=e.target,m={tlreps:'reps',tlstart:'start',tlbars:'maxBars',tlsecs:'secs'},c={tlauto:'auto',tlhold:'hold',tlretry:'retry',tlskip:'skip'};
+ if(m[t.id])TL[m[t.id]]=+t.value;else if(c[t.id])TL[c[t.id]]=t.checked;else return;tlSave();tlDraw();try{if(!IX$('ixloopp').hidden)loopDraw()}catch(_){}});
+IX$('ixtloopp').addEventListener('click',e=>{if(e.target.id==='tlreset'&&ixTeacher()){Object.assign(TL,TL_DEF);tlSave();tlDraw()}});
 
 /* ================= 4 Play it games ================= */
 const GM={on:false,kind:'notes',g:'prelim',seq:[],i:0,want:null,first:true,t0:0,res:[],st:{m:null,since:0},cs:[],need:false,needM:null,wrongAt:null,key:null,custom:''};
@@ -10270,13 +10362,14 @@ document.addEventListener('click',e=>{if(ixC(e,'[data-inst]')){GR.active=false;G
  ['add',{menu:'View',id:'ix-line',label:'Live pitch line',run:()=>lineShow(IX$('ixline').hidden),check:()=>!IX$('ixline').hidden,group:'Practice views',order:70,keywords:'pitch intonation tuning graph line sharp flat vibrato steady tuner trace'}],
  ['add',{menu:'Practice',id:'ix-hint',label:'Wait for me: play the note when I’m stuck',run:()=>{IXS.hint=!IXS.hint;ixSave();try{SCMenu.refresh()}catch(_){}},check:()=>!!IXS.hint,group:'Listen and mark',order:42,keywords:'hint help stuck wait for me guide tone'}],
  ['add',{menu:'Practice',id:'ix-loop',label:'Mistake looper…',run:()=>loopOpen(true),group:'Listen and mark',order:44,keywords:'loop repeat mistakes hard bars slow speed up riff tricky passage'}],
+ ['add',{menu:'Teacher',id:'ix-tloop',label:'Practice loop settings…',run:tlOpen,group:'Practice settings',order:30,keywords:'loop repeats tempo slow speed weakest bars teacher settings practice loop'}],
  ['add',{menu:'Practice',id:'ix-grow',label:'Grow the piece…',run:growOpen,group:'Listen and mark',order:46,keywords:'grow easier simpler stages level up adaptive difficulty arranger beginner version'}],
  ['add',{menu:'Tools',id:'ix-play',label:'Play it games…',run:playOpen,group:'Practice tools',order:15,keywords:'game games note reading interval scale stars play microphone note rush'}]);
 if(IXS.line)setTimeout(()=>lineShow(true),0);
 setInterval(lineMicBtn,1000);
-window.SCIX={line:lineShow,hint:hintPlay,loop:{open:loopOpen,start:loopStart,stop:loopStop,weak:weakBars,state:LP},
+window.SCIX={line:lineShow,hint:hintPlay,loop:{open:loopOpen,start:loopStart,stop:loopStop,weak:weakBars,state:LP,settings:TL,plan:planStart,teacher:tlOpen},
  play:{open:playOpen,start:gameStart,stop:gameStop,state:GM,build:gameBuild,frame:gameFrame},
- grow:{open:growOpen,play:growPlay,state:GR,after:growAfter},_t:{IXS,IXF,HN,lineStats,lineFrame,lineDraw,hintTick,loopTick,loopEndPass,loopRange,parseCustom,gRange,gKeys,gameWant,growBuild}};
+ grow:{open:growOpen,play:growPlay,state:GR,after:growAfter},_t:{TL,TL_DEF,barBad,planSections,planRates,planStart,planEnd,planPending,tlDraw,IXS,IXF,HN,lineStats,lineFrame,lineDraw,hintTick,loopTick,loopEndPass,loopRange,parseCustom,gRange,gKeys,gameWant,growBuild}};
 }
 
 /* ===================== Granular lab (Dec 2026) =====================
@@ -10511,17 +10604,19 @@ G$('gnpanel').addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.data
 window.SCGran={open:gOpen,close:gClose,load:gLoad,start:gStart,stop:gStop,fromJam:gFromJam,camOn:gCamOn,camOff:gCamOff,state:GN,_t:{GPAR,GSRC,GPRE,gEff,gFeat,gTick,toN,fromN}};
 }
 
-/* ===================== Transport on the bottom ribbon and intonation display (Dec 2026, round 2) =====================
+/* ===================== Transport on the bottom ribbon and intonation display (Dec 2026, round 3) =====================
    1 Transport (#scrail) is a strip at the top of the bottom ribbon, above the score, and is always there: back to the
      start, previous, play/pause (or start/stop while practising), next, tempo and metronome. It drives the real
-     controls, so nothing is duplicated; their copies in the top toolbar are hidden. It sits above open panels and the
-     start screen (z-index 68). On a narrow ribbon the tempo folds into a ♩ button with a small popover.
-   2 Intonation display (#scvz): a small card always at the bottom right of the display window. It reads the same
+     controls, so nothing is duplicated; their copies in the top toolbar are hidden. It is part of the ribbon's normal
+     layout and never floats over menus or panels. On a narrow ribbon the tempo folds into a ♩ button with a popover.
+   2 Intonation display (#scvz): sits at the right-hand end of the same strip, never floating. It reads the same
      microphone frames as the tuner and the live pitch line (wraps onFrame), so there's no second listener. Mic off: a
      Listen button (the browser asks the student first). Shows the note, cents sharp or flat (colour against the marking
      level's green band) and a 4-second trace; while practising it measures against the written note, in Tuner mode the
      nearest open string. It replaces the old tuner card in the same corner. The – button (or View › "Intonation
      display: small") shrinks it to a dot and the cents.
+   3 Sizes: the score strip, the transport and the panels shrink for iPad and iPhone widths and for a phone turned
+     sideways (short screens), so the display keeps most of the room.
    Everything stays on the device. Storage: sc-dock (settings only). window.SCDock.
    Runs inside the main script, before the window.SCMain anchor (after the interactive practice block). */
 {
@@ -10529,8 +10624,8 @@ const DK$=id=>document.getElementById(id);
 const DKS=Object.assign({into:'full'},(()=>{try{return JSON.parse(localStorage.getItem('sc-dock'))||{}}catch(_){return{}}})());
 const dkSave=()=>{try{localStorage.setItem('sc-dock',JSON.stringify(DKS))}catch(_){}};
 document.head.insertAdjacentHTML('beforeend',`<style id="scdockcss">
-#scvz{position:fixed;z-index:68;background:color-mix(in srgb,var(--card) 95%,transparent);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.16);font:500 14px/1.2 Inter,system-ui,sans-serif;color:var(--ink)}
-#scrail{position:relative;z-index:68;display:flex;align-items:center;gap:4px;padding:5px 8px;margin:0;background:var(--card);border-bottom:1px solid var(--line);font:500 14px/1.2 Inter,system-ui,sans-serif;color:var(--ink);overflow:hidden;flex:none}
+#scvz{position:relative;display:flex;align-items:center;gap:6px;margin-left:auto;padding:0 2px 0 8px;border-left:1px solid var(--line);font:500 14px/1.2 Inter,system-ui,sans-serif;color:var(--ink);flex:none;min-width:0}
+#scrail{position:static;display:flex;align-items:center;gap:4px;padding:5px 8px;margin:0;background:var(--card);border-bottom:1px solid var(--line);font:500 14px/1.2 Inter,system-ui,sans-serif;color:var(--ink);overflow:hidden;flex:none}
 #scrail .lbl{font-size:12.5px;color:var(--mute);margin:0 4px 0 2px;white-space:nowrap}
 #scrail.cmp .lbl{display:none}
 .sctool .rit:has(#play),.sctool .rit:has(.tempo),.sctool .rit:has(#metro){display:none!important} /* they live on the bottom ribbon now */
@@ -10543,22 +10638,21 @@ document.head.insertAdjacentHTML('beforeend',`<style id="scdockcss">
 #scrail [aria-pressed=true],#scrailtp [aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);color:var(--acc)}
 #scrail .tb{display:none;font-weight:600}
 #scrail.cmp .tb{display:inline-flex}#scrail.cmp .st,#scrail.cmp>.tf{display:none}
-#scrailtp{position:fixed;z-index:68;display:flex;flex-direction:column;gap:8px;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 26px rgba(0,0,0,.2);font:500 13px Inter,system-ui,sans-serif;color:var(--mute)}
-#scvz{right:16px;bottom:240px;width:184px;padding:3px 6px 6px}
-#scvz .vh{display:flex;align-items:center;gap:6px;min-height:26px}
+#scrailtp{position:fixed;z-index:60;display:flex;flex-direction:column;gap:8px;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 26px rgba(0,0,0,.2);font:500 13px Inter,system-ui,sans-serif;color:var(--mute)}
+#scvz .vh{display:flex;align-items:center;gap:6px;min-height:36px}
 #scvz .vh b{font-size:12.5px;color:var(--mute);font-weight:600;flex:1}
 #scvz.on .vh b{display:none}
 #scvz .vh .vsp{flex:1}
 #scvz .vn{font:600 15px/1 Spectral,Georgia,serif;color:var(--ink)}
 #scvz .vx{min-height:28px;min-width:28px;width:auto;margin:0;padding:0 6px;border:0;background:none;color:var(--mute);font-size:16px}
-#scvz canvas{display:block;width:100%;height:30px;border-radius:6px;background:var(--bg);margin-top:2px}
+#scvz canvas{display:block;width:120px;height:30px;border-radius:6px;background:var(--bg);flex:none}
 #scvz:not(.on) canvas{display:none}
 #scvz .vr,#scvz .vi{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} /* words for screen readers; the card shows the dot, note and cents */
 #scvz .vr b{color:var(--ink)}#scvz .vr b.ok{color:#2e8b57}#scvz .vr b.sh{color:#c0392b}#scvz .vr b.fl{color:#2f6fb3}
 #scvz .vm{display:inline-block;width:auto;min-height:30px;margin:0;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:500 13px Inter,system-ui,sans-serif}
 #scvz .vm[hidden]{display:none}
-#scvz.mini{width:auto;min-width:96px;padding:2px 4px 2px 8px}
-#scvz.mini canvas{display:none}
+#scvz.mini canvas,#scrail.cmp #scvz canvas{display:none}
+#scrail.cmp #scvz .vh b{display:none}
 #scvz.mini .vn{display:none}
 #scvz.mini .vh b{flex:none}
 #scvz.mini .vm{min-height:28px;padding:0 6px}
@@ -10568,23 +10662,35 @@ document.head.insertAdjacentHTML('beforeend',`<style id="scdockcss">
 #scvz .vc{font-size:13px;color:var(--ink);font-weight:600;white-space:nowrap}
 #scvz .vc.ok{color:#2e8b57}#scvz .vc.sh{color:#c0392b}#scvz .vc.fl{color:#2f6fb3}
 @media(pointer:coarse){#scrail button,#scrail .bpm,#scrailtp button,#scrailtp .bpm{min-height:44px;min-width:44px}#scvz .vx{min-height:36px;min-width:36px}}
-#tuner{display:none!important} /* the intonation display takes over the tuner's corner */
-.stage .ltchip{bottom:calc(var(--scvz-h,140px) + 22px)}
-#ixline{bottom:var(--scvz-top,44px)}
-.cpanel::after,.drawer::after,.schome::after,.scdrawer::after{content:'';display:block;height:64px;pointer-events:none}
+#tuner{display:none!important} /* the intonation display on the ribbon takes over from the old tuner card */
+/* screen sizes: laptop, iPad, iPhone (upright and sideways) */
+.ribbon .score{height:clamp(110px,22dvh,184px)}
+@media(max-width:1024px){#scrail .lbl{display:none}#scvz canvas{width:96px}}
+@media(max-width:600px){
+ #scrail{gap:3px;padding:4px 6px}#scrail .st{display:none}#scrail .pl{min-width:64px;padding:0 8px}
+ #scvz{padding-left:6px}#scvz .vh b,#scvz canvas{display:none}
+ .cpanel{left:0;top:44px;width:100vw;max-height:calc(100dvh - 102px);border-radius:0;border-left:0;border-right:0}
+ .scdd{max-width:100vw}
+}
+@media(max-height:500px){
+ .ribbon .score{height:88px;margin-bottom:4px}
+ #scrail{padding:3px 6px}#scrail button,#scrail .bpm{min-height:40px}#scvz canvas{height:26px}
+ .scstat{display:none}
+ .cpanel{top:44px;max-height:calc(100dvh - 48px)}
+}
 </style>`);
 const ICO={start:'⏮',prev:'◀',next:'▶︎|'};
 const dkHTML=`<div id="scrail" role="toolbar" aria-label="Transport: play and tempo">
 <button type="button" class="st" data-rk="start" aria-label="Back to the start" title="Back to the start">${ICO.start}</button><button type="button" data-rk="prev" aria-label="Previous note" title="Previous note">${ICO.prev}</button><button type="button" class="pl" data-rk="play">▶ Play</button><button type="button" data-rk="next" aria-label="Next note" title="Next note">${ICO.next}</button><span class="sep" aria-hidden="true"></span>
 <span class="tf" id="scrailtf"><button type="button" data-rk="slow" aria-label="5 percent slower" title="5% slower">−</button><input class="bpm" id="scrailbpm" type="number" min="20" max="300" step="1" inputmode="numeric" aria-label="Tempo, beats per minute" title="Tempo (beats per minute)"><button type="button" data-rk="fast" aria-label="5 percent faster" title="5% faster">+</button><button type="button" data-rk="metro" aria-pressed="false" title="Metronome">Metronome</button></span>
-<button type="button" class="tb" data-rk="tempo" aria-expanded="false" aria-controls="scrailtp" aria-label="Tempo and metronome">♩ <span id="scrailtv">100</span></button></div>`;
-const dkHTML2=`<div id="scrailtp" role="dialog" aria-label="Tempo and metronome" hidden><span>Tempo (beats per minute)</span></div>
+<button type="button" class="tb" data-rk="tempo" aria-expanded="false" aria-controls="scrailtp" aria-label="Tempo and metronome">♩ <span id="scrailtv">100</span></button>
 <section id="scvz" aria-label="Intonation">
 <div class="vh"><span class="vd" id="scvzd" aria-hidden="true"></span><b>Intonation</b><span class="vn" id="scvzn"></span><span class="vc" id="scvzcm"></span><span class="vsp"></span><button type="button" class="vm" id="scvzmic" title="Turn on the microphone. Nothing leaves this device.">🎙 Listen</button><button type="button" class="vx" id="scvzsz" aria-label="Make the intonation display smaller" title="Smaller">–</button></div>
 <canvas id="scvzc" width="340" height="60" role="img" aria-label="Your tuning over the last four seconds: above the middle is sharp, below is flat, the green band is in tune at your marking level"></canvas>
 <div class="vr" id="scvzr" aria-live="off"></div>
-<p class="vi" id="scvzi">The microphone is off. Press Listen to see your tuning. Nothing leaves this device.</p></section>`;
-/* in the page before the dialogs, so Preferences and Find still sit on top */
+<p class="vi" id="scvzi">The microphone is off. Press Listen to see your tuning. Nothing leaves this device.</p></section></div>`;
+const dkHTML2=`<div id="scrailtp" role="dialog" aria-label="Tempo and metronome" hidden><span>Tempo (beats per minute)</span></div>`;
+/* the tempo popover goes before the dialogs, so Preferences and Find still sit on top */
 {const anc=DK$('scpal');if(anc)anc.insertAdjacentHTML('beforebegin',dkHTML2);else document.body.insertAdjacentHTML('beforeend',dkHTML2);
  /* the transport goes at the top of the bottom ribbon, above the score */
  const rib=document.querySelector('.ribbon');if(rib)rib.insertAdjacentHTML('afterbegin',dkHTML);else document.body.insertAdjacentHTML('beforeend',dkHTML)}
@@ -10630,23 +10736,17 @@ function toolbarPlayOk(){
 /* the transport strip is always shown now; kept as a function for other parts */
 function railVis(){if(RAIL.hidden)RAIL.hidden=false;return true}
 
-/* ---------- placement: the intonation card follows the display window's bottom-right corner ---------- */
+/* ---------- layout: everything sits in the ribbon strip; only the narrow-width fold and the canvas size change ---------- */
 function place(){
- const st=DK$('stage'),R=document.documentElement.style;
- let r=st?st.getBoundingClientRect():null;
- if(!r||r.width<40||r.height<40)r={left:8,right:innerWidth-8,bottom:innerHeight-70,top:0,width:innerWidth-16};
- const M=10,bot=Math.max(6,innerHeight-r.bottom+M);
- VZ.classList.toggle('mini',DKS.into==='mini');
- VZ.style.right=Math.max(6,innerWidth-r.right+M)+'px';VZ.style.bottom=bot+'px';
- const vh=VZ.offsetHeight||64;
- /* narrow ribbon: the tempo folds into a ♩ button */
+ VZ.classList.toggle('mini',DKS.into==='mini');const wasCmp=RAIL.classList.contains('cmp');
+ /* narrow ribbon: the tempo folds into a ♩ button and the intonation trace hides */
  if(!TP.hidden)tpShow(false);RAIL.classList.remove('cmp');
  if(RAIL.scrollWidth>RAIL.clientWidth+1)RAIL.classList.add('cmp');
- R.setProperty('--scvz-h',vh+'px');R.setProperty('--scvz-top',(bot+vh+8)+'px');
+ if(wasCmp!==RAIL.classList.contains('cmp'))vzDraw();
  const c=DK$('scvzc');if(c&&c.offsetWidth){const d=Math.min(2,devicePixelRatio||1),w=Math.round(c.offsetWidth*d),h=Math.round(c.offsetHeight*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h;vzDraw()}}
 }
 addEventListener('resize',place);
-try{const st=DK$('stage');if(st&&window.ResizeObserver){const ro=new ResizeObserver(place);ro.observe(st);ro.observe(RAIL)}}catch(_){}
+try{if(window.ResizeObserver){const ro=new ResizeObserver(place);ro.observe(RAIL)}}catch(_){}
 
 /* ---------- 2 intonation display ---------- */
 const VZD={ring:[],ema:null,tgt:null,cand:null,candSince:0,hist:[],last:null,raf:0,lastVoiced:0,label:'',tun:false,aim:false};
@@ -10675,7 +10775,7 @@ function vzFrame(f){
 const vzTol=()=>VZD.tun?5:vzLv().c;
 function vzDraw(){
  const cv=DK$('scvzc'),on=!!PR.on,mini=DKS.into==='mini';VZ.classList.toggle('on',on);
- DK$('scvzmic').hidden=on;DK$('scvzmic').textContent=PR.starting?'Asking for the mic…':(mini?'🎙':'🎙 Listen');
+ DK$('scvzmic').hidden=on;const tight=mini||RAIL.classList.contains('cmp')||innerWidth<=600;DK$('scvzmic').textContent=PR.starting?(tight?'…':'Asking for the mic…'):(tight?'🎙':'🎙 Listen');
  DK$('scvzmic').setAttribute('aria-label','Turn on the microphone to see your tuning');
  DK$('scvzi').hidden=on;
  const L=vzTol(),now=VZD.hist.length?VZD.hist[VZD.hist.length-1].t:0,fresh=VZD.last&&now-VZD.last.t<.35&&on;
@@ -10683,7 +10783,7 @@ function vzDraw(){
  /* words */
  const n=DK$('scvzn'),rd=DK$('scvzr'),dot=DK$('scvzd'),cm=DK$('scvzcm');
  if(!on){n.textContent='';rd.innerHTML='';dot.className='vd';cm.textContent='';cm.className='vc'}
- else if(!fresh){n.textContent=VZD.last&&now-VZD.last.t<2?VZD.label:'';rd.innerHTML='<span>Play a note</span>';dot.className='vd';cm.textContent=mini?'':'play a note';cm.className='vc'}
+ else if(!fresh){n.textContent=VZD.last&&now-VZD.last.t<2?VZD.label:'';rd.innerHTML='<span>Play a note</span>';dot.className='vd';cm.textContent=tight?'':'play a note';cm.className='vc'}
  else{const c=Math.round(VZD.last.c),k=cls(c),inT=Math.abs(c)<=Math.min(5,L);
   n.textContent=VZD.label;dot.className='vd '+k;cm.textContent=inT?'in tune':(c>0?'+':'−')+Math.abs(c)+' c';cm.className='vc '+(inT?'ok':k);cm.title=VZD.aim?'Aim: '+vzName(VZD.last.tg):VZD.tun?VZD.label:'Green = within ±'+L+' cents';
   const say=VZD.tun?(inT||Math.abs(c)<=L?'In tune':Math.abs(c)+' c · '+(c>0?'tune down':'tune up')):(inT?'In tune':Math.abs(c)+' cents '+(c>0?'sharp':'flat'));

@@ -61,6 +61,13 @@ These were tested in a simulated browser only. None of them has been checked on 
 
 These were tested in a simulated browser only. They have not been checked on screen, by ear, or with a real microphone yet.
 
+## Added 17 December 2026
+
+- While a practice loop runs, the looped bars are highlighted with a light amber band behind the notes.
+- Key signature colours: each sharp or flat in the key signature has its own colour (blue, orange, magenta, teal, violet, ochre, slate, in key signature order), and every note it changes is drawn in the same colour. A written accidental in a bar turns that pitch back to black for the rest of the bar. Marking colours and the playing cursor still show over it. Turn it off under View › "Colour notes changed by the key signature".
+
+These were tested in a simulated browser only. They have not been checked on screen yet.
+
 ## Credits and licences
 
 - 3D instruments (CC BY 4.0): “Cello” by VM-Models and “Old Double Bass Low Poly Decimated” by Musicmastermatt, on Sketchfab. Textures resized, strings replaced, scaled to real string lengths.

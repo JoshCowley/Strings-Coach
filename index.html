@@ -109,6 +109,15 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .score svg{fill:var(--ink);stroke:var(--ink)}.score g.cur{fill:var(--acc);stroke:var(--acc)}.score [fill]:not([fill=none]){fill:var(--ink)}.score [stroke]:not([stroke=none]){stroke:var(--ink)}
 .score g.cur [fill]:not([fill=none]){fill:var(--acc)}.score g.cur [stroke]:not([stroke=none]){stroke:var(--acc)}
 .score g[id^=vf-e]{cursor:pointer}
+/* key signature colours (keycol): fixed hexes from VexFlow, mapped to theme colours; marking and cursor rules (more specific) still win */
+:root{--kc1:light-dark(#1468b8,#5aa9ee);--kc2:light-dark(#c4560a,#f08c4a);--kc3:light-dark(#a5408e,#e07ccc);--kc4:light-dark(#00806f,#3cc4ae);--kc5:light-dark(#6a4fc4,#a68ef2);--kc6:light-dark(#8a6a1c,#d2ad55);--kc7:light-dark(#4f6b7d,#9db6c6);}
+.score [fill="#1468b8"]:not([fill=none]),svg [fill="#1468b8"]{fill:var(--kc1)}.score [stroke="#1468b8"]:not([stroke=none]),svg [stroke="#1468b8"]{stroke:var(--kc1)}
+.score [fill="#c4560a"]:not([fill=none]),svg [fill="#c4560a"]{fill:var(--kc2)}.score [stroke="#c4560a"]:not([stroke=none]),svg [stroke="#c4560a"]{stroke:var(--kc2)}
+.score [fill="#a5408e"]:not([fill=none]),svg [fill="#a5408e"]{fill:var(--kc3)}.score [stroke="#a5408e"]:not([stroke=none]),svg [stroke="#a5408e"]{stroke:var(--kc3)}
+.score [fill="#00806f"]:not([fill=none]),svg [fill="#00806f"]{fill:var(--kc4)}.score [stroke="#00806f"]:not([stroke=none]),svg [stroke="#00806f"]{stroke:var(--kc4)}
+.score [fill="#6a4fc4"]:not([fill=none]),svg [fill="#6a4fc4"]{fill:var(--kc5)}.score [stroke="#6a4fc4"]:not([stroke=none]),svg [stroke="#6a4fc4"]{stroke:var(--kc5)}
+.score [fill="#8a6a1c"]:not([fill=none]),svg [fill="#8a6a1c"]{fill:var(--kc6)}.score [stroke="#8a6a1c"]:not([stroke=none]),svg [stroke="#8a6a1c"]{stroke:var(--kc6)}
+.score [fill="#4f6b7d"]:not([fill=none]),svg [fill="#4f6b7d"]{fill:var(--kc7)}.score [stroke="#4f6b7d"]:not([stroke=none]),svg [stroke="#4f6b7d"]{stroke:var(--kc7)}
 .score .pad{padding:16px;margin:0;color:var(--mute)}
 .card{flex:none;width:76px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:6px 4px;text-align:center;font-size:12px;color:var(--mute);scroll-snap-align:center;min-height:44px;display:block}
 .card b{display:block;font:600 15px/1.2 Inter,sans-serif;color:var(--ink);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2731,6 +2740,7 @@ function pickClef(ps,prev){
 }
 function noteOf(e,m){return e.ns.find(x=>x.m===m)||Object.assign({m},spell(m,keyAt(song.measures,e.q)))}
 function renderScore(){
+ try{kcPatch()}catch(_){}
  const box=$('score');box.innerHTML='';noteEls=events.map(()=>[]);
  const VF=window.Vex&&Vex.Flow;
  if(!VF){box.innerHTML='<p class="pad">The notation could not load. Check your internet connection and reload the page.</p>';return}
@@ -2778,7 +2788,7 @@ function renderScore(){
   if(P.st)stv.addTimeSignature(`${m.beats}/${m.bt}`);
   if(mi===M.length-1)stv.setEndBarType(VF.Barline.type.END);
   stv.setContext(ctx).draw();
-  const ka=keyAlts(KF(m.fifths)),state={},notes=[];
+  const ka=keyAlts(KF(m.fifths)),state={},notes=[],kcW={};
   for(const it of items[mi]){
    let sn;
    if(it.r){sn=new VF.StaveNote({clef:P.c,keys:[P.c==='treble'?'b/4':P.c==='alto'?'c/4':P.c==='tenor'?'f/3':'d/3'],duration:it.d+'r',align_center:!!it.whole})}
@@ -2787,7 +2797,8 @@ function renderScore(){
     const ps=ms.map(mm=>wp(noteOf(e,mm))).sort((a,b)=>a.wm-b.wm);
     sn=new VF.StaveNote({clef:P.c,keys:ps.map(p=>p.step.toLowerCase()+'/'+p.oct),duration:it.d,auto_stem:true});
     ps.forEach((p,k)=>{const kk=p.step+p.oct,cur=kk in state?state[kk]:(ka[p.step]||0);
-     if(!it.cont&&p.alt!==cur)sn.addModifier(new VF.Accidental(ACC[p.alt]),k);state[kk]=p.alt});
+     if(!it.cont&&p.alt!==cur){sn.addModifier(new VF.Accidental(ACC[p.alt]),k);kcW[kk]=1}state[kk]=p.alt;
+     if(ka[p.step]&&p.alt===ka[p.step]&&!kcW[kk])kcPaint(sn,k,kcFor(p.step,KF(m.fifths)))});
     if(!it.cont&&bows[it.i]&&(!bowPlan[it.i]||bowPlan[it.i].ix[0]===it.i))sn.addModifier(new VF.Articulation(bows[it.i]==='down'?'am':'a|').setPosition(VF.Modifier.Position.ABOVE),0);
     if(!it.cont&&c&&!noFing)fingL.push({sn,i:it.i,row:P.row,stv,fs:ps.map(p=>{const f=c.fs[c.ms.indexOf(p.m)];return f==='T'?'T':String(f)})});
     sn.setAttribute('id','e'+it.i+'_'+noteEls[it.i].length);noteEls[it.i].push('vf-e'+it.i+'_'+noteEls[it.i].length);
@@ -6852,9 +6863,12 @@ function vfDraw(box,o){/* o: {clef,ts:[b,bt],fifths,notes:[{keys:['c/4'],d:1,res
   const st=new VF.Stave(6,10,W-14);if(o.clef)st.addClef(o.clef,'default',o.oct8?'8vb':undefined);
   if(o.fifths){const K={'-7':'Cb','-6':'Gb','-5':'Db','-4':'Ab','-3':'Eb','-2':'Bb','-1':'F',1:'G',2:'D',3:'A',4:'E',5:'B',6:'F#',7:'C#'};st.addKeySignature(K[o.fifths])}
   if(o.ts)st.addTimeSignature(o.ts.join('/'));st.setContext(ctx).draw();
+  try{kcPatch()}catch(_){}const kcVW={};
   const N=o.notes.map(n=>{const d=VFD[n.d]||'q',sn=new VF.StaveNote({keys:n.keys||['b/4'],duration:d+(n.rest?'r':''),clef:o.clef||'treble',align_center:!!n.center});
    if(DOT[n.d]){if(VF.Dot&&VF.Dot.buildAndAttach)VF.Dot.buildAndAttach([sn],{all:true});else if(sn.addDotToAll)sn.addDotToAll()}
-   if(n.acc)sn.addModifier(new VF.Accidental(n.acc),0);if(n.color)sn.setStyle({fillStyle:n.color,strokeStyle:n.color});return sn});
+   if(n.acc)sn.addModifier(new VF.Accidental(n.acc),0);if(n.color)sn.setStyle({fillStyle:n.color,strokeStyle:n.color});
+   else if(o.fifths&&!n.rest){try{(n.keys||[]).forEach((k,j)=>{const st=String(k).split('/')[0],L=st[0].toUpperCase(),kk=L+String(k).split('/')[1],a=j===0?n.acc:null;
+    if(a)kcVW[kk]=1;else if(st.length===1&&!kcVW[kk])kcPaint(sn,j,kcFor(L,o.fifths))})}catch(_){}}return sn});
   const v=new VF.Voice({num_beats:o.ts?o.ts[0]:4,beat_value:o.ts?o.ts[1]:4});if(v.setMode)v.setMode(VF.Voice.Mode.SOFT);else v.setStrict(false);v.addTickables(N);
   const beams=o.beam!==false&&VF.Beam.generateBeams?VF.Beam.generateBeams(N,o.ts&&o.ts[1]===8?{groups:[new VF.Fraction(3,8)]}:undefined):[];
   new VF.Formatter().joinVoices([v]).format([v],W-(o.clef?90:40)-(o.fifths?Math.abs(o.fifths)*10:0)-(o.ts?20:0));v.draw(ctx,st);beams.forEach(b=>b.setContext(ctx).draw());
@@ -10062,6 +10076,28 @@ IX$('ixloopp').addEventListener('click',e=>{const b=ixC(e,'[data-lp]');if(!b)ret
  else if(k==='slower'&&!LP.on)LP.rate=Math.max(.4,Math.round((LP.rate-.05)*20)/20);else if(k==='faster'&&!LP.on)LP.rate=Math.min(LP.full,Math.round((LP.rate+.05)*20)/20);
  else if(k==='go')loopStart();else if(k==='stop')loopStop('Stopped.');
  loopDraw()});
+/* light band behind the bars being looped, in the notation itself */
+let IXSTV=[];
+const ixRS0=renderScore;
+renderScore=function(){
+ const VF=window.Vex&&Vex.Flow,SP=VF&&VF.Stave&&VF.Stave.prototype,d0=SP&&SP.draw;IXSTV=[];
+ if(d0)try{SP.draw=function(){try{IXSTV.push({x:this.getX(),w:this.getWidth(),y:this.getYForLine(0),y4:this.getYForLine(4)})}catch(_){}return d0.apply(this,arguments)}}catch(_){}
+ try{return ixRS0.apply(this,arguments)}finally{if(d0)SP.draw=d0;try{loopHL()}catch(_){}}
+};
+function loopHLOn(){const P=IX$('ixloopp');return !!(events.length&&(LP.on||LP.plan&&!LP.plan.done||P&&!P.hidden))}
+function loopHL(){
+ const svg=SCG&&SCG.svg;if(!svg)return;const old=svg.querySelector('#ixlphl');if(old)old.remove();
+ if(!loopHLOn())return;
+ if(!IXSTV.length){if(!loopHL.busy&&typeof renderScore==='function'){loopHL.busy=true;try{renderScore()}finally{loopHL.busy=false}}return}
+ const M=ixM(),b0=Math.max(0,Math.min(LP.b0,M.length-1)),b1=Math.min(M.length-1,b0+LP.nb-1),A=IXSTV[b0],B=IXSTV[b1];if(!A||!B)return;
+ const NS='http://www.w3.org/2000/svg',r=document.createElementNS(NS,'rect'),y=A.y-30;
+ r.setAttribute('id','ixlphl');r.setAttribute('aria-hidden','true');r.setAttribute('class','ixlphl');
+ r.setAttribute('x',A.x+2);r.setAttribute('y',y);r.setAttribute('width',Math.max(10,B.x+B.w-A.x-4));r.setAttribute('height',(B.y4-A.y)+60);r.setAttribute('rx',8);
+ r.setAttribute('fill','rgba(255,206,84,.28)');r.setAttribute('stroke','rgba(214,150,0,.55)');r.setAttribute('stroke-width','1.5');
+ svg.insertBefore(r,svg.firstChild);
+}
+const ixLD0=loopDraw;loopDraw=function(){const r=ixLD0.apply(this,arguments);try{loopHL()}catch(_){}return r};
+const ixCl0=ixClose;ixClose=function(id){const r=ixCl0.apply(this,arguments);if(id==='ixloopp')try{loopHL()}catch(_){}return r};
 function loopStart(){
  if(PR.running)prStop(true);
  LP.on=true;if(!LP.plan||!LP.passes.length&&LP.plan.k===0)LP.passes=[];LP.cleanFull=0;LP.last='Get ready…';if(LP.rate0==null)LP.rate0=RATE;loopPass();
@@ -10251,7 +10287,7 @@ function staffSVG(ms,fifths){
   const ps=ms.map(m=>wp(Object.assign({m},spell(m,fifths))));const clef=pickClef(ps.map(p=>p.wm),null);
   const R=new VF.Renderer(d,VF.Renderer.Backends.SVG),w=90+ms.length*70;R.resize(w,140);const ctx=R.getContext();
   const st=new VF.Stave(6,16,w-12);st.addClef(clef,'default',inst.id==='guitar'?'8vb':undefined);if(fifths&&KEYN[fifths])st.addKeySignature(KEYN[fifths]);st.setContext(ctx).draw();
-  const ka=keyAlts(fifths),notes=ps.map(p=>{const sn=new VF.StaveNote({clef,keys:[p.step.toLowerCase()+'/'+p.oct],duration:'q',auto_stem:true});if(p.alt!==(ka[p.step]||0))sn.addModifier(new VF.Accidental(ACC[p.alt]),0);return sn});
+  const ka=keyAlts(fifths),notes=ps.map(p=>{const sn=new VF.StaveNote({clef,keys:[p.step.toLowerCase()+'/'+p.oct],duration:'q',auto_stem:true});if(p.alt!==(ka[p.step]||0))sn.addModifier(new VF.Accidental(ACC[p.alt]),0);else if(ka[p.step])kcPaint(sn,0,kcFor(p.step,fifths));return sn});
   VF.Formatter.FormatAndDraw(ctx,st,notes);
  }catch(e){console.error(e);return `<p class="ixbig">${ms.map(m=>ixEsc(ixName(m))).join(' → ')}</p>`}
  return d.innerHTML;
@@ -10369,7 +10405,7 @@ if(IXS.line)setTimeout(()=>lineShow(true),0);
 setInterval(lineMicBtn,1000);
 window.SCIX={line:lineShow,hint:hintPlay,loop:{open:loopOpen,start:loopStart,stop:loopStop,weak:weakBars,state:LP,settings:TL,plan:planStart,teacher:tlOpen},
  play:{open:playOpen,start:gameStart,stop:gameStop,state:GM,build:gameBuild,frame:gameFrame},
- grow:{open:growOpen,play:growPlay,state:GR,after:growAfter},_t:{TL,TL_DEF,barBad,planSections,planRates,planStart,planEnd,planPending,tlDraw,IXS,IXF,HN,lineStats,lineFrame,lineDraw,hintTick,loopTick,loopEndPass,loopRange,parseCustom,gRange,gKeys,gameWant,growBuild}};
+ grow:{open:growOpen,play:growPlay,state:GR,after:growAfter},_t:{IXSTV:()=>IXSTV,setStv:v=>{IXSTV=v},loopHL,loopHLOn,TL,TL_DEF,barBad,planSections,planRates,planStart,planEnd,planPending,tlDraw,IXS,IXF,HN,lineStats,lineFrame,lineDraw,hintTick,loopTick,loopEndPass,loopRange,parseCustom,gRange,gKeys,gameWant,growBuild}};
 }
 
 /* ===================== Granular lab (Dec 2026) =====================
@@ -10821,6 +10857,39 @@ vzSize(DKS.into==='mini');railSync();railVis();vzDraw();place();setTimeout(place
  ['add',{menu:'View',id:'dk-into',label:'Intonation display: small',run:()=>vzSize(DKS.into!=='mini'),check:()=>DKS.into==='mini',group:'Practice views',order:73,keywords:'intonation tuning tuner pitch cents sharp flat meter visualiser'}]);
 window.SCDock={rail:RAIL,vz:VZ,state:DKS,place,railVis,railSync,railDo,vzDraw,vzFrame,vzSize,toolbarPlayOk,_t:VZD};
 }
+
+/* ---------- Key signature colours (keycol thread): each sharp or flat in the key signature gets its own colour,
+   and every note it changes is drawn in that colour. A written accidental in the bar (natural, sharp or flat)
+   takes over for that pitch, so those notes stay plain. On by default; View › Colour notes changed by the key signature.
+   Colours are fixed hex values that the stylesheet maps to light/dark theme colours, so marking (green/amber/red)
+   and the playing cursor still win over them. localStorage sc-keycol ('0' = off). ---------- */
+var KC_HEX=['#1468b8','#c4560a','#a5408e','#00806f','#6a4fc4','#8a6a1c','#4f6b7d'];
+function kcOn(){try{return localStorage.getItem('sc-keycol')!=='0'}catch(_){return true}}
+/* colour for a letter in the key of f fifths (written key), or null */
+function kcFor(step,f){if(!f||!kcOn())return null;const o=f>0?'FCGDAEB':'BEADGCF',i=o.indexOf(String(step).toUpperCase());return i>=0&&i<Math.abs(f)?KC_HEX[i]:null}
+function kcPaint(sn,k,col){if(!col||!sn)return;try{sn.setKeyStyle(k,{fillStyle:col,strokeStyle:col})}catch(_){}}
+/* key signature glyphs: the n-th sharp (or flat) takes colour n */
+function kcPatch(){
+ const VF=window.Vex&&Vex.Flow;if(!VF||!VF.KeySignature||VF.KeySignature.prototype.__kc)return;
+ const KS=VF.KeySignature.prototype,od=KS.draw;
+ KS.draw=function(){
+  if(!kcOn())return od.apply(this,arguments);
+  try{const t=this.checkStave(),e=t.checkContext();if(!this.formatted)this.format();this.setRendered();this.applyStyle(e);
+   e.openGroup('keysignature',this.getAttribute('id'));const L=this.accList||[],cnt={};
+   for(let i=0;i<this.glyphs.length;i++){const a=L[i]||{},g=this.glyphs[i],x=this.x+this.xPositions[i];
+    let col=null;if(a.type==='#'||a.type==='b'){const n=cnt[a.type]=(cnt[a.type]||0)+1;col=KC_HEX[n-1]||null}
+    if(col){e.save();e.setFillStyle(col);e.setStrokeStyle(col)}
+    g.setStave(t);g.setContext(e);g.renderToStave(x);if(col)e.restore()}
+   e.closeGroup();this.restoreStyle(e);return this}catch(err){return od.apply(this,arguments)}};
+ KS.__kc=1;
+}
+try{kcPatch()}catch(_){}
+(function(){const tog=()=>{const on=!kcOn();try{localStorage.setItem('sc-keycol',on?'1':'0')}catch(_){}
+  try{renderScore()}catch(_){}try{window.SCMenu&&SCMenu.refresh()}catch(_){}
+  try{msg(on?'Notes changed by the key signature are coloured to match it.':'Key signature colours are off.')}catch(_){}};
+ (window.SCMenuQueue=window.SCMenuQueue||[]).push(['add',{menu:'View',id:'kc-on',label:'Colour notes changed by the key signature',run:tog,check:kcOn,
+  group:'Practice views',order:74,keywords:'key signature sharps flats colour color highlight accidentals'}]);
+ window.SCKeyCol={on:kcOn,colourFor:kcFor,toggle:tog,colours:KC_HEX.slice()};})();
 
 /* window.SCMain: read-only view of the main script's values for blocks kept in their own files (Workshop). */
 {const g={};for(const[k,f]of Object.entries({audio:()=>audio,master:()=>master,inst:()=>inst,voice:()=>voice,loadDir:()=>loadDir,BK:()=>BK,spell:()=>spell,setSong:()=>setSong,rebuild:()=>rebuild,setRate:()=>setRate,'$':()=>$,msg:()=>msg,PR:()=>PR,TAP_SRC:()=>TAP_SRC,micOff:()=>micOff,PATH:()=>PATH,song:()=>song,events:()=>events}))Object.defineProperty(g,k,{get:f,enumerable:true});window.SCMain=g}

@@ -64,7 +64,7 @@ These were tested in a simulated browser only. They have not been checked on scr
 ## Added 17 December 2026
 
 - While a practice loop runs, the looped bars are highlighted with a light amber band behind the notes.
-- Key signature colours: each sharp or flat in the key signature has its own colour (blue, orange, magenta, teal, violet, ochre, slate, in key signature order), and every note it changes is drawn in the same colour. A written accidental in a bar turns that pitch back to black for the rest of the bar. Marking colours and the playing cursor still show over it. Turn it off under View › "Colour notes changed by the key signature".
+- Key signature highlights: each sharp or flat in the key signature has its own colour (blue, orange, magenta, teal, violet, ochre, slate, in key signature order). Every note it changes gets a soft watercolour brush stroke of that colour behind its note head, and each sharp or flat in the key signature gets a matching dab; the notes themselves stay black. A written accidental in a bar leaves that pitch unhighlighted for the rest of the bar. Marking colours, the playing cursor and the looped-bar band still show over it. Turn it off under View › "Highlight notes changed by the key signature".
 
 These were tested in a simulated browser only. They have not been checked on screen yet.
 

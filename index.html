@@ -121,6 +121,11 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .kcbrs,.kcbr{pointer-events:none}
 :root[data-theme=dark] .kcbr .kcw1{fill-opacity:.44}:root[data-theme=dark] .kcbr .kcw2{fill-opacity:.26}:root[data-theme=dark] .kcbr .kcw3{stroke-opacity:.42}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .kcbr .kcw1{fill-opacity:.44}:root:not([data-theme=light]) .kcbr .kcw2{fill-opacity:.26}:root:not([data-theme=light]) .kcbr .kcw3{stroke-opacity:.42}}
+/* looped-bar highlight (practice loop, mistake looper): see-through turquoise watercolour stroke behind the notation */
+:root{--ixhl:light-dark(#1fb3a6,#4fd8ca)}.ixlphl{pointer-events:none}
+.score .ixlphl [fill]:not([fill=none]),svg .ixlphl [fill]:not([fill=none]){fill:var(--ixhl)}.score .ixlphl [stroke]:not([stroke=none]),svg .ixlphl [stroke]:not([stroke=none]){stroke:var(--ixhl)}
+:root[data-theme=dark] .ixlphl .ixw1{fill-opacity:.24}:root[data-theme=dark] .ixlphl .ixw2{fill-opacity:.15}:root[data-theme=dark] .ixlphl .ixw3{stroke-opacity:.4}:root[data-theme=dark] .ixlphl .ixw4{fill-opacity:.11}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .ixlphl .ixw1{fill-opacity:.24}:root:not([data-theme=light]) .ixlphl .ixw2{fill-opacity:.15}:root:not([data-theme=light]) .ixlphl .ixw3{stroke-opacity:.4}:root:not([data-theme=light]) .ixlphl .ixw4{fill-opacity:.11}}
 .score .pad{padding:16px;margin:0;color:var(--mute)}
 .card{flex:none;width:76px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:6px 4px;text-align:center;font-size:12px;color:var(--mute);scroll-snap-align:center;min-height:44px;display:block}
 .card b{display:block;font:600 15px/1.2 Inter,sans-serif;color:var(--ink);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -584,7 +589,7 @@ window.SCMenuQueue.push(...q);
  <div class="ofile"><label class="btn primary" for="file">Open a MusicXML or MIDI file…</label><input id="file" type="file"><span class="small">or choose from the learning path, or build a scale, below.</span></div>
  <section class="practice">
   <h3>Learning path</h3>
-  <p class="small">A graded course from first open strings to Grade 6 for the chosen instrument. Each grade introduces new technique and sets technical studies, scales and arpeggios, and études. Preliminary to Grade 4 also have full-length original pieces and a theory strand with questions on those pieces, modelled on how the AMEB and ABRSM syllabuses progress. Not an official exam syllabus. Pieces and studies marked “original” were written for Strings Coach. Progress is saved on this computer only.</p>
+  <p class="small">A graded course from first open strings to Grade 8 for the chosen instrument. Each grade introduces new technique and sets technical studies, scales and arpeggios, études and original pieces, with a theory strand and questions along the way. It follows how the AMEB and ABRSM syllabuses progress, but it is not an official exam syllabus. Pieces and studies marked “original” were written for Strings Coach. Progress is saved on this computer only.</p>
   <div class="bar"><div class="seg" role="group" aria-label="Grade" id="pgrades"></div>
    <span class="small" id="pcount"></span><button type="button" id="preset">Clear progress</button></div>
   <div id="psteps"></div>
@@ -608,38 +613,127 @@ window.SCMenuQueue.push(...q);
   </div>
   <p class="small">Scales start on the lowest tonic the instrument has. The fingering is worked out the same way as for pieces, so shifts and string crossings follow the usual conventions.</p>
  </section>
- <section class="cols">
-  <div>
-   <h2>How the fingering is worked out</h2>
-   <p>The lab weighs every way of playing each note and chord, then finds the cheapest route through the whole piece, so each choice takes the next notes into account.</p>
-   <ul>
-    <li><b>Cello:</b> closed hand spanning a minor third (fingers 1–2–3–4 a semitone apart), with forward and backward extensions to a major third. Thumb position above the octave, without the 4th finger.</li>
-    <li><b>Double bass:</b> Simandl-style 1–2–4 across a whole tone in the neck positions, then thumb position (thumb with 1–2–3) from the octave.</li>
-    <li><b>Guitar:</b> one finger per fret, open strings where they fit, a stretch for the little finger when needed.</li>
-    <li>Low positions and open strings are preferred. Shifts cost more the further they go and the quicker the note. They cost less when the same finger guides the shift or an open string covers the move.</li>
-    <li>On cello and bass, crossing more than one string between quick notes is discouraged, and chords must sit on neighbouring strings.</li>
-   </ul>
-  </div>
-  <div>
-   <h2>Good to know</h2>
-   <ul>
-    <li>Files open in your browser and are never uploaded.</li>
-    <li>MusicXML: .musicxml, .xml and compressed .mxl. MIDI: .mid and .midi. Repeats and grace notes are not played.</li>
-    <li>Notes outside the instrument’s range move by octaves to fit and are marked. Chords that can’t be played lose their lowest notes, and this is marked too.</li>
-    <li>Note names use <i>written</i> pitch: bass and guitar sound an octave lower than written.</li>
-    <li>Position names (half, 1st, 2nd, 2½, 3rd, 3½, 4th) follow common cello and Simandl naming, and method books differ. Higher neck positions are labelled generally.</li>
-    <li>Finger guides show typical first-position tape spots, not frets.</li>
-    <li>Sounds are real recordings from the tonejs-instruments collection (CC BY 3.0): cello from Freesound user flcellogrl, double bass from Versilian Studios VSCO 2, steel-string acoustic guitar from the University of Iowa Musical Instrument Samples. Notes between recordings are retuned from the nearest one. If they can’t load, a simple synthesiser plays instead.</li>
-    <li>Pizzicato, spiccato and tremolo recordings for violin, viola, cello and double bass, and trumpet staccato and straight-mute recordings: <a href="http://vis.versilstudios.net/vsco-community.html">VSCO 2 Community Edition</a> by Versilian Studios (Sam Gossner) and Ivy Audio (Simon Dalzell), public domain (CC0). Other articulations are shaped from the main recordings or synthesised.</li>
-    <li>Pitch detection uses the Scale Practice engine: the YIN method (de Cheveigné &amp; Kawahara, 2002) on a 43 ms window (85 ms on double bass), every 10.7 ms, timed on the audio clock. Played notes are grouped into notes and matched to the written notes the same way Scale Practice does it; a fresh bow stroke or pluck on the same pitch counts as a new note. Chords and double stops are checked note by note in a longer spectrum (about a third of a second): each written note counts when several of its own harmonics stand out. A note exactly an octave (or two) above another chord note has no harmonics of its own, so it can’t be heard separately. In Find my note, chords and double stops are recognised without the music. All of this has been tested with simulated students, not yet with real players. Sound is analysed in the browser and never recorded or sent anywhere.</li>
-    <li>The hand is the open-source WebXR Input Profiles hand model (MIT licence), posed live from the fingering.</li>
-    <li>3D instruments (CC BY 4.0): <a href="https://sketchfab.com/3d-models/cello-ece053225f3a42f1939528b9c9014775">“Cello”</a> by VM-Models and <a href="https://sketchfab.com/3d-models/old-double-bass-low-poly-decimated-66ab8bded2d54dcd97ceb60aebc13f04">“Old Double Bass Low Poly Decimated”</a> by Musicmastermatt, both on Sketchfab, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Changes: textures resized, strings replaced with Strings Coach’s own, scaled to a 69 cm and 106 cm string length.</li>
-    <li>Alto saxophone, trumpet and electric guitar models (CC BY 4.0, from Sketchfab): <a href="https://sketchfab.com/3d-models/alto-saxophone-05fdf0f392af413189afb260821fcc22">“Alto Saxophone”</a> by Tesseract, “Trumpet” by Charlie Tinley and “Classic Electric Guitar - Game Ready / Low Poly” by Renend Studio, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Changes: converted for the web, textures resized and the models placed and scaled for Strings Coach. Alto sax and trumpet sounds are recordings from the tonejs-instruments collection (CC BY 3.0). Sax fingerings follow the Woodwind Fingering Guide; trumpet valves follow standard B♭ trumpet charts. On the sax and trumpet both hands are shown holding the instrument, with each finger on its key or valve; pressed keys light up in that finger’s colour, as on the note card’s fingering chart.</li>
-    <li>Hand shapes follow common teaching: cello thumb opposite the 2nd finger with fingers left down; bass thumb between the 1st and 2nd fingers, with the 3rd finger moving with the 4th; guitar knuckles parallel to the neck with fingertips just behind the fret.</li>
-    <li>Cello and bass fingerboards are curved across their width (cello about 64–70 mm radius, with the flatter Romberg bevel under the C string). The bass curve is an estimate. Widths are exaggerated on screen so the fingers are easier to see.</li>
-   </ul>
-  </div>
+ <section class="hpnote">
+  <p class="small">Music files open on this device and are never uploaded. You can open MusicXML (.musicxml, .xml, .mxl) and MIDI (.mid, .midi) files.</p>
+  <button type="button" data-hpdev="">How Strings Coach works, and credits</button>
  </section>
+<template id="scdevtpl">
+<div class="hpdev">
+<p class="hpdl">How Strings Coach is built, how it works out fingerings and marks playing, what it keeps on this device, how far it has been tested, and who made the sounds and 3D models. Students don’t need any of this to learn: it’s here for teachers, developers and anyone curious.</p>
+<nav class="hptoc" aria-label="On this page">
+<a href="#hpd-what">What it is</a><a href="#hpd-data">Data and privacy</a><a href="#hpd-fing">Fingering</a><a href="#hpd-listen">Listening and marking</a><a href="#hpd-files">Music files</a><a href="#hpd-3d">3D instrument and hand</a><a href="#hpd-sound">Sounds</a><a href="#hpd-server">Accounts and email</a><a href="#hpd-test">Testing</a><a href="#hpd-hist">History</a><a href="#hpd-credits">Credits and licences</a>
+</nav>
+
+<section id="hpd-what"><h3>What it is</h3>
+<p>A practice studio that runs in the web browser: a 3D instrument posed from the fingering, the score with fingerings and bowings, listening feedback from the microphone, a graded learning path (Preliminary to Grade 8, plus Rock school for guitar), learning tools, Workshop lessons, a Jam room and teacher tools.</p>
+<p>Instruments: violin, viola, cello, double bass, guitar (acoustic, and electric in Rock school), alto saxophone and trumpet.</p>
+<p>The page is one HTML file with its sounds and models beside it. The notation uses VexFlow 4.2.3 and the 3D view uses three.js r128, both loaded from public code libraries. Source code: the <a href="https://github.com/JoshCowley/Strings-Coach" target="_blank" rel="noopener">Strings-Coach repository</a> on GitHub.</p>
+</section>
+
+<section id="hpd-data"><h3>Data and privacy</h3>
+<ul>
+<li>Everything runs on this device. Files open in the browser and are never uploaded. Sound and camera pictures are analysed in the browser and never recorded or sent anywhere unless you record and save a file yourself.</li>
+<li>Settings, progress, practice logs and takes are kept in this browser’s storage on this device. Clearing the browser’s site data removes them. Students move work to a teacher by saving a file and sending it themselves.</li>
+<li>No student names or other personal details are needed. Don’t type personal information into notes or comments that might be shared.</li>
+</ul>
+<details><summary>What this browser is keeping for Strings Coach right now</summary><div class="hpstore" data-hpstore></div></details>
+</section>
+
+<section id="hpd-fing"><h3>How the fingering is worked out</h3>
+<p>The coach weighs every way of playing each note and chord, then finds the cheapest route through the whole piece, so each choice takes the next notes into account.</p>
+<ul>
+<li><b>Cello:</b> closed hand spanning a minor third (fingers 1–2–3–4 a semitone apart), with forward and backward extensions to a major third. Thumb position above the octave, without the 4th finger.</li>
+<li><b>Double bass:</b> Simandl-style 1–2–4 across a whole tone in the neck positions, then thumb position (thumb with 1–2–3) from the octave.</li>
+<li><b>Violin and viola:</b> four fingers in a position, with low and high finger placements; positions named half, 1st, 2nd and up.</li>
+<li><b>Guitar:</b> one finger per fret, open strings where they fit, a stretch for the little finger when needed.</li>
+<li><b>Alto sax and trumpet:</b> one note at a time. Sax fingerings follow the Woodwind Fingering Guide; trumpet valves follow standard B♭ trumpet charts.</li>
+<li>Low positions and open strings are preferred. Shifts cost more the further they go and the quicker the note. They cost less when the same finger guides the shift or an open string covers the move.</li>
+<li>On cello and bass, crossing more than one string between quick notes is discouraged, and chords must sit on neighbouring strings.</li>
+<li>Fingering rules (Preferences › Practice): Auto keeps open strings and first position for Preliminary, Grade 1, Rock Debut and Rock 1 and in scale steps, then uses smooth rules; Smooth allows rule-breaking for smooth changes; Standard keeps first position and open strings. “Why this fingering” in the note card gives the reasons for each choice.</li>
+<li>Scales start on the lowest tonic the instrument has and are fingered the same way as pieces.</li>
+<li>Position names (half, 1st, 2nd, 2½, 3rd, 3½, 4th) follow common cello and Simandl naming, and method books differ. Higher neck positions are labelled generally.</li>
+</ul>
+</section>
+
+<section id="hpd-listen"><h3>How listening and marking work</h3>
+<ul>
+<li>Pitch detection uses the Scale Practice engine: the YIN method (de Cheveigné &amp; Kawahara, 2002) on a 43 ms window (85 ms on double bass), every 10.7 ms, timed on the audio clock. Played notes are grouped into notes and matched to the written notes the same way Scale Practice does it; a fresh bow stroke or pluck on the same pitch counts as a new note.</li>
+<li>Chords and double stops are checked note by note in a longer spectrum (about a third of a second): each written note counts when several of its own harmonics stand out. A note exactly an octave (or two) above another chord note has no harmonics of its own, so it can’t be heard separately. In Find my note, chords and double stops are recognised without the music.</li>
+<li>Marking levels (Preferences › Practice › Level): Beginner ±49 cents and ±350 ms, Intermediate ±35 cents and ±210 ms, Advanced ±21 cents and ±126 ms, Pro ±15 cents and ±90 ms.</li>
+<li>The intonation display’s green band is 0.4 of the marking band (about ±20, ±14, ±8 and ±6 cents), so small slips show as sharp or flat. Note starts settle for up to a quarter of a second before the line is drawn, and the line is smoothed.</li>
+<li>The feedback after a take scales its thresholds with the level the take was marked at.</li>
+</ul>
+</section>
+
+<section id="hpd-files"><h3>Music files</h3>
+<ul>
+<li>Opens MusicXML (.musicxml, .xml and compressed .mxl) and MIDI (.mid and .midi). Repeats are written out when a file opens (a setting); grace notes are not played.</li>
+<li>Saves MusicXML 4.0 (with the coach’s fingering, strings and bowings) and MIDI. Articulations read from a file are played, but not yet written back when saving. Inside the Claude viewer, saved files come out as .zip.</li>
+<li>Notes outside the instrument’s range move by octaves to fit and are marked. Chords that can’t be played lose their lowest notes, and this is marked too.</li>
+<li>Note names use <i>written</i> pitch: bass and guitar sound an octave lower than written; alto sax and trumpet are written transposed and sound at concert pitch.</li>
+<li>Opened files are kept on this device (up to 30) so they can be opened again from File › Recent.</li>
+</ul>
+</section>
+
+<section id="hpd-3d"><h3>3D instrument and hand</h3>
+<ul>
+<li>The hand is the open-source WebXR Input Profiles hand model (MIT licence), posed live from the fingering, with joint limits and checks that keep the skin out of the neck and body.</li>
+<li>Hand shapes follow common teaching: cello thumb opposite the 2nd finger with fingers left down; bass thumb between the 1st and 2nd fingers, with the 3rd finger moving with the 4th; guitar knuckles parallel to the neck with fingertips just behind the fret.</li>
+<li>Cello and bass fingerboards are curved across their width (cello about 64–70 mm radius, with the flatter Romberg bevel under the C string). The bass curve is an estimate. Widths are exaggerated on screen so the fingers are easier to see.</li>
+<li>Finger guides show typical first-position tape spots, not frets.</li>
+<li>On the sax and trumpet both hands are shown holding the instrument, with each finger on its key or valve; pressed keys light up in that finger’s colour, as on the note card’s fingering chart.</li>
+<li>Known small gaps: on violin and guitar a fingertip can briefly clip the board by up to about 5 mm during moves; cello fifths use one finger across both strings.</li>
+</ul>
+</section>
+
+<section id="hpd-sound"><h3>Sounds</h3>
+<ul>
+<li>Sounds are real recordings. Notes between recordings are retuned from the nearest one, with crossfaded loops, a limiter and reverb. If they can’t load, a simple synthesiser plays instead.</li>
+<li>Articulations (slurs, dynamics, staccato, accents, pizzicato, tremolo, harmonics, mutes, bends and more) are played from their own recordings where there are some, and otherwise shaped from the main recordings or synthesised.</li>
+</ul>
+</section>
+
+<section id="hpd-server"><h3>Accounts, email and teacher access</h3>
+<ul>
+<li>There are no accounts and no server. “Email to teacher” opens your own email app with the summary filled in; Strings Coach doesn’t send email itself. Automatic weekly emails, real teacher-only access, and posting in the teacher community would need accounts and a server, set out in the design document “Strings Coach: security and backend design”.</li>
+<li>The Student/Teacher switch is not protected: anyone using the device can change it.</li>
+<li>The teacher community is a mock-up with sample posts only.</li>
+</ul>
+</section>
+
+<section id="hpd-test"><h3>Testing</h3>
+<ul>
+<li>Each feature is checked with automated tests that run the real page in a simulated browser (with the real notation library where it matters), including simulated students playing in and out of tune.</li>
+<li>Not yet checked with real players: the listening, marking and feedback thresholds still need checking against real student recordings.</li>
+<li>Not yet checked by a person on a real screen, by ear, or with a real microphone, camera, audio interface or video call, unless noted in the history below.</li>
+</ul>
+</section>
+
+<section id="hpd-hist"><h3>Development history</h3>
+<ul class="hphist">
+<li><b>12 December 2026:</b> musical feedback from the microphone, practice plan builder, technique guides (bow hold, posture, intonation, shifting, tone), practice log, marking levels made easier with a new Pro level.</li>
+<li><b>13 December:</b> learning tools, Rock school for guitar, better sounds, remote lessons, fingering rules and a realistic hand, Jam room, Workshop (improvisation, ensemble, bowing), new menu bar, MusicXML and MIDI open and save, Grades 5–8.</li>
+<li><b>14 December:</b> viola, alto sax, trumpet and electric guitar; wind technique guides and hands; auto arranger (one part or a whole ensemble); a second round of graded pieces (four original pieces a grade); start screen and Find; learning hub, Echo, Long notes and Fingering quiz.</li>
+<li><b>15 December:</b> live pitch line, Wait for me hint, mistake looper, Play it games, Grow the piece, granular lab, articulation sounds, transport and intonation display in the bottom ribbon, layouts for phone, tablet and laptop, practice loop after each take with highlighted bars. Sound start-up confirmed working on a real device.</li>
+<li><b>17 December:</b> notes changed by the key signature highlighted with a watercolour stroke.</li>
+<li><b>18 December:</b> smoother intonation display that shows sharp and flat, metronome that follows the piece, Metronome studio, audio setup (microphones, interfaces and speakers), this developer page, hover help, note fingering pop-ups, help mode and the tour.</li>
+</ul>
+</section>
+
+<section id="hpd-credits"><h3>Credits and licences</h3>
+<ul>
+<li>Main instrument recordings: <a href="https://github.com/nbrosowsky/tonejs-instruments" target="_blank" rel="noopener">tonejs-instruments</a> collection by Nicholas Brosowsky and contributors, licensed <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>: violin and double bass from Versilian Studios VSCO 2, cello from Freesound user flcellogrl, nylon guitar from Freesound, electric guitar from Karoryfer, steel-string acoustic guitar from the University of Iowa Musical Instrument Samples, and the alto sax and trumpet recordings.</li>
+<li>Pizzicato, spiccato and tremolo recordings for violin, viola, cello and double bass, and trumpet staccato and straight-mute recordings: <a href="http://vis.versilstudios.net/vsco-community.html" target="_blank" rel="noopener">VSCO 2 Community Edition</a> by Versilian Studios (Sam Gossner) and Ivy Audio (Simon Dalzell), public domain (CC0).</li>
+<li>3D instruments (CC BY 4.0): <a href="https://sketchfab.com/3d-models/cello-ece053225f3a42f1939528b9c9014775" target="_blank" rel="noopener">“Cello”</a> by VM-Models and <a href="https://sketchfab.com/3d-models/old-double-bass-low-poly-decimated-66ab8bded2d54dcd97ceb60aebc13f04" target="_blank" rel="noopener">“Old Double Bass Low Poly Decimated”</a> by Musicmastermatt, both on Sketchfab, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Changes: textures resized, strings replaced with Strings Coach’s own, scaled to a 69 cm and 106 cm string length.</li>
+<li>Alto saxophone, trumpet and electric guitar models (CC BY 4.0, from Sketchfab): <a href="https://sketchfab.com/3d-models/alto-saxophone-05fdf0f392af413189afb260821fcc22" target="_blank" rel="noopener">“Alto Saxophone”</a> by Tesseract, “Trumpet” by Charlie Tinley and “Classic Electric Guitar - Game Ready / Low Poly” by Renend Studio, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Changes: converted for the web, textures resized and the models placed and scaled for Strings Coach.</li>
+<li>Violin model: supplied for Strings Coach, strings removed and simplified; the viola uses the same model scaled to a 37 cm string length.</li>
+<li>Hand: <a href="https://github.com/immersive-web/webxr-input-profiles" target="_blank" rel="noopener">WebXR Input Profiles</a> generic hand, MIT licence, © 2019 Amazon.</li>
+<li>Notation: <a href="https://www.vexflow.com/" target="_blank" rel="noopener">VexFlow</a> (MIT licence). 3D: <a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a> (MIT licence).</li>
+<li>Graded pieces, studies, exercises, drum patterns, backing grooves and quizzes are original and written for Strings Coach. The graded courses are modelled on how the AMEB, ABRSM and graded rock syllabuses progress; they are not official syllabuses, and no exam material is copied.</li>
+</ul>
+</section>
+</div>
+</template>
 </aside>
 </div>
 
@@ -4629,7 +4723,7 @@ async function drawAnalysis(B){
  <div class="bar"><button type="button" data-a="play">▶ Play take</button><button type="button" data-a="stop">■</button>${t.id?'':'<button type="button" class="primary" data-a="save">Save take</button>'}<button type="button" data-a="export">Export file</button>
  <label class="fld"><span>Colour by</span><select data-a="lane">${Object.entries(LANES).map(([k,v])=>`<option value="${k}"${k===CO.lane?' selected':''}>${v}</option>`).join('')}</select></label></div></div>
  ${fbHtml(t)}<details class="conum"><summary>The numbers</summary><p class="cosum">${esc(sumText(t))}</p></details><div class="cokey">${keyHtml(CO.lane)}</div>
- <div class="cowrap">${sv}</div><p class="small">Select a note in the waveform to hear it and comment on it. Measures are a guide from the microphone; the thresholds still need checking against real student recordings.</p>
+ <div class="cowrap">${sv}</div><p class="small">Select a note in the waveform to hear it and comment on it. Measures are a guide from the microphone.</p>
  <div class="cocols"><section><h3>${sel!=null?`Bar ${t.bars[sel]} · ${esc(t.names[sel])}`:'Notes to look at'}</h3>
  ${sel!=null?`<div class="codet">${sn&&!sn.silent?`<p>Loudness ${sn.rel>-.5?'among the loudest':Math.round(-sn.rel)+' dB under the loudest'} · ${esc(SHAPE_N[sn.shape])} · ${esc(ART_N[sn.art])}${sn.H!=null?` · harmonic share ${Math.round(sn.H*100)}%`:''}</p>`:'<p>Not heard.</p>'}
  ${sr?`<p>${sr.st==='ok'?'Right, in tune and in time.':sr.st==='tune'?`Out of tune (${sr.ct>0?'+':''}${sr.ct} c).`:sr.st==='late'||sr.st==='early'?`${sr.st==='late'?'Late':'Early'} (${sr.dt} ms).`:sr.st==='wrong'?'Wrong note.':sr.st==='missed'?'Missed.':esc(sr.st)}</p>`:''}
@@ -4853,12 +4947,12 @@ function pSummary(P){const mail=store.get('sc-tmail',''),code=store.get('sc-code
  <label class="fld"><span>Teacher’s email (kept on this device only)</span><input data-s="mail" type="email" value="${esc(mail)}" maxlength="120" placeholder="teacher@school.example"></label></div>
  <pre class="sumtxt">${esc(summaryText(7))}</pre>
  <div class="bar"><button type="button" class="primary" data-p="mail">Email to teacher…</button><button type="button" data-p="copy">Copy</button><button type="button" data-p="txt">Download as text</button><button type="button" data-p="sfile">Export data file for the teacher</button></div>
- <p class="small">“Email to teacher” opens your own email app with the summary filled in, for you to check and send. Strings Coach doesn’t send email itself: automatic weekly emails need the server described in the backend design. The data file holds goals, notes, routine, technique ratings and take results (no audio), for the teacher to import.</p>`}
+ <p class="small">“Email to teacher” opens your own email app with the summary filled in, for you to check and send. Strings Coach doesn’t send email itself. The data file holds goals, notes, routine, technique ratings and take results (no audio), for the teacher to import.</p>`}
 /* ---- Teacher tab ---- */
 const TSUB={students:'Students',feedback:'Feedback and routines',community:'Community (mock-up)'};
 function drawTeacher(B){const sub=CP.sub||'students';
  B.innerHTML=`<div class="cpin"><div class="trole"><label class="fld"><span>Using the app as</span><select data-x="role"><option value="student"${!isT()?' selected':''}>Student</option><option value="teacher"${isT()?' selected':''}>Teacher</option></select></label>
- <p class="small">Teacher-only space. This switch is not protected: anyone using this device can change it. Real teacher-only access needs accounts and a server (see the backend design).</p></div>
+ <p class="small">Teacher-only space. This switch is not protected: anyone using this device can change it.</p></div>
  ${isT()?`<div class="seg psub" role="group" aria-label="Teacher sections">${Object.entries(TSUB).map(([k,v])=>`<button type="button" data-ts="${k}" aria-pressed="${k===sub}">${v}</button>`).join('')}</div><div id="tbody"></div>`:'<p>Switch to <b>Teacher</b> to see students’ summaries, write feedback, set routines and visit the teacher community.</p>'}</div>`;
  if(isT())({students:tStudents,feedback:tFeedback,community:tCommunity})[sub]($('tbody'))}
 const studs=()=>store.get('sc-students',{});
@@ -4880,7 +4974,7 @@ function tCommunity(P){
  const posts=[{ch:'Technique teaching',t:'A five-minute warm-up for beginner violins',b:'Open-string long bows to a drone, then the same on one finger. What do you add once the bow is straight?',tags:['Shared routine'],r:4},
   {ch:'Repertoire and programs',t:'Ensemble pieces for a mixed Year 8 strings group',b:'Looking for arrangements that give the cellos the tune for once. Suggestions welcome.',tags:[],r:7},
   {ch:'Assessment',t:'Using marked play-throughs as formative feedback',b:'I ask students to export one take a week and comment on two flagged notes before the lesson.',tags:['Reference take'],r:3}];
- P.innerHTML=`<div class="mock"><b>Mock-up.</b> Layout only: these are sample posts, not real teachers or real posts. Posting, replies and private school spaces need accounts and a server; see the backend design.</div>
+ P.innerHTML=`<div class="mock"><b>Mock-up.</b> These are sample posts, not real teachers or real posts. Posting isn’t available yet.</div>
  <div class="comm"><nav aria-label="Channels"><h3>Channels</h3><ul>${['All','Technique teaching','Repertoire and programs','Assessment','Resources','Ask a colleague'].map((c,k)=>`<li><button type="button" aria-pressed="${k===0}" disabled>${c}</button></li>`).join('')}</ul>
  <h3>Spaces</h3><ul><li><button type="button" disabled>Open community</button></li><li><button type="button" disabled>My school (closed)</button></li></ul></nav>
  <section><div class="compose"><label class="sr" for="cmpt">New post</label><textarea id="cmpt" rows="2" placeholder="Share a routine, a reference take or a question… (posting isn’t available in the mock-up)" disabled></textarea><div class="bar"><button type="button" disabled>Attach a routine</button><button type="button" disabled>Attach a take</button><button type="button" class="primary" disabled>Post</button></div></div>
@@ -8585,10 +8679,10 @@ function custom(){const box=document.createElement('div');
  box.querySelector('#scpinreset').addEventListener('click',()=>{U$('fnreset').click();box.querySelectorAll('[data-pin]').forEach(c=>{const f=fnOf(c.dataset.pin);if(f)c.checked=pinned(f)})});
  dlg('cust','Customise the toolbar',box)}
 U$('sccustB').addEventListener('click',custom);
-function keysDlg(){const K=[['Space','Play or pause'],['← →','Previous or next note'],[MOD+'K','Find a function'],[MOD+'O','Open music'],[MOD+',','Preferences'],['Esc','Close a menu or window'],['Alt + F10','Go to the menu bar'],['Alt + H','Start screen']];
+function keysDlg(){const K=[['Space','Play or pause'],['← →','Previous or next note'],[MOD+'K','Find a function'],[MOD+'O','Open music'],[MOD+',','Preferences'],['Esc','Close a menu or window'],['Alt + F10','Go to the menu bar'],['Alt + H','Start screen'],['F1','Help mode: click anything to see what it does']];
  dlg('keys','Keyboard shortcuts',`<table>${K.map(([k,v])=>`<tr><td>${uesc(v)}</td><td>${uesc(k)}</td></tr>`).join('')}</table>`)}
 function legendDlg(){const L=document.querySelector('.legend');dlg('leg','Finger colours',L?`<div class="legend" style="display:flex;flex-wrap:wrap;gap:8px 16px">${L.innerHTML}</div>`:'')}
-function aboutDlg(){dlg('about','About Strings Coach',`<p>A practice studio for string players: a 3D instrument, the score with fingerings, listening feedback, a graded learning path and practice tools.</p><p>Everything you do here stays on this device. Recordings and logs are saved only when you choose to save them.</p><p class="small">Instrument samples: tonejs-instruments collection, licensed CC BY 3.0 (violin and double bass from Versilian Studios VSCO, cello and nylon guitar from Freesound, electric guitar from Karoryfer, steel guitar from the University of Iowa). Pizzicato, spiccato, tremolo, trumpet staccato and muted trumpet: VSCO 2 Community Edition by Versilian Studios and Ivy Audio, public domain (CC0). Graded material is original and modelled on how exam syllabuses progress; it is not an official syllabus.</p>`)}
+function aboutDlg(){dlg('about','About Strings Coach',`<p>A practice studio for string, guitar, sax and trumpet players: a 3D instrument, the score with fingerings, listening feedback, a graded learning path and practice tools.</p><p>Everything you do here stays on this device. Recordings and logs are saved only when you choose to save them.</p><p class="small">Graded material is original and modelled on how exam syllabuses progress; it is not an official syllabus.</p><p><button type="button" data-hpdev="hpd-credits">How it works, and credits for the sounds and 3D models</button></p>`)}
 /* ---------- menu content (built fresh each time a menu opens) ---------- */
 const SEP={sep:1};
 const act=id=>{const f=fnOf(id);return f&&f.act?f.act:null};
@@ -10015,7 +10109,7 @@ window.SCArrange={open:aOpen,close:aClose,arrange,arrangeAll,analyse:arrAnalyse,
    1 Live pitch line (View): a smoothed line of the pitch heard, against the note being aimed at, with sharp/flat shading,
      steadiness and vibrato width. Design follows Pardue & McPherson 2019 (smooth it, show direction, let students turn it off).
    2 Wait for me hint (Practice): after a few seconds stuck on a note, the coach plays it once and names the string and finger.
-   3 Mistake looper (Practice): loops the weakest bars of the last marked play-through, marking every pass; the tempo rises
+   3 Looper (Practice; called Mistake looper until Dec 18): loops the weakest bars of the last marked play-through, marking every pass; the tempo rises
      only when the bars come out clean (idea from Rocksmith's Riff Repeater; nothing copied).
    4 Play it games (Tools): note reading, interval leaps and scale climbs answered by playing into the microphone, with stars.
    5 Grow the piece (Practice): the piece starts as a simpler arrangement (window.SCArrange) and grows a stage at a time as
@@ -10191,9 +10285,11 @@ setInterval(()=>{try{hintTick();loopTick()}catch(e){console.error(e)}},200);
 
 /* ================= 3 Mistake looper ================= */
 const LP={on:false,passing:false,iA:0,iB:0,b0:0,nb:2,rate:.7,full:1,cleanFull:0,passes:[],last:null,stopAt:null,waitT:null};
-ixPanel('ixloopp','Mistake looper');
+ixPanel('ixloopp','Looper');
 /* Practice loop after each take (Josh, Dec 15): the teacher sets these on this device in teacher mode */
-const TL_DEF={auto:true,reps:3,start:.6,maxBars:4,secs:2,hold:true,skip:false,retry:true};
+const TL_DEF={auto:true,reps:3,start:.6,maxBars:4,secs:2,hold:true,skip:true,retry:false};
+/* every loop finished or skipped goes in sc-ix-loop (last 50); skips show in the summary for the teacher */
+function loopLog(o){const L=ixGet('sc-ix-loop',[]);try{L.push(Object.assign({d:new Date().toLocaleDateString('en-CA'),t:new Date().toISOString(),piece:pieceName()},o))}catch(_){}ixSet('sc-ix-loop',L.slice(-50))}
 const TL=Object.assign({},TL_DEF,ixGet('sc-ix-tloop',{}));
 const tlSave=()=>ixSet('sc-ix-tloop',TL);
 const ixTeacher=()=>{try{return roleOf()==='teacher'}catch(_){return document.documentElement.dataset.role==='teacher'}};
@@ -10222,8 +10318,10 @@ function planStart(secs){
 }
 function planSection(){const P=LP.plan,x=P.secs[P.k];LP.b0=x.b0;LP.nb=x.nb;LP.full=P.full;P.good=0;P.tries=0;LP.rate=P.rates[0]}
 function planEnd(skipped){
- const P=LP.plan;if(!P)return;clearTimeout(LP.autoT);if(LP.on)loopStop();P.done=true;localStorage.removeItem('sc-ix-plan');
- LP.last=skipped?'Loop skipped. You can play the whole piece now.':`All ${P.secs.length>1?P.secs.length+' sections':'the loops'} done. Now play the whole piece again.`;
+ const P=LP.plan;if(!P)return;clearTimeout(LP.autoT);if(LP.on)loopStop();
+ if(skipped&&!P.done)loopLog({skip:true,auto:true,bars:P.secs.slice(P.k).map(x=>`${x.b0+1}-${x.b0+x.nb}`).join(', '),done:Math.min(P.good,P.rates.length),of:P.rates.length,left:P.secs.length-P.k});
+ P.done=true;LP.after=P.piece;localStorage.removeItem('sc-ix-plan');
+ LP.last=skipped?'Loop skipped. You can play the whole piece now. Your teacher will see the skip in your practice summary.':`All ${P.secs.length>1?P.secs.length+' sections':'the loops'} done. Now play the whole piece again.`;
  try{setCur(0,true);off=0}catch(_){}loopDraw();
 }
 /* hold the whole piece while a loop from the last take is still to do (also after a reload) */
@@ -10231,7 +10329,7 @@ function planPending(){if(LP.plan)return !LP.plan.done&&LP.plan.hold;const s=ixG
 {const _ps=prStart;prStart=function(){
  if(!LP.passing&&['mark','wait'].includes(ixMode())&&planPending()){
   if(!LP.plan){const s=ixGet('sc-ix-plan',null);LP.plan={piece:s.piece,secs:s.secs,k:0,good:0,tries:0,done:false,full:1,rates:planRates(1,TL.start,TL.reps),hold:true};planSection()}
-  prMsg(`<b>Loop ${ixEsc(barsTxt(LP.plan.secs[LP.plan.k]))} first.</b> The whole piece opens again once the loops are done.`,true);ixOpen('ixloopp');loopDraw();return}
+  prMsg(`<b>Loop ${ixEsc(barsTxt(LP.plan.secs[LP.plan.k]))} first.</b> The whole piece opens again once the loops are done, or press Skip in the Looper.`,true);ixOpen('ixloopp');loopDraw();return}
  return _ps.apply(this,arguments)}}
 const ixM=()=>song&&song.measures&&song.measures.length?song.measures:[{q:0,len:4}];
 function barIdx(q){const M=ixM();let b=0;for(let i=0;i<M.length;i++)if(M[i].q<=q+1e-6)b=i;else break;return b}
@@ -10252,6 +10350,7 @@ function loopRange(){
 function loopOpen(fromTake){
  if(!events.length){msg('Open a piece first.',1);return}
  if(LP.plan&&LP.plan.done)LP.plan=null;
+ if(!LP.on&&!LP.plan)LP.passes=[];
  if(fromTake){const b=weakBars(LP.nb);LP.b0=b==null?0:b}
  LP.b0=Math.max(0,Math.min(LP.b0,ixM().length-1));
  if(!LP.on){LP.rate=Math.max(.5,Math.round(Math.min(RATE,1)*.7*20)/20);LP.full=Math.min(RATE,1)>=.5?Math.min(RATE,1):1}
@@ -10266,20 +10365,22 @@ function loopDraw(){
  ${PR.res.some(r=>r&&r.st!=='ok')?'<button type="button" data-lp="weak">Pick my weakest bars</button>':''}</div>
  <p class="ixmute">${e0?ixEsc(e0.ns.map(n=>ixName(n.m)).join(' + ')):''} to ${e1?ixEsc(e1.ns.map(n=>ixName(n.m)).join(' + ')):''} · ${LP.iB-LP.iA+1} notes</p>
  <div class="ixbar"><span>Start at</span><b>${Math.round(LP.rate*100)}%</b><span class="ixmute">of the tempo (full speed is ${Math.round(LP.full*100)}%)</span></div>
- <div class="ixbar">${LP.on?'<button type="button" class="primary" data-lp="stop">■ Stop looping</button>':'<button type="button" class="primary" data-lp="go">▶ Start looping</button><button type="button" data-lp="slower">Slower</button><button type="button" data-lp="faster">Faster</button>'}</div>
+ <div class="ixbar">${LP.on?'<button type="button" class="primary" data-lp="stop">■ Stop looping</button>':'<button type="button" class="primary" data-lp="go">▶ Start looping</button><button type="button" data-lp="slower">Slower</button><button type="button" data-lp="faster">Faster</button>'}<button type="button" data-lp="skip" data-help="Skip the Looper|Leave the loop and carry on. Each skip is listed in the practice summary for your teacher.">⏭ Skip</button></div>
  <div aria-live="polite">${LP.last?`<p class="ixbig">${ixEsc(LP.last)}</p>`:''}</div>
  ${last.length?`<table><tr><th>Pass</th><th>Speed</th><th>Green notes</th></tr>${last.map(p=>`<tr><td>${p.n}</td><td>${Math.round(p.rate*100)}%</td><td class="${p.clean?'ixok':''}">${p.ok} of ${p.tot}${p.clean?' ✓ clean':''}</td></tr>`).join('')}</table>`:''}
  <p class="ixmute">Wear headphones if the coach is playing along, so the microphone hears only you. The marking level is the one in Practice settings.</p>`;
 }
 IX$('ixloopp').addEventListener('change',e=>{if(e.target.id==='ixlpn'){LP.nb=+e.target.value;loopDraw()}});
 IX$('ixloopp').addEventListener('click',e=>{const b=ixC(e,'[data-lp]');if(!b)return;const k=b.dataset.lp,M=ixM();
- if(LP.plan){if(k==='go'){clearTimeout(LP.autoT);loopStart()}else if(k==='stop')loopStop('Paused. Press Go on when you’re ready.');else if(k==='skip'&&(TL.skip||ixTeacher()))planEnd(true);
+ if(LP.plan){if(k==='go'){clearTimeout(LP.autoT);loopStart()}else if(k==='stop')loopStop('Paused. Press Go on when you’re ready.');else if(k==='skip')planEnd(true);
   else if(k==='whole'){LP.plan=null;ixClose('ixloopp');ixSetMode('mark');prStart();return}else if(k==='close'){LP.plan=null;ixClose('ixloopp');return}else if(k==='tset'){tlOpen();return}
   loopDraw();return}
  if(k==='prev'&&!LP.on)LP.b0=Math.max(0,LP.b0-1);else if(k==='next'&&!LP.on)LP.b0=Math.min(M.length-1,LP.b0+1);
  else if(k==='weak'&&!LP.on){const w=weakBars(LP.nb);if(w!=null)LP.b0=w}
  else if(k==='slower'&&!LP.on)LP.rate=Math.max(.4,Math.round((LP.rate-.05)*20)/20);else if(k==='faster'&&!LP.on)LP.rate=Math.min(LP.full,Math.round((LP.rate+.05)*20)/20);
  else if(k==='go')loopStart();else if(k==='stop')loopStop('Stopped.');
+ else if(k==='skip'){loopLog({skip:true,bars:`${LP.b0+1}-${LP.b0+LP.nb}`,passes:LP.passes.length});if(LP.on)loopStop();LP.passes=[];LP.last=null;ixClose('ixloopp');
+  try{prMsg('<b>Looper skipped.</b> Your teacher will see the skip in your practice summary.',true)}catch(_){}return}
  loopDraw()});
 /* light band behind the bars being looped, in the notation itself */
 let IXSTV=[];
@@ -10291,16 +10392,48 @@ renderScore=function(){
 };
 function loopHLOn(){const P=IX$('ixloopp');return !!(events.length&&(LP.on||LP.plan&&!LP.plan.done||P&&!P.hidden))}
 function loopHL(){
- const svg=SCG&&SCG.svg;if(!svg)return;const old=svg.querySelector('#ixlphl');if(old)old.remove();
+ const svg=SCG&&SCG.svg;if(!svg)return;for(const o of svg.querySelectorAll('#ixlphl'))o.remove();
  if(!loopHLOn())return;
  if(!IXSTV.length){if(!loopHL.busy&&typeof renderScore==='function'){loopHL.busy=true;try{renderScore()}finally{loopHL.busy=false}}return}
- const M=ixM(),b0=Math.max(0,Math.min(LP.b0,M.length-1)),b1=Math.min(M.length-1,b0+LP.nb-1),A=IXSTV[b0],B=IXSTV[b1];if(!A||!B)return;
- const NS='http://www.w3.org/2000/svg',r=document.createElementNS(NS,'rect'),y=A.y-30;
- r.setAttribute('id','ixlphl');r.setAttribute('aria-hidden','true');r.setAttribute('class','ixlphl');
- r.setAttribute('x',A.x+2);r.setAttribute('y',y);r.setAttribute('width',Math.max(10,B.x+B.w-A.x-4));r.setAttribute('height',(B.y4-A.y)+60);r.setAttribute('rx',8);
- r.setAttribute('fill','rgba(255,206,84,.28)');r.setAttribute('stroke','rgba(214,150,0,.55)');r.setAttribute('stroke-width','1.5');
- svg.insertBefore(r,svg.firstChild);
+ const M=ixM(),b0=Math.max(0,Math.min(LP.b0,M.length-1)),b1=Math.min(M.length-1,b0+LP.nb-1);if(!IXSTV[b0]||!IXSTV[b1])return;
+ /* one brush stroke per line of music the looped bars sit on (a loop can wrap onto the next line) */
+ const rows=[];for(let b=b0;b<=b1;b++){const S=IXSTV[b];if(!S)continue;const R=rows[rows.length-1];
+  if(R&&Math.abs(R.y-S.y)<1&&S.x>=R.x1-1)R.x1=S.x+S.w;else rows.push({y:S.y,y4:S.y4,x0:S.x,x1:S.x+S.w,b})}
+ if(!rows.length)return;
+ const NS='http://www.w3.org/2000/svg',doc=svg.ownerDocument,g=doc.createElementNS(NS,'g');
+ g.setAttribute('id','ixlphl');g.setAttribute('aria-hidden','true');g.setAttribute('class','ixlphl');
+ g.setAttribute('data-b0',String(b0));g.setAttribute('data-b1',String(b1));g.setAttribute('data-x',String(rows[0].x0+2));
+ const C='#1fb3a6',mk=(d,o)=>{const p=doc.createElementNS(NS,'path');p.setAttribute('d',d);for(const k in o)p.setAttribute(k,o[k]);g.appendChild(p)};
+ for(const R of rows){const x0=R.x0+2,x1=R.x1-2,L=Math.max(10,x1-x0),sp=(R.y4-R.y)/4||10,H=(R.y4-R.y)+sp*2.6,cx=x0+L/2,cy=(R.y+R.y4)/2,
+   seed=(R.b+1)*2654435761^Math.round(L)*40503^Math.round(R.y)*9973,r=ixRnd(seed);
+  const d1=ixBrush(cx,cy,L,H,r,1),d2=ixBrush(cx+(r()-.5)*L*.06,cy+(r()-.5)*sp*.5,L*.9,H*.7,r,.7);
+  mk(d1,{class:'ixw1',fill:C,'fill-opacity':'.17'});mk(d2,{class:'ixw2',fill:C,'fill-opacity':'.12'});
+  /* a few dry-brush streaks running along the stroke */
+  for(let k=0;k<3;k++){const yy=cy+(r()-.5)*H*.62,ll=L*(.35+r()*.45),xx=x0+r()*(L-ll)+ll/2;
+   mk(ixBrush(xx,yy,ll,sp*(.2+r()*.25),r,.3),{class:'ixw4',fill:C,'fill-opacity':'.08'})}
+  mk(d1,{class:'ixw3',fill:'none',stroke:C,'stroke-opacity':'.32','stroke-width':'.8','stroke-linejoin':'round'})}
+ svg.insertBefore(g,svg.firstChild);
 }
+/* small seeded random so the stroke keeps its shape every time the score is redrawn */
+function ixRnd(seed){let s=(seed>>>0)||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return((s>>>0)%10000)/10000}}
+/* outline of a long horizontal brush stroke centred at cx,cy (length L, height H): blunt loaded start, uneven
+   wavy edges, a slightly thinner dry tail. w = how wobbly. Returns an SVG path d */
+function ixBrush(cx,cy,L,H,r,w){const N=Math.max(10,Math.min(60,Math.round(L/12))),top=[],bot=[],
+  p1=r()*6.28,p2=r()*6.28,p3=r()*6.28,f1=1.3+r()*1.2,f2=3.5+r()*3,tilt=(r()-.5)*H*.12,bow=(r()-.5)*H*.1;
+ for(let i=0;i<=N;i++){const t=i/N,x=cx-L/2+L*t+(i&&i<N?(r()-.5)*L/N*.5:0),
+   sn=Math.sin(Math.PI*(.015+.97*t)),prof=Math.pow(sn,t<.5?.16:.4)*(1-.12*t*t),mid=cy+tilt*(t-.5)+bow*Math.sin(Math.PI*t),
+   e=(a,b)=>H*.045*w*(Math.sin(f1*Math.PI*2*t+a)+.5*Math.sin(f2*Math.PI*2*t+b))+(r()-.5)*H*.03*w;
+  top.push([x,mid-H/2*prof+e(p1,p2)]);bot.push([x,mid+H/2*prof+e(p3,p1)])}
+ const pts=top.concat(bot.reverse()),n=pts.length,f=v=>v.toFixed(1);
+ let d='M'+f((pts[n-1][0]+pts[0][0])/2)+' '+f((pts[n-1][1]+pts[0][1])/2);
+ for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n];d+='Q'+f(p[0])+' '+f(p[1])+' '+f((p[0]+q[0])/2)+' '+f((p[1]+q[1])/2)}
+ return d+'Z'}
+{const ixSum0=summaryText;summaryText=function(days=7){const t=ixSum0.apply(this,arguments);try{
+ const since=new Date(Date.now()-(days||7)*864e5).toLocaleDateString('en-CA'),E=ixGet('sc-ix-loop',[]).filter(x=>x&&x.d>=since);if(!E.length)return t;
+ const sk=E.filter(x=>x.skip),fin=E.length-sk.length,L=t.split('\n'),add=['',`Looper: ${fin} loop${fin===1?'':'s'} finished, ${sk.length} skipped.`];
+ sk.slice(-8).forEach(x=>add.push(`  Skipped ${x.d}: ${x.piece||'Untitled'}, bars ${String(x.bars||'').replace(/-/g,'–')}${x.of?` (after ${x.done||0} of ${x.of} repeats${x.left>1?', '+x.left+' sections left':''})`:` (after ${x.passes||0} pass${x.passes===1?'':'es'})`}`));
+ if(sk.length>8)add.push(`  …and ${sk.length-8} earlier skip${sk.length-8>1?'s':''}`);
+ L.splice(Math.max(3,L.length-2),0,...add);return L.join('\n')}catch(_){return t}}}
 const ixLD0=loopDraw;loopDraw=function(){const r=ixLD0.apply(this,arguments);try{loopHL()}catch(_){}return r};
 const ixCl0=ixClose;ixClose=function(id){const r=ixCl0.apply(this,arguments);if(id==='ixloopp')try{loopHL()}catch(_){}return r};
 function loopStart(){
@@ -10322,7 +10455,7 @@ async function loopPass(){
  PR.judged=LP.iA-1;PR.running=true;PR.started=false;LP.passing=true;syncPlay();
  setCur(LP.iA,true);off=events[LP.iA].t;
  LP.last=LP.plan?`${barsTxt(LP.plan.secs[LP.plan.k])[0].toUpperCase()+barsTxt(LP.plan.secs[LP.plan.k]).slice(1)}, repeat ${LP.plan.good+1} of ${LP.plan.rates.length} at ${Math.round(LP.rate*100)}%: count-in…`:`Pass ${LP.passes.length+1} at ${Math.round(LP.rate*100)}%: count-in…`;loopDraw();
- const down=await countIn();if(!PR.running||!LP.on){LP.passing=false;return}
+ const down=await countIn();if(!PR.running||!LP.on){LP.passing=false;if(LP.on)loopStop('Stopped.');return}
  prMsg(`Bars ${LP.b0+1}${LP.nb>1?'–'+(LP.b0+LP.nb):''} at ${Math.round(LP.rate*100)}%: play now…`);
  off=events[LP.iA].t;await play();if(playing&&ac)t0=Math.max(ac.currentTime,down);
  off=events[LP.iA].t;markTargets();PR.started=playing;
@@ -10341,8 +10474,8 @@ function loopEndPass(){
  PR.worm=true;try{drawWorm()}catch(_){}
  const clean=ok/Math.max(1,tot)>=.9&&bad===0,p={n:LP.passes.length+1,rate:LP.rate,ok,tot,clean};LP.passes.push(p);
  if(LP.plan){const P=LP.plan;
-  if(TL.retry&&ok/Math.max(1,tot)<.5&&P.tries<3){P.tries++;p.redo=true;LP.last=`${ok} of ${tot} green. Once more at ${Math.round(LP.rate*100)}% before speeding up.`}
-  else{P.good++;P.tries=0;
+  if(TL.retry&&ok/Math.max(1,tot)<.5&&P.tries<1){P.tries++;p.redo=true;LP.last=`${ok} of ${tot} green. One extra try at ${Math.round(LP.rate*100)}%.`}
+  else{P.good++;
    if(P.good>=P.rates.length){const x=P.secs[P.k];try{const L=ixGet('sc-ix-loop',[]);L.push({d:new Date().toISOString().slice(0,10),piece:pieceName(),bars:`${x.b0+1}-${x.b0+x.nb}`,passes:P.rates.length,auto:true});ixSet('sc-ix-loop',L.slice(-50))}catch(_){}
     if(P.k+1>=P.secs.length){planEnd(false);prMsg(`<b>${ixEsc(LP.last)}</b>`,true);return}
     P.k++;planSection();LP.last=`${barsTxt(x)[0].toUpperCase()+barsTxt(x).slice(1)} done. Next: ${barsTxt(P.secs[P.k])} at ${Math.round(LP.rate*100)}%.`}
@@ -10366,16 +10499,17 @@ function planDraw(B){
  <ol style="list-style:none;padding-left:0">${secs}</ol>
  <div class="ixbar"><span>Speeds</span>${sp}</div>
  <div class="ixbar">${P.done?'<button type="button" class="primary" data-lp="whole">▶ Play the whole piece</button><button type="button" data-lp="close">Close</button>':LP.on?'<button type="button" class="primary" data-lp="stop">■ Pause the loop</button>':'<button type="button" class="primary" data-lp="go">▶ '+(LP.passes.length?'Go on':'Start the loop')+'</button>'}
- ${!P.done&&(TL.skip||T)?'<button type="button" data-lp="skip">Skip the loop</button>':''}</div>
+ ${!P.done?'<button type="button" data-lp="skip" data-help="Skip the Looper|Leave the loop and carry on. Each skip is listed in the practice summary for your teacher.">⏭ Skip the loop</button>':''}</div>
  <div aria-live="polite">${LP.last?`<p class="ixbig">${ixEsc(LP.last)}</p>`:''}</div>
  ${last.length?`<table><tr><th>Pass</th><th>Speed</th><th>Green notes</th></tr>${last.map(p=>`<tr><td>${p.n}</td><td>${Math.round(p.rate*100)}%</td><td class="${p.clean?'ixok':''}">${p.ok} of ${p.tot}${p.clean?' ✓':''}${p.redo?' · again':''}</td></tr>`).join('')}</table>`:''}
- <p class="ixmute">Set by ${T?'you':'your teacher'}: ${TL.reps} repeat${TL.reps>1?'s':''} from ${Math.round(TL.start*100)}% speed.${T?' <button type="button" data-lp="tset">Change</button>':''}</p>`;
+ <p class="ixmute">Set by ${T?'you':'your teacher'}: ${TL.reps} repeat${TL.reps>1?'s':''} from ${Math.round(TL.start*100)}% speed. Skips are listed in the summary for the teacher.${T?' <button type="button" data-lp="tset">Change</button>':''}</p>`;
 }
 /* after a marked play-through: offer the looper on the weakest bars */
 {const _pd=prDone;prDone=function(){const mark=ixMode()==='mark';_pd.apply(this,arguments);if(!mark)return;
  try{if(GR.active)growAfter()}catch(e){console.error(e)}
  if(LP.on||LP.passing)return;
- try{if(TL.auto&&!GR.active){const secs=planSections(TL.maxBars,TL.secs);if(secs.length){IX$('pres').insertAdjacentHTML('beforeend',`<p><b>Practice loop next:</b> ${ixEsc(secs.map(barsTxt).join(', '))}, ${TL.reps} time${TL.reps>1?'s':''} each, from ${Math.round(TL.start*100)}% speed.</p>`);planStart(secs)}else localStorage.removeItem('sc-ix-plan');return}}catch(e){console.error(e)}
+ const ixFree=!!LP.after&&LP.after===pieceName();LP.after=null;
+ try{if(TL.auto&&!GR.active&&!ixFree){const secs=planSections(TL.maxBars,TL.secs);if(secs.length){IX$('pres').insertAdjacentHTML('beforeend',`<p><b>Practice loop next:</b> ${ixEsc(secs.map(barsTxt).join(', '))}, ${TL.reps} time${TL.reps>1?'s':''} each, from ${Math.round(TL.start*100)}% speed.</p>`);planStart(secs)}else localStorage.removeItem('sc-ix-plan');return}}catch(e){console.error(e)}
  try{const w=weakBars(2);if(w!=null&&!LP.on){const M=ixM();IX$('pres').insertAdjacentHTML('beforeend',`<p><button type="button" class="ixloopbtn" data-ixloop>Loop bars ${w+1}–${Math.min(M.length,w+2)} until they’re clean</button></p>`)}}catch(e){console.error(e)}}}
 document.addEventListener('click',e=>{if(ixC(e,'[data-ixloop]')){LP.nb=2;loopOpen(true)}});
 
@@ -10393,8 +10527,8 @@ function tlDraw(){
  <div class="ixbar"><span>Longest section</span>${sel('tlbars',[1,2,3,4],TL.maxBars,v=>v+' bar'+(v>1?'s':''))}</div>
  <div class="ixbar"><span>Sections after each take</span>${sel('tlsecs',[1,2,3],TL.secs,v=>v)}</div>
  ${chk('tlhold',TL.hold,'Students finish the loops before they can play the whole piece again')}
- ${chk('tlretry',TL.retry,'If under half the notes are right, repeat that pass at the same speed (up to 3 times)')}
- ${chk('tlskip',TL.skip,'Students may skip the loop')}
+ ${chk('tlretry',TL.retry,'If under half the notes are right, add one extra try at the same speed (once per section)')}
+ <p class="ixmute">Each section moves on after the repeats set here. Students can always skip the loop; each skip is listed in their practice summary for you.</p>
  <p class="ixmute">Speeds for each section: ${P.map(r=>Math.round(r*100)+'%').join(' → ')} of the tempo. The last repeat is at full speed.</p>
  ${T?'<div class="ixbar"><button type="button" id="tlreset">Back to the usual settings</button></div>':''}
  <p class="ixmute">These settings are kept on this device. Set them on each student’s device in teacher mode, then switch back to student.</p>`;
@@ -10602,7 +10736,7 @@ document.addEventListener('click',e=>{if(ixC(e,'[data-inst]')){GR.active=false;G
 (window.SCMenuQueue=window.SCMenuQueue||[]).push(
  ['add',{menu:'View',id:'ix-line',label:'Live pitch line',run:()=>lineShow(IX$('ixline').hidden),check:()=>!IX$('ixline').hidden,group:'Practice views',order:70,keywords:'pitch intonation tuning graph line sharp flat vibrato steady tuner trace'}],
  ['add',{menu:'Practice',id:'ix-hint',label:'Wait for me: play the note when I’m stuck',run:()=>{IXS.hint=!IXS.hint;ixSave();try{SCMenu.refresh()}catch(_){}},check:()=>!!IXS.hint,group:'Listen and mark',order:42,keywords:'hint help stuck wait for me guide tone'}],
- ['add',{menu:'Practice',id:'ix-loop',label:'Mistake looper…',run:()=>loopOpen(true),group:'Listen and mark',order:44,keywords:'loop repeat mistakes hard bars slow speed up riff tricky passage'}],
+ ['add',{menu:'Practice',id:'ix-loop',label:'Looper…',run:()=>loopOpen(true),group:'Listen and mark',order:44,keywords:'looper mistake looper loop skip repeat mistakes hard bars slow speed up riff tricky passage'}],
  ['add',{menu:'Teacher',id:'ix-tloop',label:'Practice loop settings…',run:tlOpen,group:'Practice settings',order:30,keywords:'loop repeats tempo slow speed weakest bars teacher settings practice loop'}],
  ['add',{menu:'Practice',id:'ix-grow',label:'Grow the piece…',run:growOpen,group:'Listen and mark',order:46,keywords:'grow easier simpler stages level up adaptive difficulty arranger beginner version'}],
  ['add',{menu:'Tools',id:'ix-play',label:'Play it games…',run:playOpen,group:'Practice tools',order:15,keywords:'game games note reading interval scale stars play microphone note rush'}]);
@@ -11715,6 +11849,260 @@ if(S.midi)setTimeout(()=>{S.midi=false;msSave()},0); /* MIDI needs a fresh yes e
 window.SCMStudio={open:msOpen,close:msClose,start:msStart,stop:msStop,toggle:msToggle,setBpm,tap:tapTempo,fromPiece,toneOn,toneOff,state:()=>({S,ME,TC,PRE,CHAIN,chainOn,RT}),
  _t:{PATS,GROUPS,schedBeat,advance,judge,tcStats,barLen,quietNow,applyPreset,chainNext,midiMsg,TNAME,toneFreq}};
 }
+
+/* ===================== Help: developer page, hover help, note fingering pop-ups, help mode and tour (help thread, Dec 18) =====================
+   Runs inside the main script, before the window.SCMain anchor, so it can read events, sol, inst and the note helpers.
+   Settings only in localStorage sc-help. Nothing leaves the device. Source: strings-coach-help/src/help.js */
+(()=>{
+const H$=id=>document.getElementById(id);if(H$('schelpB')||H$('schtip'))return;
+{const st=document.createElement('style');st.id='schelpcss';st.textContent='#schtip{position:fixed;z-index:90;max-width:min(320px,calc(100vw - 12px));background:var(--card,#fff);color:var(--ink,#222);border:1px solid var(--line,#ccc);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.2);padding:9px 12px;font:400 14px/1.4 Inter,system-ui,sans-serif;pointer-events:auto}\n#schtip .hph{display:block;font-weight:600;margin-bottom:3px}#schtip .hpsub{display:block;color:var(--mute,#666);font-size:13px;margin:4px 0}\n#schtip .hpft{margin-top:6px;font-size:13px;color:var(--mute,#666)}#schtip kbd{font:600 12px/1 ui-monospace,monospace;border:1px solid var(--line,#ccc);border-bottom-width:2px;border-radius:5px;padding:2px 5px;background:var(--bg,#f6f6f6);color:var(--ink,#222)}\n#schtip .hplink{border:0;background:none;padding:4px 0;color:var(--acc-ink,#1a5fb4);text-decoration:underline;cursor:pointer;font:inherit;min-height:0}\n#schtip .hprow{display:flex;gap:8px;align-items:center;margin:3px 0}#schtip .hprow .badge{flex:none;font-style:normal}\n#schtip .hpwarn{margin-top:4px;font-size:13px;font-weight:600;color:var(--acc-ink,#8a4b00)}#schtip .bowg{display:inline-block;width:22px;text-align:center}\n#schtip .hpwc{margin:6px 0;max-width:150px}#schtip .hpwc svg{width:100%;height:auto;max-height:180px}\n.schelpB{min-width:32px;min-height:32px;border-radius:50%;border:1px solid var(--line,#ccc);background:var(--card,#fff);color:var(--ink,#222);font:700 15px/1 Inter,system-ui,sans-serif;cursor:pointer;margin:0 4px;padding:0}\n.schelpB[aria-pressed="true"]{background:var(--acc,#2f7de1);color:#fff;border-color:var(--acc,#2f7de1)}\nbody.schm *{cursor:help!important}body.schm #schmbar *{cursor:pointer!important}\n#schmbar{position:fixed;z-index:89;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;background:var(--ink,#222);color:var(--bg,#fff);border-radius:22px;padding:6px 6px 6px 14px;font:500 14px/1.3 Inter,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:calc(100vw - 16px)}\n#schmbar button{min-height:36px;border-radius:18px;border:0;padding:0 14px;background:var(--bg,#fff);color:var(--ink,#222);font:600 14px Inter,system-ui,sans-serif;cursor:pointer}\n#schtour{position:fixed;inset:0;z-index:88;pointer-events:none}\n#schtourh{position:fixed;border-radius:10px;box-shadow:0 0 0 3px var(--acc,#2f7de1),0 0 0 9999px rgba(0,0,0,.42);transition:all .2s;pointer-events:none}\n#schtourc{position:fixed;pointer-events:auto;width:min(320px,calc(100vw - 16px));background:var(--card,#fff);color:var(--ink,#222);border:1px solid var(--line,#ccc);border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.25);padding:12px 14px;font:400 14px/1.45 Inter,system-ui,sans-serif}\n#schtourc h3{margin:2px 0 4px;font:600 16px/1.3 Inter,system-ui,sans-serif}#schtourc p{margin:0 0 8px}#schtourc .hpstep{font-size:12px;color:var(--mute,#666);margin:0}\n.hpbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.hpbar .hpsp{flex:1}.hpbar button{min-height:40px}\n#schoffer{position:fixed;z-index:87;right:12px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:min(420px,calc(100vw - 24px));background:var(--card,#fff);color:var(--ink,#222);border:1px solid var(--line,#ccc);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.2);padding:10px 12px;font:400 14px/1.4 Inter,system-ui,sans-serif}\n#schoffer span{flex:1 1 200px}#schoffer button{min-height:40px}\n#devpanel .hpdev{max-width:780px;font-size:15px;line-height:1.5}#devpanel .hpdl{color:var(--mute,#666)}\n#devpanel .hptoc{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}#devpanel .hptoc a{border:1px solid var(--line,#ccc);border-radius:14px;padding:4px 10px;font-size:13px;text-decoration:none;color:var(--ink,#222)}\n#devpanel section{scroll-margin-top:60px}#devpanel .hptab{border-collapse:collapse;font-size:13px;width:100%}#devpanel .hptab th,#devpanel .hptab td{border-bottom:1px solid var(--line,#ddd);text-align:left;padding:4px 6px;vertical-align:top}\n.hpnote{margin-top:6px}.hpnote button{min-height:40px}\n@media (max-width:820px){.schelpB{min-width:40px;min-height:40px}}\n@media (hover:none){#schtip .hpft:has(kbd){display:none}}';document.head.appendChild(st)}
+const hesc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const HMAC=/Mac|iP(hone|ad|od)/.test(navigator.platform||''),HMOD=HMAC?'⌘':'Ctrl ';
+const HS=Object.assign({tips:true,notes:true,press:true,tour:0,offer:0},(()=>{try{return JSON.parse(localStorage.getItem('sc-help')||'{}')||{}}catch(_){return{}}})());
+const hsave=()=>{try{localStorage.setItem('sc-help',JSON.stringify(HS))}catch(_){}};
+
+/* ---------- 1 what each part of the coach does: [selector, title, words, {key, guide}] ---------- */
+const G=w=>({guide:w});
+const HELP=[
+ ['.scmb[data-m="File"]','File','Open music from your device, save it as MusicXML or MIDI, and find your recordings.',{key:HMOD+'O'}],
+ ['.scmb[data-m="Edit"]','Edit','Change the fingering, set up your microphone and speakers, and open Preferences.',{key:HMOD+','}],
+ ['.scmb[data-m="View"]','View','Choose what you see: the hand, finger guides, note names, the lesson panel, highlights and more.'],
+ ['.scmb[data-m="Learn"]','Learn','The learning path grade by grade: pieces, scales, studies, theory and the technique guides.'],
+ ['.scmb[data-m="Practice"]','Practice','Play to the microphone and get marked, plan your practice, and look back at your takes.'],
+ ['.scmb[data-m="Workshop"]','Workshop','Lessons in improvising, playing in a group, bowing and extra techniques.'],
+ ['.scmb[data-m="Jam"]','Jam','Play along with a backing band, loop yourself, try sound effects and make up tunes.'],
+ ['.scmb[data-m="Tools"]','Tools','Tuner, Metronome studio, practice games, the auto arranger and audio setup.'],
+ ['.scmb[data-m="Teacher"]','Teacher','Tools for teachers: students’ files, feedback, routines and practice loop settings.'],
+ ['.scmb[data-m="Help"]','Help','Getting started, the tour, help mode, keyboard shortcuts and the developer page.'],
+ ['#schelpB','Help mode','Press this, then click or tap anything to find out what it does. Press it again when you’re done.',{key:'F1'}],
+ ['#scfind','Find a function','Type what you want to do, like “slow down” or “tuner”, and pick it from the list.',{key:HMOD+'K'}],
+ ['#scrole','Student or teacher','Teacher shows extra tools for setting work and giving feedback.'],
+ ['#scpick','Instrument','Choose your instrument. The music, fingering and 3D instrument change to match.'],
+ ['.scword','Start screen','Go back to the start screen to pick what to do next.',{key:'Alt H'}],
+ ['#scburger','Menu','All the menus in one list.'],
+ ['#sccustB','Customise the toolbar','Choose which buttons the toolbar shows.'],
+ ['#scrail [data-rk="start"]','Back to the start','Jump back to the first note.'],
+ ['#scrail [data-rk="prev"],#prev','Previous note','Step back one note. The 3D instrument shows how to play it.',{key:'←'}],
+ ['#scrail [data-rk="play"],#play','Play','Hear the music while the cursor and the fingers move along. Press again to pause.',{key:'Space'}],
+ ['#scrail [data-rk="next"],#next','Next note','Step forward one note.',{key:'→'}],
+ ['#scrail [data-rk="slow"],[data-pct="-5"]','Slower','Slows the music down by 5%. Slow practice builds accuracy.'],
+ ['#scrail [data-rk="fast"],[data-pct="5"]','Faster','Speeds the music up by 5%.'],
+ ['#scrailbpm,#bpm','Speed','Beats per minute. Type a number, or use − and +.'],
+ ['#scrail [data-rk="tempo"]','Speed and metronome','Change the speed and turn the metronome on or off.'],
+ ['#scrail [data-rk="metro"],#metro','Metronome','A click that follows the piece’s time signature and speed.'],
+ ['#scvzmic','Listen','Turns on the microphone so the coach can hear you. Nothing leaves this device.'],
+ ['#scvzsz','Size','Makes the intonation display smaller or bigger.'],
+ ['#scvz','Intonation','Shows how in tune you are. Above the middle is sharp (too high), below is flat (too low). Try to stay in the green band.',G('intonation')],
+ ['#fingBtn','Edit fingering','Change the finger or string for the selected note, if your teacher shows you another way.'],
+ ['#mic','Listen','Turns the microphone on so the coach can hear you play. Nothing is recorded unless you choose to.'],
+ ['#tunerBtn','Tuner','Play one string at a time and tune until the needle sits in the middle.',G('intonation')],
+ ['#pmode','Practice mode','Choose how you want to practise, then press Start.'],
+ ['#pstart','Start','Starts the practice mode you chose.'],
+ ['#cv','3D instrument','Shows where each finger goes for the current note. Drag to turn it, scroll or pinch to zoom.'],
+ ['.vseg [data-v="whole"]','Whole view','Shows the whole instrument.'],
+ ['.vseg [data-v="neck"]','Neck view','Zooms in on the fingerboard, where the fingers go.'],
+ ['.vseg [data-v="strings"]','Strings view','Looks along the strings, so you can see which string each finger is on.'],
+ ['#now','This note','The note to play now: its string, finger and position. It also warns you before a shift and tells you the bow direction.',G('shifting')],
+ ['#scstat','Status bar','Messages from the coach, where you are in the piece, and your marking level.'],
+ ['#sclesson','Lesson panel','The step you’re working on, with what to practise and what to listen for.'],
+ ['.sctabbar [data-tb="home"]','Home','The start screen.'],
+ ['.sctabbar [data-tb="learn"]','Learn','The learning path, scales and technique guides.'],
+ ['.sctabbar [data-tb="practice"]','Practise','Listening, marking and planning your practice.'],
+ ['.sctabbar [data-tb="tools"]','Tools','Tuner, metronome, games and more.'],
+ ['.sctabbar [data-tb="find"]','Find','Type what you want to do.'],
+ ['#pgrades','Grades','Pick a grade to see its pieces, studies, scales and theory. A tick means you’ve finished it.'],
+ ['#replist,#repadd','Repertoire checklist','Add the pieces your teacher chose and tick them off when they’re ready.'],
+ ['#skey,#stype,#soct,#spat,#sbpm','Scales and arpeggios','Choose a key, type, number of octaves and speed, then press Load scale.'],
+ ['#sload','Load scale','Puts the scale in the music, fingered for your instrument.'],
+ ['label[for="file"]','Open a file','Open a MusicXML or MIDI file from your device. It stays on your device.'],
+ ['[data-guide]','Technique guide','Opens a short guide with pictures and tips for this skill.'],
+ ['.cphead [aria-label^="Close"],.dh [aria-label="Close"]','Close','Closes this window.',{key:'Esc'}]
+];
+const HSEL=HELP.map(h=>h[0]).join(',');
+function helpFor(el){
+ if(!el||!el.closest)return null;
+ const d=el.closest('[data-help]');
+ for(let n=el,k=0;n&&n!==document.body&&k<8;n=n.parentElement,k++){
+  if(d===n){const p=d.dataset.help.split('|');return{el:n,h:{t:p[0],w:p[1]||''}}}
+  if(n.matches&&n.matches(HSEL)){const h=HELP.find(x=>n.matches(x[0]));if(h)return{el:n,h:{t:h[1],w:h[2],key:(h[3]||{}).key,guide:(h[3]||{}).guide}}}
+ }
+ return null}
+
+/* ---------- 2 how to play a note in the score ---------- */
+const ORD=['1st','2nd','3rd','4th','5th','6th'];
+function noteIdx(el){const g=el&&el.closest&&el.closest('#score [id^="vf-e"]');if(!g)return -1;const m=/^vf-e(\d+)_/.exec(g.id);return m?+m[1]:-1}
+function noteCard(i){
+ try{
+  const e=events[i],c=sol[i];if(!e)return null;
+  if(inst.wind){
+   if(!c)return{t:e.ns.map(n=>wWritten(n)).join(' '),w:`Too low or too high for the ${hesc(inst.name.toLowerCase())} in the coach.`,raw:1};
+   const n=e.ns.find(x=>x.m===c.ms[0])||{m:c.ms[0]};
+   return{t:wWritten(n),raw:1,w:`<span class="hpsub">Sounds ${hesc(concertName(n))} (concert pitch)</span><div class="hpwc">${windChart(c.wind)}</div><div>${hesc(windWords(c.wind))}</div>`}}
+  if(!c)return{t:e.ns.map(written).join(' '),w:`Can’t be played on the ${hesc(inst.name.toLowerCase())} as written.`,raw:1};
+  const gtr=inst.id==='guitar';
+  const rows=c.ms.map((m,k)=>{const f=c.fs[k],n=e.ns.find(x=>x.m===m)||{m},s=c.ss[k];
+   const sn=hesc(inst.str[s])+' string'+(gtr?` (${ORD[s]||''})`:'');
+   const fw=f===0?'open string':f==='T'?'thumb':'finger '+f;
+   const fr=gtr&&f!==0?`, fret ${m-inst.open[s]}`:'';
+   return `<div class="hprow"><i class="badge b${f===0?'0':f}">${f===0?'0':f}</i><span><b>${hesc(written(n))}</b> · ${sn}, ${fw}${fr}</span></div>`}).join('');
+  let x=`<div class="hpsub">${hesc(posLabel(inst,c))}</div>`;
+  if(i>0&&isShift(i)){const a=sol[i-1];x+=`<div class="hpwarn">Shift ${c.fr.p>a.fr.p||c.fr.kind==='thumb'?'up':'down'} from ${hesc(posLabel(inst,a).split(' ·')[0])}</div>`}
+  if(bows[i])x+=`<div class="hprow"><b class="bowg">${bows[i]==='down'?'⊓':'V'}</b>${bows[i]==='down'?'Down-bow':'Up-bow'}</div>`;
+  if(e.ns.some(n=>n.moved))x+='<div class="hpwarn">Moved by an octave to fit the instrument</div>';
+  return{t:c.ms.length>1?'Chord':'How to play it',w:rows+x,raw:1}
+ }catch(_){return null}}
+
+/* ---------- 3 the pop-up ---------- */
+document.body.insertAdjacentHTML('beforeend',`<div id="schtip" role="tooltip" hidden></div><div id="schmbar" role="status" hidden><span>Help mode: click or tap anything to see what it does.</span><button type="button" id="schmX">Finish</button></div>`);
+const TIP=H$('schtip');let tipFor=null,tipSticky=false,showT=0,hideT=0,autoT=0,restoreTitle=null;
+function tipHTML(h){return `<b class="hph">${hesc(h.t)}</b>${h.raw?h.w:hesc(h.w)}${h.key?`<div class="hpft">Shortcut: <kbd>${hesc(h.key)}</kbd></div>`:''}${h.guide?`<div class="hpft"><button type="button" class="hplink" data-guide="${hesc(h.guide)}">Learn more in the technique guide</button></div>`:''}${h.foot?`<div class="hpft">${hesc(h.foot)}</div>`:''}`}
+function place(r,px,py){TIP.style.left='0px';TIP.style.top='0px';const w=TIP.offsetWidth,h=TIP.offsetHeight,W=innerWidth,Hh=innerHeight;
+ let x,y;if(r){x=r.left+r.width/2-w/2;y=r.bottom+8;if(y+h>Hh-6)y=r.top-h-8}else{x=px+14;y=py+18;if(y+h>Hh-6)y=py-h-12;if(x+w>W-6)x=px-w-14}
+ TIP.style.left=Math.max(6,Math.min(x,W-w-6))+'px';TIP.style.top=Math.max(6,Math.min(y,Hh-h-6))+'px'}
+function tipShow(el,h,o={}){clearTimeout(showT);clearTimeout(hideT);clearTimeout(autoT);if(!h)return;untitle();
+ if(el&&el.hasAttribute&&el.hasAttribute('title')){restoreTitle=[el,el.getAttribute('title')];el.removeAttribute('title')}
+ TIP.innerHTML=tipHTML(h);TIP.hidden=false;tipFor=el;tipSticky=!!o.sticky;TIP.classList.toggle('hpnote',!!o.note);
+ place(o.at?null:(el&&el.getBoundingClientRect?el.getBoundingClientRect():null),o.at&&o.at[0],o.at&&o.at[1]);
+ if(o.auto)autoT=setTimeout(tipHide,o.auto)}
+function untitle(){if(restoreTitle){const[el,t]=restoreTitle;if(el&&!el.hasAttribute('title'))el.setAttribute('title',t);restoreTitle=null}}
+function tipHide(){clearTimeout(showT);clearTimeout(hideT);clearTimeout(autoT);TIP.hidden=true;tipFor=null;tipSticky=false;untitle()}
+const menuOpen=()=>[...document.querySelectorAll('.scdd')].some(x=>!x.hidden);
+
+/* mouse and pen: hover */
+let lastNote=-1;
+document.addEventListener('pointerover',e=>{
+ if(e.pointerType==='touch'||HM.on||e.buttons)return;if(TIP.contains(e.target)){clearTimeout(hideT);return}
+ const ni=HS.notes?noteIdx(e.target):-1;
+ if(ni>=0){if(ni===lastNote&&!TIP.hidden)return;lastNote=ni;clearTimeout(hideT);clearTimeout(showT);const x=e.clientX,y=e.clientY,g=e.target.closest('[id^="vf-e"]');
+  showT=setTimeout(()=>{const h=noteCard(ni);if(h){h.foot='Click to go to this note.';tipShow(g,h,{note:1})}},TIP.hidden?220:60);return}
+ lastNote=-1;
+ if(!HS.tips||tipSticky)return;
+ const f=helpFor(e.target);
+ if(!f){if(!TIP.hidden&&tipFor&&!tipFor.contains(e.target)){clearTimeout(hideT);hideT=setTimeout(tipHide,160)}return}
+ if(f.el===tipFor&&!TIP.hidden){clearTimeout(hideT);return}
+ if(f.el.closest('#scmenus')&&menuOpen())return;
+ clearTimeout(showT);clearTimeout(hideT);showT=setTimeout(()=>{if(f.el.isConnected&&!menuOpen())tipShow(f.el,f.h)},TIP.hidden?450:90)},true);
+document.addEventListener('pointerout',e=>{if(e.pointerType==='touch'||tipSticky)return;const to=e.relatedTarget;
+ if(to&&(TIP.contains(to)||(tipFor&&tipFor.contains&&tipFor.contains(to))))return;
+ if(to&&noteIdx(to)>=0)return;
+ clearTimeout(showT);if(!TIP.hidden){clearTimeout(hideT);hideT=setTimeout(()=>{lastNote=-1;tipHide()},180)}},true);
+TIP.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch'&&!tipSticky){clearTimeout(hideT);hideT=setTimeout(tipHide,180)}});
+TIP.addEventListener('pointerenter',()=>clearTimeout(hideT));
+TIP.addEventListener('click',e=>{if(e.target.closest('[data-guide]'))setTimeout(tipHide,0)});
+document.addEventListener('pointerdown',e=>{if(TIP.contains(e.target))return;if(e.pointerType!=='touch'&&!HM.on){clearTimeout(showT);if(!TIP.hidden&&!tipSticky)tipHide()}},true);
+addEventListener('scroll',e=>{if(!TIP.hidden&&!tipSticky&&!(e.target&&e.target.nodeType===1&&TIP.contains(e.target)))tipHide()},true);
+/* keyboard: show the help for the focused control after a pause (keyboard focus only) */
+let kbd=false;document.addEventListener('keydown',e=>{if(e.key==='Tab')kbd=true},true);document.addEventListener('pointerdown',()=>{kbd=false},true);
+document.addEventListener('focusin',e=>{if(!kbd||!HS.tips||HM.on)return;const f=helpFor(e.target);if(!f||f.el.closest('#scmenus')){if(!tipSticky)tipHide();return}
+ clearTimeout(showT);showT=setTimeout(()=>{if(document.activeElement&&f.el.contains(document.activeElement))tipShow(f.el,f.h)},700)});
+document.addEventListener('focusout',()=>{if(kbd&&!tipSticky){clearTimeout(showT);tipHide()}});
+
+/* touch: press and hold for help; a tap on a note shows how to play it */
+let LP={t:0,x:0,y:0,el:null,fired:false,eat:false,tap:false};
+document.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||HM.on)return;if(TIP.contains(e.target))return;
+ if(!TIP.hidden)tipHide();clearTimeout(LP.t);LP={t:0,x:e.clientX,y:e.clientY,el:e.target,fired:false,eat:false,tap:true};
+ if(!HS.press)return;
+ LP.t=setTimeout(()=>{const ni=noteIdx(LP.el);const f=ni>=0?null:helpFor(LP.el);const h=ni>=0?noteCard(ni):f&&f.h;if(!h)return;
+  LP.fired=LP.eat=true;tipShow(ni>=0?LP.el.closest('[id^="vf-e"]'):f.el,h,{note:ni>=0,auto:7000})},550)},true);
+document.addEventListener('pointermove',e=>{if(e.pointerType==='touch'&&LP.t&&Math.hypot(e.clientX-LP.x,e.clientY-LP.y)>10){clearTimeout(LP.t);LP.t=0;LP.tap=false}},true);
+document.addEventListener('pointerup',e=>{if(e.pointerType==='touch'){clearTimeout(LP.t);LP.t=0}},true);
+document.addEventListener('pointercancel',()=>{clearTimeout(LP.t);LP.t=0;LP.tap=false},true);
+document.addEventListener('contextmenu',e=>{if(LP.fired){e.preventDefault();LP.fired=false}},true);
+document.addEventListener('click',e=>{
+ if(LP.eat){LP.eat=false;e.preventDefault();e.stopPropagation();return}
+ if(HM.on)return hmClick(e);
+ if(LP.tap&&HS.notes){LP.tap=false;const ni=noteIdx(e.target);if(ni>=0){const g=e.target.closest('[id^="vf-e"]');setTimeout(()=>{const h=noteCard(ni);if(h)tipShow(g,h,{note:1,auto:6000})},40)}}
+ LP.tap=false},true);
+
+/* ---------- 4 help mode: the next click or tap explains instead of acting ---------- */
+const HM={on:false};
+function helpMode(on){HM.on=on==null?!HM.on:!!on;document.body.classList.toggle('schm',HM.on);H$('schmbar').hidden=!HM.on;
+ const b=H$('schelpB');if(b)b.setAttribute('aria-pressed',String(HM.on));tipHide();
+ if(HM.on){try{document.querySelectorAll('.scdd').forEach(x=>x.hidden=true)}catch(_){}}
+ try{window.SCMenu&&SCMenu.refresh&&SCMenu.refresh()}catch(_){}}
+function hmClick(e){const t=e.target;
+ if(t.closest('#schmbar')||t.closest('#schelpB')||TIP.contains(t))return;
+ e.preventDefault();e.stopPropagation();
+ const ni=noteIdx(t);if(ni>=0){const h=noteCard(ni);if(h){tipShow(t.closest('[id^="vf-e"]'),h,{sticky:1,note:1});return}}
+ const f=helpFor(t);
+ if(f)tipShow(f.el,f.h,{sticky:1});
+ else tipShow(null,{t:'Nothing to explain here',w:'Try a button, a menu name, the 3D instrument, a note in the music or the intonation display.'},{sticky:1,at:[e.clientX,e.clientY]})}
+H$('schmX').addEventListener('click',()=>helpMode(false));
+document.addEventListener('keydown',e=>{
+ if(e.key==='F1'){e.preventDefault();helpMode();return}
+ if(e.key==='Escape'){if(TOUR.on){tourEnd();e.stopPropagation();return}if(!TIP.hidden){tipHide();if(!HM.on)return}if(HM.on){helpMode(false);e.stopPropagation()}}},true);
+
+/* the ? button in the menu bar */
+{const f=H$('scfind'),bar=H$('scbar');const html=`<button type="button" class="schelpB" id="schelpB" aria-pressed="false" aria-label="Help mode: click anything to see what it does">?</button>`;
+ if(f)f.insertAdjacentHTML('beforebegin',html);else if(bar)bar.insertAdjacentHTML('beforeend',html);
+ const b=H$('schelpB');if(b)b.addEventListener('click',e=>{e.preventDefault();helpMode()})}
+
+/* ---------- 5 the tour ---------- */
+const TSTEPS=[
+ ['#scmenus,#scburger','Menus','Everything the coach can do lives in these menus. Learn has the graded path, Practice has listening and marking, Tools has the tuner and games.'],
+ ['#scfind','Find a function','Can’t find something? Type what you want, like “slow down” or “tuner”.'],
+ ['#scpick','Your instrument','Choose your instrument here.'],
+ ['#cv','The 3D instrument','Shows where each finger goes for the note you’re on. Drag to turn it.'],
+ ['#now','This note','Names the note, string and finger, and warns you before a shift.'],
+ ['#score','The music','Hover over a note, or tap it, to see how to play it. Click a note to go there.'],
+ ['#scrail','Play and speed','Play, pause and change the speed here. The metronome follows the piece.'],
+ ['#scvz','Intonation','Press Listen and play: the line shows whether you’re sharp or flat.'],
+ ['#schelpB','Help any time','Press ? (or F1), then click or tap anything to find out what it does. The Help menu has more.']
+];
+const TOUR={on:false,i:0,steps:[]};
+document.body.insertAdjacentHTML('beforeend',`<div id="schtour" hidden><div id="schtourh"></div><div id="schtourc" role="dialog" aria-modal="false" aria-labelledby="schtourt"><p class="hpstep" id="schtourn"></p><h3 id="schtourt"></h3><p id="schtourw"></p><div class="hpbar"><button type="button" data-tour="end">Skip the tour</button><span class="hpsp"></span><button type="button" data-tour="back">Back</button><button type="button" class="primary" data-tour="next">Next</button></div></div></div>
+<div id="schoffer" role="status" hidden><span>New to Strings Coach? Take a one-minute tour of the screen.</span><button type="button" class="primary" data-offer="go">Show me around</button><button type="button" data-offer="no">Not now</button></div>`);
+const vis=el=>{if(!el)return false;const r=el.getBoundingClientRect();return r.width>4&&r.height>4&&getComputedStyle(el).visibility!=='hidden'};
+function pickEl(sel){for(const s of sel.split(',')){const el=document.querySelector(s);if(vis(el))return el}return null}
+function tourStart(){offerHide(true);try{window.SCHome&&SCHome.close&&SCHome.close()}catch(_){}helpMode(false);tipHide();
+ TOUR.steps=TSTEPS.filter(s=>pickEl(s[0]));if(!TOUR.steps.length)return;TOUR.on=true;TOUR.i=0;H$('schtour').hidden=false;tourDraw();addEventListener('resize',tourDraw)}
+function tourEnd(){TOUR.on=false;H$('schtour').hidden=true;HS.tour=1;hsave();removeEventListener('resize',tourDraw)}
+function tourDraw(){if(!TOUR.on)return;const s=TOUR.steps[TOUR.i],el=pickEl(s[0]),hl=H$('schtourh'),c=H$('schtourc');
+ H$('schtourn').textContent=`${TOUR.i+1} of ${TOUR.steps.length}`;H$('schtourt').textContent=s[1];H$('schtourw').textContent=s[2];
+ c.querySelector('[data-tour="back"]').disabled=TOUR.i===0;c.querySelector('[data-tour="next"]').textContent=TOUR.i===TOUR.steps.length-1?'Done':'Next';
+ if(!el){hl.style.display='none';c.style.left='50%';c.style.top='30%';c.style.transform='translateX(-50%)';return}
+ try{el.scrollIntoView({block:'nearest'})}catch(_){}
+ const r=el.getBoundingClientRect(),pad=4;hl.style.display='block';Object.assign(hl.style,{left:(r.left-pad)+'px',top:(r.top-pad)+'px',width:(r.width+2*pad)+'px',height:(r.height+2*pad)+'px'});
+ c.style.transform='none';const w=c.offsetWidth||300,h=c.offsetHeight||150;let y=r.bottom+12;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-12);if(y<8||(y<r.bottom&&y+h>r.top))y=Math.max(8,innerHeight-h-8);
+ c.style.left=Math.max(8,Math.min(r.left+r.width/2-w/2,innerWidth-w-8))+'px';c.style.top=y+'px';c.querySelector('[data-tour="next"]').focus()}
+H$('schtourc').addEventListener('click',e=>{const b=e.target.closest('[data-tour]');if(!b)return;const k=b.dataset.tour;
+ if(k==='end')return tourEnd();if(k==='back'&&TOUR.i>0)TOUR.i--;if(k==='next'){if(TOUR.i>=TOUR.steps.length-1)return tourEnd();TOUR.i++}tourDraw()});
+document.addEventListener('keydown',e=>{if(!TOUR.on)return;if(e.key==='ArrowRight'){e.preventDefault();H$('schtourc').querySelector('[data-tour="next"]').click()}else if(e.key==='ArrowLeft'){e.preventDefault();H$('schtourc').querySelector('[data-tour="back"]').click()}},true);
+/* one offer, once, for someone new */
+function offerHide(done){H$('schoffer').hidden=true;if(done){HS.offer=1;hsave()}}
+H$('schoffer').addEventListener('click',e=>{const b=e.target.closest('[data-offer]');if(!b)return;if(b.dataset.offer==='go')tourStart();else offerHide(true)});
+if(!HS.offer&&!HS.tour)setTimeout(()=>{if(HS.offer||HS.tour||TOUR.on)return;H$('schoffer').hidden=false},2500);
+
+/* ---------- 6 the developer page ---------- */
+document.body.insertAdjacentHTML('beforeend',`<aside class="cpanel" id="devpanel" hidden aria-label="Developer page"><div class="cphead"><h2 style="margin:0;font-size:18px">Developer page: how it works and credits</h2><button type="button" id="devX" aria-label="Close the developer page">✕</button></div><div class="cpin" id="devbody"></div></aside>`);
+const KEYDESC={'sc-help':'help settings','sc-plan':'weekly practice plan','sc-plog':'practice log','sc-theory':'theory quiz answers','sc-tools':'learning tools settings and scores','sc-jam':'Jam room settings','sc-remote':'remote lesson settings','sc-gtone':'guitar sound','sc-fstyle':'fingering rules','sc-pins':'toolbar buttons','sc-ui':'menus and lesson panel','sc-ux':'start screen','sc-ix':'interactive practice','sc-grow':'Grow the piece','sc-gran':'Granular lab settings','sc-dock':'intonation display size','sc-keycol':'key signature highlight','sc-mstudio':'Metronome studio settings','sc-audio':'audio setup','sc-arrange':'arranger settings','sc-workshop':'Workshop settings and progress','sc-rock':'Rock school progress','sc-cat':'menu sections opened','sc-files':'recent music files'};
+function storeHTML(){const R=[];try{for(let k=0;k<localStorage.length;k++){const n=localStorage.key(k);if(!/^sc-/.test(n))continue;const v=localStorage.getItem(n)||'';
+ const d=Object.keys(KEYDESC).sort((a,b)=>b.length-a.length).find(p=>n===p||n.startsWith(p+'-')||n.startsWith(p));R.push([n,v.length,d?KEYDESC[d]:'']) }}catch(_){}
+ R.sort((a,b)=>a[0]<b[0]?-1:1);const tot=R.reduce((a,r)=>a+r[1],0);
+ return R.length?`<p class="small">${R.length} items, about ${Math.max(1,Math.round(tot/1024))} KB, in this browser’s storage. Takes and opened files are kept separately in the browser’s database.</p><table class="hptab"><tr><th>Item</th><th>What it holds</th><th>Size</th></tr>${R.map(r=>`<tr><td><code>${hesc(r[0])}</code></td><td>${hesc(r[2])}</td><td>${r[1]<1024?r[1]+' B':Math.round(r[1]/1024)+' KB'}</td></tr>`).join('')}</table>`:'<p class="small">Nothing saved yet.</p>'}
+let devBack=null;
+function devOpen(sec){const P=H$('devpanel'),B=H$('devbody');if(P.hidden)devBack=document.activeElement;
+ try{if(H$('side')&&!H$('side').hidden&&typeof menuOpen==='function')0}catch(_){}
+ if(!B.firstChild){const t=H$('scdevtpl');if(t&&t.content)B.appendChild(t.content.cloneNode(true));else B.innerHTML='<p class="small">The developer page could not load.</p>'}
+ const s=B.querySelector('[data-hpstore]');if(s)s.innerHTML=storeHTML();
+ try{document.querySelectorAll('.scdd').forEach(x=>x.hidden=true);const dl=H$('scdlg');if(dl&&!dl.hidden){const x=H$('scdlgX');x&&x.click()}}catch(_){}
+ P.hidden=false;H$('devX').focus();if(sec){const el=B.querySelector('#'+sec);if(el)setTimeout(()=>{try{el.scrollIntoView({block:'start'})}catch(_){}},0)}}
+function devClose(){const P=H$('devpanel');if(P.hidden)return;P.hidden=true;try{devBack&&devBack.focus&&devBack.focus()}catch(_){}}
+H$('devX').addEventListener('click',devClose);
+H$('devpanel').addEventListener('click',e=>{const a=e.target.closest('.hptoc a[href^="#hpd-"]');if(!a)return;e.preventDefault();const el=H$('devbody').querySelector(a.getAttribute('href'));if(el)el.scrollIntoView({block:'start',behavior:'smooth'})});
+H$('devpanel').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();devClose()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-hpdev]');if(!b)return;e.preventDefault();devOpen(b.dataset.hpdev||'')});
+
+/* ---------- 7 menu items ---------- */
+(window.SCMenuQueue=window.SCMenuQueue||[]).push(
+ ['add',{menu:'Help',id:'hp-tour',label:'Take the tour',run:tourStart,group:'Start',order:-9,keywords:'tour guide show around new help introduction'}],
+ ['add',{menu:'Help',id:'hp-mode',label:'Help mode: click anything to see what it does',shortcut:'F1',run:()=>helpMode(true),group:'Help pop-ups',order:10,keywords:'help explain what does this do question tooltip'}],
+ ['add',{menu:'Help',id:'hp-tips',label:'Pop-up help when hovering or holding',check:()=>HS.tips,run:()=>{HS.tips=HS.press=!HS.tips;hsave();tipHide()},group:'Help pop-ups',order:11,keywords:'tooltips hover hints pop-ups'}],
+ ['add',{menu:'Help',id:'hp-notes',label:'Show how to play a note when hovering over it',check:()=>HS.notes,run:()=>{HS.notes=!HS.notes;hsave();tipHide()},group:'Help pop-ups',order:12,keywords:'finger position string fret note fingering hover'}],
+ ['add',{menu:'Help',id:'hp-dev',label:'Developer page: how it works and credits',run:()=>devOpen(),group:'About',order:90,keywords:'developer credits licences licenses how it works technical about version privacy data'}]);
+
+window.SCHelp={tip:tipShow,hide:tipHide,helpFor,noteCard,helpMode,tour:tourStart,tourEnd,dev:devOpen,devClose,state:()=>Object.assign({},HS,{mode:HM.on,touring:TOUR.on,step:TOUR.i}),entries:HELP.map(h=>h[0])};
+})();
 
 /* window.SCMain: read-only view of the main script's values for blocks kept in their own files (Workshop). */
 {const g={};for(const[k,f]of Object.entries({audio:()=>audio,master:()=>master,inst:()=>inst,voice:()=>voice,loadDir:()=>loadDir,BK:()=>BK,spell:()=>spell,setSong:()=>setSong,rebuild:()=>rebuild,setRate:()=>setRate,'$':()=>$,msg:()=>msg,PR:()=>PR,TAP_SRC:()=>TAP_SRC,micOff:()=>micOff,PATH:()=>PATH,song:()=>song,events:()=>events}))Object.defineProperty(g,k,{get:f,enumerable:true});window.SCMain=g}

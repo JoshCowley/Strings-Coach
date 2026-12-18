@@ -76,6 +76,15 @@ These were tested in a simulated browser only. They have not been checked on scr
 
 These were tested in a simulated browser only. They have not been checked on screen, by ear, or with a real microphone, interface or speakers yet.
 
+## Added later on 18 December 2026
+
+- Developer page (Help › Developer page, also linked from About): everything about how the coach is built and tested, what it stores on the device, and the credits and licences now sit on one page, so the learning pages keep only learning and curriculum content.
+- Help pop-ups: hovering over a part of the coach (or pressing and holding it on a touch screen) shows a short note on what it does, with its keyboard shortcut. Hovering over or tapping a note in the score shows its finger position: string, finger, position and shift for the strings, fret for guitar, and the fingering for sax and trumpet. Help mode (the ? button or F1) explains anything you click instead of using it, and a short guided tour shows the main parts. The pop-ups and the note help can each be switched off in the Help menu.
+- Looped bars are now highlighted with a translucent turquoise watercolour stroke (they had been showing as a solid black block).
+- The practice Looper (formerly the mistake looper) moves on after its set number of repeats instead of replaying the same bars. Students can skip a loop, and skips are listed in the summary for the teacher.
+
+These were tested in a simulated browser only. They have not been checked on screen, by touch, or by ear yet.
+
 ## Credits and licences
 
 - 3D instruments (CC BY 4.0): “Cello” by VM-Models and “Old Double Bass Low Poly Decimated” by Musicmastermatt, on Sketchfab. Textures resized, strings replaced, scaled to real string lengths.

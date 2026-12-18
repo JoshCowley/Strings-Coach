@@ -68,6 +68,14 @@ These were tested in a simulated browser only. They have not been checked on scr
 
 These were tested in a simulated browser only. They have not been checked on screen yet.
 
+## Added 18 December 2026
+
+- Intonation display: the green band is now narrower (40% of the marking level, for example ±14 cents at Intermediate), the card says how many cents sharp or flat you are, and the line settles at the start of each note before drawing, which smooths the jumps at note starts.
+- Metronome: the ribbon's metronome button now follows the open piece's time signature and tempo at the cursor, and shows the time signature (for example "3/4"). Tools › Metronome studio is a stand-alone practice metronome with tap tempo, beat groupings, a rhythm mixer, original drum patterns, count-in, a timing check, a reference tone, memories, a practice chain and a practice timer. Its sounds and patterns are original.
+- Audio setup (Edit › Audio setup, Tools › Audio setup, or the Audio tab in Preferences): choose the microphone or audio interface, which input to use on an interface, a boost level, and the speakers; check a level meter and a left-then-right test sound; and switch off the voice clean-up (echo cancellation, noise suppression, auto gain) that dulls an instrument's sound. Every part of the coach that listens, and all playback, follow the choice. It is remembered on each device and updates when devices are plugged in or out. Safari and iPhone/iPad don't let a web page choose the speaker, so there the menu points to Control Centre.
+
+These were tested in a simulated browser only. They have not been checked on screen, by ear, or with a real microphone, interface or speakers yet.
+
 ## Credits and licences
 
 - 3D instruments (CC BY 4.0): “Cello” by VM-Models and “Old Double Bass Low Poly Decimated” by Musicmastermatt, on Sketchfab. Textures resized, strings replaced, scaled to real string lengths.

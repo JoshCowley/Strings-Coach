@@ -11361,6 +11361,7 @@ metroTick=function(){
    if(b.cmp&&!b.lvl&&b.dt/rate()<.3)continue; /* fast 6/8, 9/8, 12/8: main beats only */
    if(at>ac.currentTime-.01)click(Math.max(at,ac.currentTime),b.lvl!=null?b.lvl:b.acc)}
   return}
+ if(!practising()){mFree=null;return}
  const F=mtNow();
  if(!mFree||mFree.key!==F.key){const nx=mFree&&mFree.next>ac.currentTime?mFree.next:ac.currentTime+.05;mFree={next:nx,n:0,key:F.key}}
  while(mFree.next<ac.currentTime+.2){const b=mFree.n%F.beats,lv=F.L[b]||0;if(!(F.cmp&&!lv&&F.per<.3))click(mFree.next,lv);mFree.next+=F.per;mFree.n++}
@@ -11371,18 +11372,55 @@ document.head.insertAdjacentHTML('beforeend',`<style id="mtcss">
 #scrail [data-rk="metro"].mtfl,#scrailtp [data-rk="metro"].mtfl{background:color-mix(in srgb,var(--acc) 22%,var(--bg))}
 #scrail [data-rk="metro"].mtfl2,#scrailtp [data-rk="metro"].mtfl2{background:color-mix(in srgb,var(--acc) 45%,var(--bg))}
 #scrail.cmp [data-rk="metro"] .mtsig{margin-left:3px}
+#scrail [data-rk="metro"] .mtbox,#scrailtp [data-rk="metro"] .mtbox{display:inline-block;box-sizing:border-box;width:15px;height:15px;margin-right:6px;vertical-align:-2px;border:2px solid currentColor;border-radius:4px;position:relative;opacity:.75}
+#scrail [data-rk="metro"][aria-checked="true"] .mtbox,#scrailtp [data-rk="metro"][aria-checked="true"] .mtbox{background:var(--acc);border-color:var(--acc);opacity:1}
+#scrail [data-rk="metro"][aria-checked="true"] .mtbox::after,#scrailtp [data-rk="metro"][aria-checked="true"] .mtbox::after{content:"";position:absolute;left:3.5px;top:0;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#scrail.cmp [data-rk="metro"] .mtbox{margin-right:3px}
 </style>`);
 let mtLast='';
 function mtLabel(){
  const b=document.querySelector('#scrail [data-rk="metro"],#scrailtp [data-rk="metro"]');if(!b)return;
- const F=mtNow(),T=mtBeatTxt(F),sig=F.none?'':F.key,key=sig+'|'+T.s;if(key===mtLast&&b.querySelector('.mtsig'))return;mtLast=key;
- b.innerHTML='Metronome'+(sig?` <span class="mtsig">${sig}</span>`:'');
- const t=F.none?'Metronome':`Metronome: follows the piece here, ${F.key} time at ${T.w} a minute. Beat 1 is the highest click.`;
+ const F=mtNow(),T=mtBeatTxt(F),sig=F.none?'':F.key,on=!!(MT$('metro')||{}).checked,key=sig+'|'+T.s+'|'+on;if(b.getAttribute('aria-checked')!==String(on))b.setAttribute('aria-checked',String(on));if(key===mtLast&&b.querySelector('.mtsig'))return;mtLast=key;
+ b.setAttribute('role','checkbox');
+ b.innerHTML='<span class="mtbox" aria-hidden="true"></span>Metronome'+(sig?` <span class="mtsig">${sig}</span>`:'');
+ const t=(on?'Metronome ticked: one bar of count-in, then a click all through the piece':'Metronome not ticked: one bar of count-in, then just the music')+(F.none?'.':`. It follows the piece here, ${F.key} time at ${T.w} a minute. Beat 1 is the highest click.`);
  b.title=t;b.setAttribute('aria-label',t);
  const m=MT$('metro');if(m){const l=m.closest('label');if(l)l.title=t}
 }
 setInterval(()=>{try{mtLabel()}catch(_){}},300);
-window.SCMetro={now:mtNow,bpmAt:mtBpmAt,levels:mtLv,beatText:mtBeatTxt,label:mtLabel,measureAt:mtMI,q:mtQ};
+/* Metronome tick box (Dec 18): ticked = a click all through the piece; unticked = one bar of count-in, then just the music.
+   Both start with one bar of count-in in the piece's own time signature and speed at the cursor. */
+let mtCI=null;
+function mtCIStop(){if(!mtCI)return;clearInterval(mtCI.tm);mtCI=null;try{syncPlay()}catch(_){}}
+async function mtGo(){
+ if(!events.length)return;
+ if(off>=dur-.05){off=0;setCur(0);off=0}
+ if($('snd').checked){audio();const b=banks[inst.id]||{};if(b.state==='loading'){$('play').textContent='Loading…';await b.p}}
+ audio();if(!ac){await play();return}
+ if(typeof presFade==='function')presFade(true);
+ const F=mtNow(),t=ac.currentTime+.12,down=t+F.beats*F.per,me={tm:0,i:0,down};mtCI=me;
+ $('play').textContent='Count-in…';
+ me.tm=setInterval(()=>{if(mtCI!==me)return;
+  while(me.i<F.beats&&t+me.i*F.per<ac.currentTime+.12){const lv=F.L[me.i]||0,at=t+me.i*F.per;if(!(F.cmp&&!lv&&F.per<.3))click(Math.max(at,ac.currentTime),lv);me.i++}
+  if(ac.currentTime>=down-.06){clearInterval(me.tm);mtCI=null;play().then(()=>{if(playing&&ac)t0=Math.max(ac.currentTime,down)})}},20);
+}
+const mtStop0=stop;stop=function(){mtCIStop();return mtStop0.apply(this,arguments)};
+document.addEventListener('click',e=>{
+ const p=$('play');if(!p||!e.target||!(e.target===p||p.contains(e.target)))return;
+ if(practising())return;
+ if(mtCI){e.stopImmediatePropagation();e.preventDefault();mtCIStop();return}
+ if(playing||!events.length)return;
+ e.stopImmediatePropagation();e.preventDefault();mtGo();
+},true);
+document.addEventListener('keydown',e=>{
+ if(e.key!==' '||e.repeat||e.defaultPrevented)return;
+ const tg=e.target;if(tg&&tg.closest&&(tg.closest('select,input:not([type=checkbox]):not([type=range]),textarea,button,[contenteditable="true"]')))return;
+ const ms=document.getElementById('mspanel');if(ms&&!ms.hidden)return;
+ if(mtCI){e.preventDefault();e.stopImmediatePropagation();mtCIStop();return}
+ if(playing||!events.length||practising())return;
+ e.preventDefault();e.stopImmediatePropagation();mtGo();
+},true);
+window.SCMetro={now:mtNow,bpmAt:mtBpmAt,levels:mtLv,beatText:mtBeatTxt,label:mtLabel,measureAt:mtMI,q:mtQ,go:mtGo,counting:()=>!!mtCI};
 }
 
 /* ===================== Metronome studio (Dec 2026) =====================
@@ -11889,7 +11927,7 @@ const HELP=[
  ['#scrail [data-rk="fast"],[data-pct="5"]','Faster','Speeds the music up by 5%.'],
  ['#scrailbpm,#bpm','Speed','Beats per minute. Type a number, or use − and +.'],
  ['#scrail [data-rk="tempo"]','Speed and metronome','Change the speed and turn the metronome on or off.'],
- ['#scrail [data-rk="metro"],#metro','Metronome','A click that follows the piece’s time signature and speed.'],
+ ['#scrail [data-rk="metro"],#metro','Metronome','Tick it for a click all through the piece. Leave it unticked for one bar of count-in, then just the music. It follows the piece’s time signature and speed.'],
  ['#scvzmic','Listen','Turns on the microphone so the coach can hear you. Nothing leaves this device.'],
  ['#scvzsz','Size','Makes the intonation display smaller or bigger.'],
  ['#scvz','Intonation','Shows how in tune you are. Above the middle is sharp (too high), below is flat (too low). Try to stay in the green band.',G('intonation')],

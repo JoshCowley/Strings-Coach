@@ -83,6 +83,8 @@ These were tested in a simulated browser only. They have not been checked on scr
 - Looped bars are now highlighted with a translucent turquoise watercolour stroke (they had been showing as a solid black block).
 - The practice Looper (formerly the mistake looper) moves on after its set number of repeats instead of replaying the same bars. Students can skip a loop, and skips are listed in the summary for the teacher.
 - The metronome button on the bottom ribbon is now a tick box. Pressing Play gives one bar of count-in in the piece's time signature and speed; ticked, the click then carries on through the whole piece, and unticked you hear just the music. Pressing Play again during the count-in cancels it.
+- The metronome only clicks while the music plays, on the playback's own beats, so it stays in time through speed and tempo changes. Every count-in (Play, Marked play-through and the Looper) uses that same beat, and a count-in from the middle of a bar keeps the bar's pattern.
+- The Looper's close button reads Skip ✕ while a loop is waiting or running. Pressing it (or Esc) skips the loop, closes the Looper and lists the skip in the summary for the teacher.
 
 These were tested in a simulated browser only. They have not been checked on screen, by touch, or by ear yet.
 

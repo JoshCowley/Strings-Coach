@@ -3845,6 +3845,7 @@ function prDone(){presFade(false);
  prMsg(h);
 }
 function countIn(){
+ if(window.SCMetro&&SCMetro.countIn)return SCMetro.countIn();
  return new Promise(res=>{
   audio();const e0=events[0],e1=events.find(e=>e.q>e0.q+1e-6);
   const spq=e1?(e1.t-e0.t)/(e1.q-e0.q):.6,beat=Math.max(.25,spq/rate()),M=song.measures&&song.measures[0],nb=M?Math.round(M.len)||4:4;
@@ -10434,7 +10435,22 @@ function ixBrush(cx,cy,L,H,r,w){const N=Math.max(10,Math.min(60,Math.round(L/12)
  sk.slice(-8).forEach(x=>add.push(`  Skipped ${x.d}: ${x.piece||'Untitled'}, bars ${String(x.bars||'').replace(/-/g,'–')}${x.of?` (after ${x.done||0} of ${x.of} repeats${x.left>1?', '+x.left+' sections left':''})`:` (after ${x.passes||0} pass${x.passes===1?'':'es'})`}`));
  if(sk.length>8)add.push(`  …and ${sk.length-8} earlier skip${sk.length-8>1?'s':''}`);
  L.splice(Math.max(3,L.length-2),0,...add);return L.join('\n')}catch(_){return t}}}
-const ixLD0=loopDraw;loopDraw=function(){const r=ixLD0.apply(this,arguments);try{loopHL()}catch(_){}return r};
+const ixLD0=loopDraw;loopDraw=function(){const r=ixLD0.apply(this,arguments);try{loopHL()}catch(_){}try{lxSync()}catch(_){}return r};
+/* the Looper's X (and Esc) is the skip: it stops the loop, ends a pending loop and notes the skip for the teacher */
+function lxSkippable(){const P=LP.plan;return P?!P.done:!!(LP.on||LP.passes.length)}
+function lxSync(){const b=IX$('ixloopp')&&IX$('ixloopp').querySelector('[data-ixclose]');if(!b)return;const k=lxSkippable();
+ b.classList.toggle('ixxskip',k);b.textContent=k?'Skip ✕':'✕';
+ b.setAttribute('aria-label',k?'Skip the loop and close the Looper':'Close Looper');
+ if(k)b.dataset.help='Skip the loop|Stops the loop and closes the Looper. Each skip is listed in the practice summary for your teacher.';else delete b.dataset.help}
+function loopExit(){
+ const P=LP.plan;
+ if(P&&!P.done){planEnd(true);ixClose('ixloopp');try{prMsg('<b>Loop skipped.</b> You can play the whole piece now. Your teacher will see the skip in your practice summary.',true)}catch(_){}return}
+ if(!P&&(LP.on||LP.passes.length)){loopLog({skip:true,bars:`${LP.b0+1}-${LP.b0+LP.nb}`,passes:LP.passes.length});if(LP.on)loopStop();LP.passes=[];LP.last=null;ixClose('ixloopp');
+  try{prMsg('<b>Looper skipped.</b> Your teacher will see the skip in your practice summary.',true)}catch(_){}return}
+ if(P)LP.plan=null;if(LP.on)loopStop();ixClose('ixloopp')}
+IX$('ixloopp').addEventListener('click',e=>{if(!ixC(e,'[data-ixclose]'))return;e.stopPropagation();e.preventDefault();loopExit()},true);
+addEventListener('keydown',e=>{if(e.key!=='Escape'||!IX$('ixloopp')||IX$('ixloopp').hidden)return;e.stopPropagation();e.preventDefault();loopExit()},true);
+document.head.insertAdjacentHTML('beforeend','<style>#ixloopp .cphead [data-ixclose]{min-width:44px;min-height:44px;font-size:20px;font-weight:700;border:2px solid var(--line);border-radius:10px}#ixloopp .cphead .ixxskip{font-size:16px;padding:0 12px;border-color:var(--acc);color:var(--acc)}</style>');
 const ixCl0=ixClose;ixClose=function(id){const r=ixCl0.apply(this,arguments);if(id==='ixloopp')try{loopHL()}catch(_){}return r};
 function loopStart(){
  if(PR.running)prStop(true);
@@ -11361,10 +11377,7 @@ metroTick=function(){
    if(b.cmp&&!b.lvl&&b.dt/rate()<.3)continue; /* fast 6/8, 9/8, 12/8: main beats only */
    if(at>ac.currentTime-.01)click(Math.max(at,ac.currentTime),b.lvl!=null?b.lvl:b.acc)}
   return}
- if(!practising()){mFree=null;return}
- const F=mtNow();
- if(!mFree||mFree.key!==F.key){const nx=mFree&&mFree.next>ac.currentTime?mFree.next:ac.currentTime+.05;mFree={next:nx,n:0,key:F.key}}
- while(mFree.next<ac.currentTime+.2){const b=mFree.n%F.beats,lv=F.L[b]||0;if(!(F.cmp&&!lv&&F.per<.3))click(mFree.next,lv);mFree.next+=F.per;mFree.n++}
+ mFree=null; /* the tick box never runs a click of its own: clicks only come from the playback's beats */
 };
 /* the ribbon's metronome button says what it follows */
 document.head.insertAdjacentHTML('beforeend',`<style id="mtcss">
@@ -11383,27 +11396,46 @@ function mtLabel(){
  const F=mtNow(),T=mtBeatTxt(F),sig=F.none?'':F.key,on=!!(MT$('metro')||{}).checked,key=sig+'|'+T.s+'|'+on;if(b.getAttribute('aria-checked')!==String(on))b.setAttribute('aria-checked',String(on));if(key===mtLast&&b.querySelector('.mtsig'))return;mtLast=key;
  b.setAttribute('role','checkbox');
  b.innerHTML='<span class="mtbox" aria-hidden="true"></span>Metronome'+(sig?` <span class="mtsig">${sig}</span>`:'');
- const t=(on?'Metronome ticked: one bar of count-in, then a click all through the piece':'Metronome not ticked: one bar of count-in, then just the music')+(F.none?'.':`. It follows the piece here, ${F.key} time at ${T.w} a minute. Beat 1 is the highest click.`);
+ const t=(on?'Metronome ticked: one bar of count-in, then a click in time with the music all through the piece':'Metronome not ticked: one bar of count-in, then just the music')+(F.none?'.':`. It follows the piece here, ${F.key} time at ${T.w} a minute. Beat 1 is the highest click.`);
  b.title=t;b.setAttribute('aria-label',t);
  const m=MT$('metro');if(m){const l=m.closest('label');if(l)l.title=t}
 }
 setInterval(()=>{try{mtLabel()}catch(_){}},300);
-/* Metronome tick box (Dec 18): ticked = a click all through the piece; unticked = one bar of count-in, then just the music.
-   Both start with one bar of count-in in the piece's own time signature and speed at the cursor. */
+/* Metronome tick box (Dec 18, v2): the tick box never runs a click of its own. Clicks only come from the playback's own beat
+   positions (metroBeats), so they stay in time with the music, tempo changes included. Every play-through starts with one bar
+   of count-in on that same beat grid: ticked, the click carries on through the piece; unticked, you hear just the music.
+   The count-in for Marked play-through and the Looper uses the same grid. */
+function mtPlan(pos){
+ if(!metroBeats.length)buildBeats();const B=metroBeats;if(!B.length||!ac)return null;
+ let k=B.findIndex(b=>b.t>=pos-1e-6);if(k<0)k=B.length-1;
+ let j0=k;while(j0>0&&B[j0].lvl!==2)j0--;let j1=j0+1;while(j1<B.length&&B[j1].lvl!==2)j1++;
+ const n=Math.max(1,j1-j0),dt=B[k].dt,r=rate(),list=[];
+ for(let j=n;j>=1;j--){const t=B[k].t-j*dt,p=j0+(((k-j-j0)%n)+n)%n,lvl=B[p]?B[p].lvl||0:0;list.push({t,lvl,skip:!!(B[k].cmp&&!lvl&&dt/r<.3)})}
+ const T0=ac.currentTime+.12+(pos-list[0].t)/r;
+ for(const c of list)c.at=T0+(c.t-pos)/r;
+ return{T0,list,n:list.filter(c=>!c.skip).length};
+}
+function mtRunPlan(P,each,done){let i=0;const tm=setInterval(()=>{
+  if(each&&each()===false){clearInterval(tm);return}
+  while(i<P.list.length&&P.list[i].at<ac.currentTime+.12){const c=P.list[i++];if(!c.skip)click(Math.max(c.at,ac.currentTime),c.lvl)}
+  if(i>=P.list.length&&ac.currentTime>=P.T0-.06){clearInterval(tm);done()}},20);return tm}
 let mtCI=null;
 function mtCIStop(){if(!mtCI)return;clearInterval(mtCI.tm);mtCI=null;try{syncPlay()}catch(_){}}
 async function mtGo(){
  if(!events.length)return;
  if(off>=dur-.05){off=0;setCur(0);off=0}
  if($('snd').checked){audio();const b=banks[inst.id]||{};if(b.state==='loading'){$('play').textContent='Loading…';await b.p}}
- audio();if(!ac){await play();return}
+ audio();const P=ac?mtPlan(off):null;if(!P){await play();return}
  if(typeof presFade==='function')presFade(true);
- const F=mtNow(),t=ac.currentTime+.12,down=t+F.beats*F.per,me={tm:0,i:0,down};mtCI=me;
- $('play').textContent='Count-in…';
- me.tm=setInterval(()=>{if(mtCI!==me)return;
-  while(me.i<F.beats&&t+me.i*F.per<ac.currentTime+.12){const lv=F.L[me.i]||0,at=t+me.i*F.per;if(!(F.cmp&&!lv&&F.per<.3))click(Math.max(at,ac.currentTime),lv);me.i++}
-  if(ac.currentTime>=down-.06){clearInterval(me.tm);mtCI=null;play().then(()=>{if(playing&&ac)t0=Math.max(ac.currentTime,down)})}},20);
+ const me={tm:0};mtCI=me;$('play').textContent='Count-in…';
+ me.tm=mtRunPlan(P,()=>mtCI===me,()=>{mtCI=null;play().then(()=>{if(playing&&ac)t0=Math.max(ac.currentTime,P.T0)})});
 }
+/* Marked play-through and the Looper: same count-in (the page's countIn() hands over to this, so its recording wrapper stays), on the playback's beat grid, from the position they start at (off) */
+function mtCountIn(){return new Promise(res=>{
+ audio();const P=ac?mtPlan(off):null;if(!P){res(ac?ac.currentTime:0);return}
+ try{prMsg(`Count-in: ${P.n} beats…`)}catch(_){}
+ mtRunPlan(P,()=>{if(typeof PR!=='undefined'&&!PR.running){res(P.T0);return false}},()=>res(P.T0));
+})}
 const mtStop0=stop;stop=function(){mtCIStop();return mtStop0.apply(this,arguments)};
 document.addEventListener('click',e=>{
  const p=$('play');if(!p||!e.target||!(e.target===p||p.contains(e.target)))return;
@@ -11420,7 +11452,7 @@ document.addEventListener('keydown',e=>{
  if(playing||!events.length||practising())return;
  e.preventDefault();e.stopImmediatePropagation();mtGo();
 },true);
-window.SCMetro={now:mtNow,bpmAt:mtBpmAt,levels:mtLv,beatText:mtBeatTxt,label:mtLabel,measureAt:mtMI,q:mtQ,go:mtGo,counting:()=>!!mtCI};
+window.SCMetro={now:mtNow,bpmAt:mtBpmAt,levels:mtLv,beatText:mtBeatTxt,label:mtLabel,measureAt:mtMI,q:mtQ,go:mtGo,counting:()=>!!mtCI,plan:mtPlan,countIn:mtCountIn};
 }
 
 /* ===================== Metronome studio (Dec 2026) =====================

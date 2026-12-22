@@ -88,6 +88,12 @@ These were tested in a simulated browser only. They have not been checked on scr
 
 These were tested in a simulated browser only. They have not been checked on screen, by touch, or by ear yet.
 
+## Changed 21 December 2026
+
+- The help pop-ups no longer appear by themselves. Hover and press-and-hold help, the note fingering cards and the automatic tour offer now start switched off, also on devices that had saved them as on. Help mode (the ? button or F1), Help › Take the tour and the developer page still work when asked for, and the Help menu can switch the pop-ups back on.
+
+This was tested in a simulated browser only. It has not been checked on screen yet.
+
 ## Credits and licences
 
 - 3D instruments (CC BY 4.0): “Cello” by VM-Models and “Old Double Bass Low Poly Decimated” by Musicmastermatt, on Sketchfab. Textures resized, strings replaced, scaled to real string lengths.

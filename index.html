@@ -1866,7 +1866,7 @@ const CoachFB=(()=>{
        :(s>0?'Low notes go sharp when the mouth stays tight. Open the throat and drop the jaw a little for the bottom of the range.':'Low notes sag when the air gets lazy. Keep the air moving and the corners firm right down to the bottom.')):fixPitch(s,c)+'.')
      :g.kind==='all'?cap(fixPitch(s,c))+'.':g.kind==='string'?`On ${g.label}, ${fixPitch(s,c)}.`:`When this finger lands, ${fixPitch(s,c)}.`;
     const title=g.kind==='all'?`Your intonation leans ${dirW(g.m)}`:g.kind==='register'?`${cap(g.label)} sit ${how}`:`${cap(g.label)} ${g.kind==='shift'?'land':g.kind==='string'?'runs':'tends to land'} ${how}`;
-    out.focus.push({key:'pitch-'+g.key,pri:g.kind==='all'?60:70,guide:g.kind==='shift'?'shifting':'intonation',tool:c.bowed||c.wind?'tool:drone':undefined,title,
+    out.focus.push({key:'pitch-'+g.key,pri:g.kind==='all'?60:70,guide:g.kind==='shift'?'shifting':'intonation',tool:c.bowed||c.wind?'cx-tunekey':undefined,title,
      heard:`${groupNotesW(g)} sounded ${how}.`,
      why:g.kind==='all'&&c.bowed?'When everything leans the same way it’s usually the whole hand frame sitting slightly out of place, not one finger.':g.kind==='all'&&c.wind?'When everything leans the same way it’s usually the tuning or the way the mouth and air are set, not any one note.':g.kind==='all'?'When everything leans the same way it’s usually the tuning or finger pressure, not any one note.':'Because it happens in the same place each time, it’s a habit, and a short focused drill will fix it.',
      try:(g.kind==='all'?(c.bowed?`Before you play, set your hand frame against the open strings: ${fixPitch(s,c)}.`:c.wind?`Check your tuning note first (${isTpt(c)?'main tuning slide':'mouthpiece on the neck cork'}), then ${fixPitch(s,c)}.`:hint):hint)+drone(c),
@@ -1874,7 +1874,7 @@ const CoachFB=(()=>{
    /* no single direction but scattered: consistency is the issue */
    const spread=sd(P.map(p=>p.c));
    if(!picked.length&&P.length>=6&&spread>c.tolC*FT.spreadC&&Math.abs(allM)<FT.biasC)
-    out.focus.push({key:'pitch-spread',pri:55,guide:'intonation',tool:c.bowed||c.wind?'tool:drone':undefined,title:'Make the intonation consistent',heard:'Some notes were sharp and some flat, with no lean either way, so the tuning wandered from note to note.',
+    out.focus.push({key:'pitch-spread',pri:55,guide:'intonation',tool:c.bowed||c.wind?'cx-tunekey':undefined,title:'Make the intonation consistent',heard:'Some notes were sharp and some flat, with no lean either way, so the tuning wandered from note to note.',
      why:c.wind?'A scatter like this usually means the air and mouth shape change from note to note.':'A scatter like this usually means the hand hasn’t settled into a frame yet, rather than a single habit.',
      try:c.bowed?'Practise the passage slowly, stopping on each note to check it against an open string or the drone before moving on.':c.wind?'Play the passage slowly over a drone with one steady stream of air, and keep the mouth shape the same from note to note.':'Play slowly with even, light finger pressure, right behind each fret.',
      num:`Spread about ${Math.round(spread)} cents, average ${Math.round(allM)} cents.`,is:P.filter(p=>Math.abs(p.c)>c.tolC).map(p=>p.i)});
@@ -1914,7 +1914,7 @@ const CoachFB=(()=>{
      num:`${Math.round(Math.abs(drift.total))} ms ${faster?'ahead':'behind'} by the end${pct>=FT.tempoK*100?`; about ♩ = ${nb} instead of ${c.bpm}`:''}.`,
      is:T.filter(x=>Math.sign(x.d-bias)===Math.sign(drift.total)).slice(-6).map(x=>x.i)});timed=true}
    else if(Math.abs(bias)>=tol*FT.biasMsK&&lean(T.map(x=>x.d),Math.sign(bias))>=FT.LEAN){const early=bias<0,k=Math.round(lean(T.map(x=>x.d),Math.sign(bias))*T.length);
-    out.focus.push({key:'bias',pri:62,tool:'ms-open',title:early?'Don’t rush: let each beat arrive':'Stay with the beat: you were dragging behind it',
+    out.focus.push({key:'bias',pri:62,tool:'cx-rhythm',title:early?'Don’t rush: let each beat arrive':'Stay with the beat: you were dragging behind it',
      heard:`${cap(shareW(k,T.length))} note came in ${early?'ahead of':'behind'} the beat, ${beatW(bias,c.bpm)} ${early?'early':'late'}.`.replace(/^(Most|Some|About half of the) note came/,'$1 notes came'),
      why:early?'Arriving ahead of the beat is the most common sign of rushing: the music sounds hurried and the long notes get squeezed.':'Arriving behind the beat usually means each note is being found just before it’s played.',
      try:early?'Count the rests and long notes out loud; give each note its full value before moving on.':'Look one note ahead in the music, and have the next finger ready before the beat arrives.',
@@ -1923,14 +1923,14 @@ const CoachFB=(()=>{
     const after=T.filter(x=>x.i>0&&fg[x.i-1]&&fg[x.i-1].d>=md*1.8&&fg[x.i-1].d>=.6);
     const longs=A.notes.filter((nn,i)=>nn&&!nn.silent&&fg[i]&&fg[i].d>=Math.max(md*1.8,.6)),cut=longs.filter(nn=>nn.art==='short');
     if(!timed&&after.length>=FT.MIN&&mean(after.map(x=>x.d))<=-Math.max(60,tol*.5)&&lean(after.map(x=>x.d),-1)>=FT.LEAN){
-     out.focus.push({key:'long',pri:58,guide:'phrasing',title:'Give the long notes their full value',heard:`After the long notes you moved on too soon${cut.length?', and some long notes stopped sounding before their time was up':''}.`,
+     out.focus.push({key:'long',pri:58,guide:'phrasing',tool:'cx-rhythm',title:'Give the long notes their full value',heard:`After the long notes you moved on too soon${cut.length?', and some long notes stopped sounding before their time was up':''}.`,
       why:'Long notes feel longer than they are, so it’s tempting to move on before the count is finished.',try:'Count every beat of the long notes out loud (or tap your foot), and keep the sound alive until the count is done.',
       num:`${Math.round(lean(after.map(x=>x.d),-1)*after.length)} of ${after.length} notes after a long note came in early${cut.length?`; ${cut.length} long notes cut short`:''}.`,is:after.map(x=>x.i-1)});timed=true}
     else if(cut.length>=FT.MIN&&cut.length/Math.max(1,longs.length)>=.5){
      out.focus.push({key:'cut',pri:45,guide:'articulation',title:'Sustain the long notes (sostenuto)',heard:'Several long notes stopped sounding well before the next note was due, so the line had holes in it.',
       why:'Unless the music asks for a gap, a long note should sing right up to the next one.',try:c.wind?'Breathe before the long note, and keep the air moving right through to its end.':c.bowed?'Plan the bow so there’s enough left for the whole note, and keep it moving until the next note starts.':'Keep the fretting finger down and let the string ring until the next note is played.',
       num:`${cut.length} of ${longs.length} long notes cut short.`,is:cut.map(nn=>nn.i)})}}
-   if(!timed&&spr>tol*FT.spreadMsK){out.focus.push({key:'pulse',pri:50,tool:'ms-open',title:'Steady the pulse',heard:`The notes wandered either side of the beat, typically by ${beatW(spr,c.bpm)}, without settling into a steady pulse.`,
+   if(!timed&&spr>tol*FT.spreadMsK){out.focus.push({key:'pulse',pri:50,tool:'cx-rhythm',title:'Steady the pulse',heard:`The notes wandered either side of the beat, typically by ${beatW(spr,c.bpm)}, without settling into a steady pulse.`,
      why:'An uneven pulse usually comes from slowing for hard notes and catching up on easy ones.',try:'Play the passage with the metronome at a slower tempo, then raise the tempo a few clicks at a time.',
      num:`Spread about ${Math.round(spr)} ms, average ${Math.round(bias)} ms.`,is:T.filter(x=>Math.abs(x.d)>tol).map(x=>x.i)});timed=true}
    if(!timed&&Math.abs(bias)<tol*.3&&spr<tol*.7)out.wins.push('Your rhythm was steady and right with the beat.');
@@ -4868,13 +4868,13 @@ function fbCtx(t){const I=INST[t.inst]||inst,same=t.piece===pieceKey(),tol=t.tol
   prev:prev&&prev.n===t.res.length?{n:prev.n,ok:prev.ok}:null,chord:i=>same&&events[i]?new Set(events[i].ms).size>1:false}}
 function fbOf(t){if(!t||!t.res)return null;if(t._fb)return t._fb;try{const f=windFB(t,CoachFB.build(t,fbCtx(t)));Object.defineProperty(t,'_fb',{value:f,enumerable:false,writable:true});return f}catch(e){console.error(e);return null}}
 function fbNote(t,i){try{return windFB(t,CoachFB.noteText(t,fbCtx(t),i))}catch(e){return null}}
-function fbHtml(t){const F=fbOf(t);if(!F)return '';const bw=i=>t.bars?t.bars[i]:'',num=window.SCCreate?SCCreate.fbNumOn():false;
+function fbHtml(t){const F=fbOf(t);if(!F)return '';try{window.__scFBTake={t,c:fbCtx(t)}}catch(_){}const bw=i=>t.bars?t.bars[i]:'',num=window.SCCreate?SCCreate.fbNumOn():false;
  const TOOLN={'ms-open':'Open the Metronome studio','cx-bow':'Open the bow mirror','cx-bowgame':'Play the contact-point game'},GN=window.SCGuides&&SCGuides.names||{};
  const acts=f=>{const b=[];if(f.guide&&GN[f.guide])b.push(`<button type="button" data-guide="${f.guide}">Open the ${esc(GN[f.guide].toLowerCase())} guide</button>`);{const tn=f.tool&&(TOOLN[f.tool]||(window.SCBowMirror&&SCBowMirror.toolName&&SCBowMirror.toolName(f.tool)));if(tn)b.push(`<button type="button" data-fbtool="${esc(f.tool)}">${esc(tn)}</button>`)};return b.length?`<p class="cofbact">${b.join('')}</p>`:''};
  const item=f=>`<li><p class="cofbt"><b>${esc(f.title)}.</b> ${esc(f.heard)}${f.num?` <span class="cofbn">(${esc(f.num)})</span>`:''}</p><p class="small">${esc(f.why)}</p><p><i>Try this:</i> ${esc(f.try)}</p>${acts(f)}${f.is&&f.is.length?`<p class="cofbg">${[...new Set(f.is)].slice(0,4).map(i=>`<button type="button" data-go="${i}">Bar ${esc(bw(i))} · ${esc(t.names[i]||'')}</button>`).join('')}</p>`:''}</li>`;
  return `<section class="cofb${num?' shownum':''}" aria-label="Coach’s feedback"><p class="cofbh">${esc(F.headline)}</p><p class="cofbtog"><label><input type="checkbox" data-fbnum ${num?'checked':''}> Show the measurements</label></p>
  ${F.wins.length?`<h3>What went well</h3><ul class="cofbw">${F.wins.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}
- ${F.focus.length?`<h3>Work on next</h3><ol class="cofbl">${F.focus.map(item).join('')}</ol>`:''}
+ ${F.focus.length?`<h3>Work on next</h3><ol class="cofbl">${F.focus.map(item).join('')}</ol>`:''}${window.SCTakePlan&&F.focus.length?'<p class="cofbact"><button type="button" data-fbtool="cx-plan">Make a 10-minute practice plan from this take</button></p>':''}
  ${F.more.length?`<details class="cofbm"><summary>Also noticed (${F.more.length})</summary><ol class="cofbl">${F.more.map(item).join('')}</ol></details>`:''}
  <details class="cofbm"><summary>What the microphone can’t judge</summary><ul>${F.limits.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></details></section>`}
 function fbAfterRun(t){const F=fbOf(t);if(!F)return;const f=F.focus[0];
@@ -6281,6 +6281,10 @@ SQ_PIECES.push(
    w=Object.assign({},pz,{S,gen:undefined,P:undefined,f,windv:1});
   if(pz.for==='winds'){SQ_PIECES[SQ_PIECES.indexOf(pz)]=w}
   else{Object.assign(w,{id:pz.id+'-w',poid:pz.id,for:'winds'});if(pz.slot==='T'){w.only=['altosax','trumpet'];if(!pz.only)pz.only=STR}SQ_PIECES.push(w)}}}
+/* ===== Alto sax pieces in ABRSM saxophone keys (Dec 23 curriculum round 16): Preliminary slot C (written D minor) and the Grade 1 study
+   (written G major). No key from ABRSM's Grade 1 saxophone scales fitted the shared pieces in the sax's range there, so the sax gets its own. They are added after the wind versions are made, since they already have their breathing rests. ===== */
+SQ_PIECES.push({"id": "pr-csx", "g": "prelim", "slot": "C", "for": "altosax", "t": "Willow Song", "style": "Folk-style song in a minor key", "term": "Andante", "mode": "min", "ts": [4, 4], "bpm": 72, "form": ["A", "B", "A2"], "formName": "A B A", "pref": {"": ["F"]}, "f": "Written D minor, the minor key in ABRSM’s Grade 1 saxophone scales: one flat (B♭), and a C♯ at the end of each half that leads home to D. Breathe in every rest.", "th": ["D minor shares its key signature (one flat) with F major, its relative major.", "The C♯ is the raised 7th of the harmonic minor: it pulls up to the tonic, D.", "Each phrase is two bars long and ends with a rest, so there is always time to breathe."], "S": {"A": "@mp 1h 3h | 5h. rq | 4q 3q 2q 3q | 1h. rq | 3q 4q 5q 3q | 4h. rq | 3q 2q 1q #7,q | 1h. rq |", "B": "@mf 5h 6h | 5h. rq | 4q 5q 6q 5q | 3h. rq | 4h 3h | 2h. rq | 3q 2q 1q 2q | #7,h. rq |", "A2": "@mp 1h 3h | 5h. rq | 4q 3q 2q 3q | 1h. rq | @< 3q 4q 5q 6q | 5h. rq @= | @> 4q 3q 2q #7,q | 1w @= |"}},{"id": "g1-tsx", "g": "g1", "slot": "T", "for": "altosax", "only": ["altosax"], "t": "Study in even quavers (saxophone)", "style": "Technical study", "term": "Moderato", "mode": "maj", "ts": [4, 4], "bpm": 80, "form": ["A", "B"], "formName": "Study", "pref": {"": ["B♭"]}, "f": "Written G major, one of ABRSM’s Grade 1 saxophone keys. Count “1 and 2 and”: every quaver the same length and weight, tongued lightly, and breathe in each rest.", "th": ["Two quavers fill one crotchet beat.", "Scale steps alternate with broken chords, the notes of the G major arpeggio.", "The study stays between written D and E, the range of a Grade 1 saxophonist."], "S": {"A": "@mf 1e 2e 3e 4e 5e 4e 3e 2e | 1e 3e 5e 3e 1q rq | 2e 3e 4e 5e 6e 5e 4e 3e | 2e 4e 6e 4e 2q rq | 5,e 6,e 7,e 1e 2e 1e 7,e 6,e | 5,e 7,e 2e 7,e 5,q rq | 4e 3e 2e 1e 7,e 1e 2e 7,e | 1h rh |", "B": "@p 5e 4e 3e 2e 1e 2e 3e 4e | 5e 3e 1e 3e 5q rq | 6e 5e 4e 3e 2e 3e 4e 5e | 6e 4e 2e 4e 6q rq | @< 5e 4e 3e 2e 1e 7,e 6,e 5,e | @f 6,e 7,e 1e 2e 3e 4e 5e 3e | 2e 3e 4e 2e 7,e 1e 2e 7,e | 1h rh |"}});
+{const t=SQ_PIECES.find(p=>p.id==='g1-t');if(t)t.only=(t.only||['violin','viola','cello','bass','guitar','altosax','trumpet']).filter(x=>x!=='altosax')} /* round 16: the sax has its own Grade 1 study */
 {const t=SQ_PIECES.find(p=>p.id==='g4-t');if(t&&t.only)t.only=t.only.filter(x=>x!=='bass')} /* round 11: the bass has its own Grade 4 study */
 for(const pz of SQ_PIECES)if(!pz.P){pz.P=sqParse(pz);SQ_ERR.push(...pz.P.err)}
 /* which piece each instrument plays in each slot: its own first, then its family's (strings or winds), then the shared one */
@@ -6328,8 +6332,8 @@ const sqKeyList=(id,g)=>{const K=SQ_KEYS[id]&&SQ_KEYS[id][g];return K?`${K[0].sp
 /* the piece loader: like loadStep, but with dynamics, slurs, staccato, rests and an upbeat */
 function sqLoad(g,i){presFade(false);const st=PATHS[inst.id][g][i],pz=st.pz,P=pz.P,pl=windPl(pz,st.pl);stop();if(PR.running)prStop(true);
  PATH.step={g,i};$('plevel').value=GRADES[g].lv;
- const notes=sqBuild(pz,P,pl),endQ=Math.ceil(P.endQ/P.barQ-1e-6)*P.barQ;
- setSong({title:st.t,parts:[{name:st.t,notes,dyn:P.dyn.map(d=>Object.assign({},d))}],measures:buildMeasures(endQ,[{q:0,beats:pz.ts[0],bt:pz.ts[1]}],[{q:0,fifths:pl.fifths}])});
+ const notes=sqBuild(pz,P,st.pl),endQ=Math.ceil(P.endQ/P.barQ-1e-6)*P.barQ;
+ setSong({title:st.t,parts:[{name:st.t,notes,dyn:P.dyn.map(d=>Object.assign({},d))}],measures:buildMeasures(endQ,[{q:0,beats:pz.ts[0],bt:pz.ts[1]}],[{q:0,fifths:st.pl.fifths}])});
  setRate(1);$('oct').value='0';rebuild();
  $('pmode').value='mark';$('pmode').dispatchEvent(new Event('change'));
  prMsg(`<b>${esc(st.t)}</b> · ${esc(pz.style)} in ${esc(pl.name)}, ${pz.ts[0]}/${pz.ts[1]}, ${P.bars} bars, ${esc(pz.term)}. ${esc(pz.f)}<br>Learn it a section at a time with <b>Wait for me</b>, then pass it in <b>Marked play-through</b>: ${GRADES[g].pass}% of notes green at ♩ = ${pz.bpm}, ${GRADES[g].lv} level. The theory questions on this piece are under <b>Theory for ${esc(GRADES[g].n)}</b> in the Learning path.`);
@@ -7509,7 +7513,7 @@ function rhythmBars(g,ts,bars){const six=ts[1]===8,bl=ts[0]*4/ts[1],out=[];
    C=C.filter(c=>{const L=cellLen(c);if(L>=2&&!six&&pos%2)return false;if(L===1.5&&!six&&pos%1)return false;if(b===0&&pos===0&&typeof c[0]==='string')return false;return true});
    const c=rnd(C.length?C:[[left]]);c.forEach(x=>bar.push(x));left-=cellLen(c)}
   out.push(bar)}return out}
-function srMake(id,g){const S=SRS[g],K=KEYS[id][g],minor=g!=='prelim'&&Math.random()<.3,tn=rnd(K[minor?1:0].split(' ')),pc=pcOf(tn),iv=minor?(g==='g1'?NMIN:HMIN):MAJ;
+function srMake(id,g){const S=SRS[g],K=KEYS[id][g],minor=g!=='prelim'&&Math.random()<.3,tn=rnd(K[minor?1:0].split(' ')),pc=pcOf(tn),iv=minor?(g==='g1'||(g==='g2'&&SRB.includes(id))?NMIN:HMIN):MAJ;
  const fifths=fixF(minor?FIF[(pc+3)%12]:FIF[pc],tn),tL='CDEFGAB'.indexOf(tn[0]),ts=rnd(S.ts),[lo,hi]=RANGE[id][g],ctr=lo+(hi-lo)*.42;
  const semi=s=>iv[((s%7)+7)%7]+12*Math.floor(s/7);
  /* the tonic octave that keeps the whole melody in range; on small ranges (double bass) the melody's span narrows to fit */
@@ -7534,16 +7538,48 @@ function srMake(id,g){const S=SRS[g],K=KEYS[id][g],minor=g!=='prelim'&&Math.rand
   const MJ={'-7':'C♭','-6':'G♭','-5':'D♭','-4':'A♭','-3':'E♭','-2':'B♭','-1':'F',0:'C',1:'G',2:'D',3:'A',4:'E',5:'B',6:'F♯',7:'C♯'},MN={'-7':'A♭','-6':'E♭','-5':'B♭','-4':'F','-3':'C','-2':'G','-1':'D',0:'A',1:'E',2:'B',3:'F♯',4:'C♯',5:'G♯',6:'D♯',7:'A♯'};
   keyN=(minor?MN:MJ)[wf]+(minor?' minor':' major')}}
  return{title:`Sight-reading: ${LGN[g]} in ${keyN}, ${ts.join('/')}`,notes,ts,fifths:cf,wfifths:fifths,endQ:q,bars:S.bars,keyN,g,bpm:Math.round(bpm/(ts[1]===8?1.5:1)),six:ts[1]===8}}
+/* ABRSM's sight-reading parameters for bowed strings (syllabus from 2024; Dec 23 curriculum round 15). For violin, viola, cello and
+   double bass the exercises now follow ABRSM grade by grade: length, time signatures, dynamics (f and p from Grade 1; mp and hairpins
+   from Grade 2; pp and ff from Grade 4), two-note slurs from Grade 2, staccato from Grade 3, and accidentals in minor keys from Grade 3.
+   ABRSM gives no tempos, so the speeds stay as they were. Not yet: ties, pizzicato, hooked bowing, accents, anacrusis, triplets,
+   5/8 and 7/8. Wind and guitar exercises are unchanged (their syllabuses' sight-reading tables haven't been checked). */
+const SRB=['violin','viola','cello','bass'];
+const SRAB=(()=>{const T1=[[4,4],[3,4],[2,4]],T4=T1.concat([[6,8]]),T6=T4.concat([[9,8],[5,4]]),T7=T6.concat([[7,4]]),T8=T7.concat([[12,8]]),
+  D2=['mf','f','p','mp'],D4=D2.concat(['pp','ff']);
+ return{prelim:{ts:[[4,4],[2,4]],bars:4,dyn:['mf'],say:'4 bars in 4/4 or 2/4, mf, separate bows'},
+  g1:{ts:T1,bars:4,dyn:['f','p'],sw:1,say:'4 bars, 3/4 as well, f and p'},
+  g2:{ts:T1,bars:8,dyn:D2,sw:1,hp:1,sl:.35,say:'8 bars, mp, hairpins and two-note slurs'},
+  g3:{ts:T1,bars:8,dyn:D2,sw:1,hp:1,sl:.35,st:.25,say:'8 bars, staccato, accidentals in minor keys'},
+  g4:{ts:T4,bars:8,dyn:D4,sw:1,hp:1,sl:.4,st:.25,say:'about 8 bars, 6/8, pp and ff'},
+  g5:{ts:T4,bars:12,dyn:D4,sw:1,hp:1,sl:.4,st:.25,say:'8 to 16 bars (12 here), simple syncopation'},
+  g6:{ts:T6,bars:12,dyn:D4,sw:1,hp:1,sl:.4,st:.25,say:'12 to 16 bars (12 here), 9/8 and 5/4'},
+  g7:{ts:T7,bars:16,dyn:D4,sw:1,hp:1,sl:.4,st:.25,say:'16 to 20 bars (16 here), 7/4'},
+  g8:{ts:T8,bars:16,dyn:D4,sw:1,hp:1,sl:.4,st:.25,say:'16 to 24 bars (16 here), 12/8'}}})();
+const srMake0=srMake;
+srMake=function(id,g){const A=SRAB[g];if(!SRB.includes(id)||!A)return srMake0(id,g);
+ const keep=SRS[g];SRS[g]=Object.assign({},keep,{ts:A.ts,bars:A.bars});let x;try{x=srMake0(id,g)}finally{SRS[g]=keep}
+ const bq=x.ts[0]*4/x.ts[1],N=x.notes,d0=rnd(A.dyn),dyn=[{k:'dyn',q:0,v:d0}];
+ if(A.sw&&Math.random()<.6){const h=Math.floor(x.bars/2),alt={f:'p',p:'f',mf:'p',mp:'f',pp:'mf',ff:'p'}[d0];dyn.push({k:'dyn',q:h*bq,v:alt})}
+ if(A.hp&&x.bars>=8){dyn.push({k:'wedge',q:bq,q1:3*bq-.1,v:'cresc'});dyn.push({k:'wedge',q:(x.bars-2)*bq,q1:x.bars*bq-.1,v:'dim'})}
+ dyn.sort((a,b)=>a.q-b.q);
+ const bar=q=>Math.floor(q/bq+1e-9);
+ if(A.sl)for(let i=0;i+2<N.length;i++){const a=N[i],b=N[i+1];if(a.sl||a.sle||b.sl||b.sle)continue;
+  if(Math.abs(b.q-(a.q+a.qd))>1e-6||bar(a.q)!==bar(b.q)||a.qd>1||b.qd>1||a.m===b.m||Math.abs(a.m-b.m)>2)continue;
+  if(Math.random()<A.sl){a.sl=1;b.sle=1;i++}}
+ if(A.st)for(let i=0;i+1<N.length;i++){const a=N[i];if(a.sl||a.sle||Math.abs(a.qd-1)>1e-6)continue;
+  if(Math.random()<A.st){const k=Math.random()<.6?2:1;let j=i;for(;j<Math.min(N.length-1,i+k);j++){const n=N[j];if(n.sl||n.sle||Math.abs(n.qd-1)>1e-6)break;n.stac=1;n.d=n.d/.92*.55}i=j}}
+ x.dyn=dyn;x.ab=`ABRSM ${LGN[g]} sight-reading for bowed strings: ${A.say}. In the exam you get half a minute to look first.`;
+ return x};
 function srLoad(){const g=curG(),id=curI(),x=srMake(id,g);SR.ex=x;
  try{PATH.step=null}catch(_){}
- try{setSong({title:x.title,parts:[{name:x.title,notes:x.notes}],measures:buildMeasures(x.endQ,[{q:0,beats:x.ts[0],bt:x.ts[1]}],[{q:0,fifths:x.fifths}])});setRate(1);$('oct').value='0';rebuild()}catch(e){say('Couldn’t make an exercise just now.',1);return}
+ try{setSong({title:x.title,parts:[{name:x.title,notes:x.notes,dyn:x.dyn||[]}],measures:buildMeasures(x.endQ,[{q:0,beats:x.ts[0],bt:x.ts[1]}],[{q:0,fifths:x.fifths}])});setRate(1);$('oct').value='0';rebuild()}catch(e){say('Couldn’t make an exercise just now.',1);return}
  ST.up(v=>{v.sr=v.sr||{};v.sr[id+'-'+g]=(v.sr[id+'-'+g]||0)+1});drawBody();say(x.title+' is under the music. Take 30 seconds to look before you play.')}
 function srLook(){clearInterval(SR.lt);SR.look=30;drawBody(true);SR.lt=setInterval(()=>{SR.look--;const el=L$('ltlook');if(el)el.textContent=SR.look>0?SR.look+' s':'Play it now';
  if(SR.look<=0){clearInterval(SR.lt);say('Time to play: keep going whatever happens, and keep the pulse steady.')}},1000)}
 function dSight(B){const g=curG(),x=SR.ex,n=(ST.get().sr||{})[curI()+'-'+g]||0;
  B.innerHTML=`<h2>Sight-reading</h2><p class="ltlead">A new short piece every time, written for your level on the ${IN[curI()].toLowerCase()}. Reading lots of easy music is how you build the patterns that make reading fast. Each exercise is generated here and loads under the music, with fingering, so you can use Wait for me or a Marked play-through on it.</p>
  <div class="ltrow">${gradeSel('ltgsr',g)}<button type="button" class="primary" data-lta="srnew">${x?'New exercise':'Make an exercise'}</button></div>
- ${x?`<p class="ltbig">${E(x.keyN)} · ${x.ts.join('/')} · ${x.bars} bars · ♩${x.six?'.':''} = ${x.bpm}</p>
+ ${x?`<p class="ltbig">${E(x.keyN)} · ${x.ts.join('/')} · ${x.bars} bars · ♩${x.six?'.':''} = ${x.bpm}</p>${x.ab?`<p class="small">${E(x.ab)}</p>`:''}
  <h3>1. Look for 30 seconds</h3><ul class="ltlist"><li>Key: which sharps or flats, and which finger pattern?</li><li>Time signature: count one bar out loud before you start.</li><li>Find the highest and lowest notes and any leaps.</li><li>Tap or clap the rhythm of the tricky bar.</li></ul>
  <div class="ltrow"><button type="button" data-lta="srlook">Start the 30-second look</button><span class="ltbig" id="ltlook" aria-live="polite">${SR.look>0?SR.look+' s':''}</span></div>
  <h3>2. Play it once without stopping</h3><p class="small">Keep the pulse going even after a slip; skip a note rather than going back. For marking, choose <b>Marked play-through</b> as the practice mode and press <b>Start</b>; the analysis shows what to fix.</p>
@@ -12534,7 +12570,7 @@ window.SCHelp={tip:tipShow,hide:tipHide,helpFor,noteCard,helpMode,tour:tourStart
       hold to undo). Off by default; only takes its keys while the Jam room is open or a loop is running, and never while typing.
    3. Feedback helpers: "Show the measurements" switch and the tool buttons in the coach's feedback.
    localStorage sc-create (settings and which cards are done; no sound, no names). No network. */
-{
+(()=>{ /* its own function scope: in a plain block, function declarations also land on window (sloppy mode) */
 const CX$=id=>document.getElementById(id),CXE=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const CXD={lvl:1,cat:'all',done:[],cur:null,recent:[],hf:false,keyA:'PageDown',keyB:'PageUp'};
 const CX=(()=>{try{return Object.assign({},CXD,JSON.parse(localStorage.getItem('sc-create')||'{}'))}catch(_){return Object.assign({},CXD)}})();
@@ -12676,7 +12712,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 
 (window.SCMenuQueue=window.SCMenuQueue||[]).push(['add',{menu:'Jam',id:'cx-cards',label:'Motif cards: composing challenges…',run:()=>cxOpen(),group:'Create',order:35,keywords:'composing compose creative challenge card game motif sequence inversion improvise ideas'}]);
 window.SCCreate={open:cxOpen,close:cxClose,draw:draw1,redraw:cxDraw,hfHtml,fbNumOn,cards:CARDS,_t:{CX,HF,example,swing,minor,hfA,hfB,hfUndo,hfActive,goTo}};
-}
+})();
 /* ---------- Layout (interface thread, 22 Dec 2026): Dorico-style zones round the music ----------
    Panels dock beside the music (wide screens) or below it (portrait tablets, phones) instead of covering it.
    Mode tabs Learn / Practise / Create choose which mode menus the menu bar shows (Dorico shows one mode menu at a time).
@@ -13149,18 +13185,410 @@ drawTool();sync();setTimeout(()=>{try{window.SCUI&&SCUI.refresh&&SCUI.refresh()}
 window.SCLayout={lineWidth:()=>lineWidth(),wrapped,setLines,state:()=>JSON.parse(JSON.stringify(S)),sync,mode:()=>S.mode,setMode,fromMenu,barFilter,windowItems,zoom,zoomApply,get zf(){return ZF},lesson,setMin,focus:focusToggle,reset,side:()=>SIDE,open:()=>ORDER.map(p=>p.id),active:()=>ACTIVE&&ACTIVE.id,_t:{S,DEF,MODES,QUICK,sizes,panels,titleOf}};
 }catch(err){console.error('Layout block',err)}})();
 
+/* ===================== Practice plan from a take (creative round 20) =====================
+   After a marked take, one short routine (about 10 minutes) across the coaches: a warm-up, the take's biggest rhythm spot, the scale degree
+   that leaned most, the phrase that most needs shape, then a play-through. Each step opens its coach at the right place and ticks itself
+   off when that coach says it is done (or the student ticks it). Opening the plan after the next take of the same piece says what changed.
+   localStorage sc-takeplan keeps only musical findings (bars, degrees, phrase numbers) of the last two takes and the ticks. window.SCTakePlan. */
+(()=>{
+const TP$=id=>document.getElementById(id),TPE=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TPK='sc-takeplan';const ST=(()=>{try{return Object.assign({prev:null,last:null,ticks:{}},JSON.parse(localStorage.getItem(TPK)||'{}'))}catch(_){return{prev:null,last:null,ticks:{}}}})();
+const tpSave=()=>{try{localStorage.setItem(TPK,JSON.stringify({prev:ST.prev,last:ST.last,ticks:ST.ticks}))}catch(_){}};
+const T={t:null,c:null,steps:[],found:null,since:[],id:''};
+const KINDW={rush:'rushed',drag:'dragged',long:'cut a long note short',uneven:'wandered off the beat'};
+const fam=c=>c&&c.wind?'wind':c&&c.bowed?'bowed':'plucked';
+const barsW=(a,b)=>a==null?'':a===b?`bar ${a}`:`bars ${a}–${b}`;
+/* ask each coach what it found in this take (their load() only reads the take) */
+function build(){const L=window.__scFBTake;T.t=L&&L.t||null;T.c=L&&L.c||null;T.steps=[];T.since=[];T.found=null;if(!T.t)return;
+ const t=T.t,c=T.c||{},f=fam(c);T.id=String(t.date||t.title||'take');
+ const RH=window.SCRhythm&&SCRhythm._t,TK=window.SCTuneKey&&SCTuneKey._t,PH=window.SCPhrase&&SCPhrase._t;
+ let spots=[],work=[],tsteps=[],key=null,stats=[];
+ try{if(RH){RH.load();spots=RH.R.spots.slice()}}catch(_){}
+ try{if(TK){TK.load();work=TK.Q.work.slice();tsteps=TK.Q.steps.slice();key=TK.Q.key}}catch(_){}
+ try{if(PH){PH.load();stats=PH.P.list.map((_,j)=>PH.stat(j))}}catch(_){}
+ const st=[];
+ /* warm-up: winds hold long notes, bowed strings tune the tonic and dominant to the drone, guitar goes straight in */
+ if(f==='wind'&&window.SCLongTone)st.push({key:'warm',tool:'ltc',min:2,title:'Warm up with long notes',text:'Hold a comfortable note for a steady 8 seconds, twice: full air, an even sound, and the same pitch from start to end.'});
+ else if(f==='bowed'&&tsteps.length)st.push({key:'warm',tool:'tune',i:0,min:2,title:'Warm up: tune to the drone',text:`Hold ${tsteps[0].notes[0].nm}${tsteps[1]?` and then ${tsteps[1].notes[0].nm}`:''} against the drone until each rings with no beating.`});
+ /* the biggest rhythm spot */
+ if(spots[0]){const s=spots[0];st.push({key:`r:${s.b0}-${s.b1}`,tool:'rhythm',k:0,min:3,b0:s.b0,b1:s.b1,title:`Rhythm: ${barsW(s.b0,s.b1)} ${KINDW[s.kind]}`,text:`${RH.spotHeard(s)} Tap it with the click, then play it, until it holds at full speed.`})}
+ /* the degree that leaned most (bowed strings and winds; guitar frets fix the tuning) */
+ if(f!=='plucked'&&work[0]){const g=work[0],i=Math.max(0,tsteps.findIndex(x=>x.kind==='one'&&x.notes[0].iv===g.iv));st.push({key:`t:${g.iv}`,tool:'tune',i,iv:g.iv,min:2,title:`Tuning: your ${g.nm}s`,text:`${TK.degLine(g)} Hold the ${g.nm} against the drone until it rings.`})}
+ /* the phrase that most needs shape: a level one first, then a bumped ending */
+ const pick=stats.find(x=>x.kind==='flat'||x.kind==='flatbump')||stats.find(x=>x.kind==='bump');
+ if(pick){const b=barsW(pick.p.start!=null&&t.bars?t.bars[pick.p.start]:null,pick.p.end!=null&&t.bars?t.bars[pick.p.end]:null);st.push({key:`p:${pick.j}`,tool:'phrase',j:pick.j,min:2,title:`Phrasing: phrase ${pick.j+1}${b?` (${b})`:''}`,text:`This phrase ${PH.KINDW[pick.kind]}. ${PH.planWords(pick.p,pick.idx)}`})}
+ const issues=st.filter(s=>s.key!=='warm').length;
+ st.push({key:'run',tool:'run',min:2,title:'Play it through',text:issues?'Play a Marked play-through of the whole piece, keeping what you just practised. Then open this plan again: it will say what changed.':'Play a Marked play-through a few clicks faster than this one, or try the next piece.'});
+ T.steps=st;
+ /* what this take found, to compare with the next take of the same piece */
+ T.found={piece:t.piece||t.title||'',title:(t.title||'').slice(0,60),date:t.date||'',rhythm:spots.map(s=>({b0:s.b0,b1:s.b1,kind:s.kind})),tune:work.map(g=>({iv:g.iv,nm:g.nm,c:Math.round(g.c)})),
+  phrase:stats.map(x=>({j:x.j,kind:x.kind})),degs:TK?TK.Q.deg.map(g=>g.iv):[]};
+ if(!ST.last||ST.last.date!==T.found.date){if(ST.last&&ST.last.piece===T.found.piece)ST.prev=ST.last;else ST.prev=null;ST.last=T.found;
+  const keep={};keep[T.id]=ST.ticks[T.id]||[];ST.ticks=keep;tpSave()}
+ if(ST.prev&&ST.prev.piece===T.found.piece&&ST.prev.date!==T.found.date)T.since=compare(ST.prev,T.found)}
+function compare(a,b){const out=[],ov=(x,y)=>!(x.b1<y.b0||x.b0>y.b1);
+ a.rhythm.forEach(x=>{const still=b.rhythm.find(y=>ov(x,y)&&y.kind===x.kind);out.push(still?{ok:false,w:`${cap(barsW(x.b0,x.b1))} still ${KINDW[x.kind]}.`}:{ok:true,w:`${cap(barsW(x.b0,x.b1))} no longer ${KINDW[x.kind]}.`})});
+ a.tune.forEach(x=>{if(!b.degs.includes(x.iv))return;const still=b.tune.find(y=>y.iv===x.iv&&Math.sign(y.c)===Math.sign(x.c));out.push(still?{ok:false,w:`Your ${x.nm}s still leaned ${x.c>0?'sharp':'flat'}.`}:{ok:true,w:`Your ${x.nm}s came back to the middle.`})});
+ a.phrase.forEach(x=>{if(x.kind==='shaped'||x.kind==='unknown'||b.phrase.length!==a.phrase.length)return;const y=b.phrase[x.j];if(!y||y.kind==='unknown')return;out.push(y.kind==='shaped'?{ok:true,w:`Phrase ${x.j+1} now grows to its high point and relaxes.`}:{ok:false,w:`Phrase ${x.j+1} still needs shape.`})});
+ return out}
+const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
+const ticks=()=>ST.ticks[T.id]||(ST.ticks[T.id]=[]);
+function tick(key,on){const k=ticks(),i=k.indexOf(key);if(on&&i<0)k.push(key);if(!on&&i>=0)k.splice(i,1);tpSave();draw()}
+/* a coach says a step is done */
+document.addEventListener('sc-coach-done',e=>{const d=e.detail||{};if(!T.steps.length)return;
+ const s=T.steps.find(x=>(d.tool==='rhythm'&&x.tool==='rhythm'&&x.b0===d.b0&&x.b1===d.b1)||(d.tool==='tune'&&x.tool==='tune'&&(x.key==='warm'?d.iv===0:x.iv===d.iv))||(d.tool==='phrase'&&x.tool==='phrase'&&x.j===d.j));
+ if(s&&!ticks().includes(s.key))tick(s.key,true)});
+function go(s){if(s.tool==='rhythm')SCRhythm.openAt(s.k);else if(s.tool==='tune')SCTuneKey.openAt(s.i);else if(s.tool==='phrase')SCPhrase.openAt(s.j);else if(s.tool==='ltc'&&window.SCLongTone)SCLongTone.open()}
+function draw(){const B=TP$('tpbody');if(!B||TP$('tppanel').hidden)return;
+ if(!T.t){B.innerHTML=`<p class="jmlead">Play a Marked play-through of a piece first. Then open the practice plan from the take’s feedback, or from here.</p>`;return}
+ const k=ticks(),min=T.steps.reduce((a,s)=>a+s.min,0),done=T.steps.filter(s=>k.includes(s.key)).length,all=done===T.steps.length;
+ B.innerHTML=`<p class="small">${T.t.title?`From your take of ${TPE(T.t.title.slice(0,60))}. `:''}About ${min} minutes, ${T.steps.length} steps.</p>
+ ${T.since.length?`<div class="tpsince"><p class="tph">Since your last take</p><ul>${T.since.map(x=>`<li class="${x.ok?'ok':''}">${x.ok?'✓ ':''}${TPE(x.w)}</li>`).join('')}</ul></div>`:''}
+ <div class="tpbar" role="progressbar" aria-valuemin="0" aria-valuemax="${T.steps.length}" aria-valuenow="${done}" aria-label="Steps done"><span style="width:${Math.round(done/Math.max(1,T.steps.length)*100)}%"></span></div>
+ <ol class="tplist">${T.steps.map((s,i)=>{const on=k.includes(s.key);return`<li class="tpstep${on?' done':''}"><div class="tptop"><b>${on?'✓ ':''}${TPE(s.title)}</b><span class="small">${s.min} min</span></div><p>${TPE(s.text)}</p>
+  <div class="tpact">${s.tool!=='run'?`<button type="button" class="primary" data-tp="go:${i}">Start</button>`:''}<button type="button" data-tp="tick:${i}" aria-pressed="${on}">${on?'Done ✓':'Mark as done'}</button></div></li>`}).join('')}</ol>
+ ${all?'<p class="tpall">✓ Plan done. Well played: the next take will show what changed.</p>':''}
+ <details class="jmdet"><summary>How the plan is made</summary><p class="small">The plan asks the rhythm, tuning and phrasing coaches what they found in this take and takes the biggest item from each, so it stays short. Steps tick themselves off when the coach says that spot is done. Only musical findings (bar numbers, scale degrees, phrase numbers) of your last two takes are kept on this device, so the plan can say what changed.</p></details>`}
+document.head.insertAdjacentHTML('beforeend',`<style id="tpstyle">#tppanel{z-index:58}#tppanel button{min-height:40px}#tppanel button.primary{background:var(--ink);color:var(--card)}
+.tplist{list-style:none;padding:0;margin:8px 0;display:grid;gap:8px;counter-reset:tp}.tpstep{border:1px solid var(--line);border-left:5px solid var(--mute);border-radius:12px;padding:8px 12px;background:var(--card);counter-increment:tp}.tpstep.done{border-left-color:#2fbf5b;opacity:.85}
+.tptop{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.tptop b::before{content:counter(tp) ". "}.tpstep p{margin:4px 0}.tpact{display:flex;gap:8px;flex-wrap:wrap}.tpact [aria-pressed=true]{background:#2fbf5b;color:#fff}
+.tpbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:6px 0}.tpbar span{display:block;height:100%;background:#2fbf5b}
+.tpsince{border:1px solid var(--line);border-radius:12px;padding:6px 12px;background:var(--card);margin:6px 0}.tpsince ul{margin:4px 0;padding-left:18px}.tpsince li.ok{color:#1f7a3d}.tph{font-weight:650;margin:2px 0}.tpall{font:600 16px/1.4 Inter,system-ui,sans-serif}</style>`);
+document.body.insertAdjacentHTML('beforeend',`<aside class="cpanel" id="tppanel" hidden aria-label="Practice plan"><div class="cphead"><h2 style="margin:0">Practice plan</h2><button type="button" id="tpX" aria-label="Close the practice plan">✕</button></div><div class="cpin" id="tpbody"></div></aside>`);
+const TB={back:null};
+function open(){const Pn=TP$('tppanel');if(Pn.hidden)TB.back=document.activeElement;Pn.hidden=false;build();draw();TP$('tpX').focus()}
+function close(){TP$('tppanel').hidden=true;const b=TB.back;TB.back=null;if(b&&b.isConnected&&b.focus)b.focus()}
+TP$('tpX').addEventListener('click',close);
+TP$('tppanel').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close()}});
+TP$('tppanel').addEventListener('click',e=>{const b=e.target.closest('[data-tp]');if(!b)return;const[a,n]=b.dataset.tp.split(':'),s=T.steps[+n];if(!s)return;
+ if(a==='go')go(s);else if(a==='tick')tick(s.key,!ticks().includes(s.key))});
+const menu=o=>(window.SCMenuQueue=window.SCMenuQueue||[]).push(['add',o]);
+menu({menu:'Tools',id:'cx-plan',label:'Practice plan from your take: a 10-minute routine…',run:()=>open(),group:'Practice tools',order:61,keywords:'practice plan routine take feedback what to practise next rhythm tuning phrasing warm up'});
+window.SCTakePlan={open,close,_t:{T,ST,build,compare,tick}};
+})();
+/* ---- end practice plan from a take ---- */
+/* ===================== Tuning in the key (creative round 18) =====================
+   After a marked take, the coach finds the piece's key and groups the take's notes by scale degree (tonic, dominant, leading note…),
+   so the student sees which degrees lean sharp or flat, not just which notes. Then a drone sounds on the tonic and the student holds
+   each degree against it: the microphone measures the held note and the coach says how far it is from ringing with the drone, in words.
+   Targets: "Ring with the drone" (pure intervals, the default) or "Like a piano" (equal temperament). Nothing is recorded.
+   localStorage sc-tunekey {target, done}. window.SCTuneKey. */
+(()=>{ /* its own function scope: in a plain block, function declarations also land on window (sloppy mode), and overwrote page functions such as spell and micOn */
+const TQ$=id=>document.getElementById(id),TQE=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TQK='sc-tunekey';const TS=(()=>{try{return Object.assign({target:'pure',done:0},JSON.parse(localStorage.getItem(TQK)||'{}'))}catch(_){return{target:'pure',done:0}}})();
+const tqSave=()=>{try{localStorage.setItem(TQK,JSON.stringify({target:TS.target,done:TS.done|0}))}catch(_){}};
+const ccDone=detail=>{try{document.dispatchEvent(new CustomEvent('sc-coach-done',{detail}))}catch(_){}};
+const Q={t:null,c:null,key:null,deg:[],work:[],steps:[],k:0,on:false,tm:0,fr:[],live:null,res:null,msg:''};
+const meanA=a=>a.reduce((x,y)=>x+y,0)/Math.max(1,a.length);
+/* pure (just) intervals against the tonic, in cents away from a piano's */
+const PURE=[0,12,4,16,-14,-2,-10,2,14,-16,-4,-12];
+const KNS=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'],KNF=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
+/* degree names, by semitones above the tonic, for major and minor */
+const DEGN={major:{0:['1st','tonic'],2:['2nd','supertonic'],4:['3rd','mediant'],5:['4th','subdominant'],7:['5th','dominant'],9:['6th','submediant'],11:['7th','leading note']},
+ minor:{0:['1st','tonic'],2:['2nd','supertonic'],3:['3rd','mediant'],5:['4th','subdominant'],7:['5th','dominant'],8:['6th','submediant'],9:['raised 6th','raised submediant'],10:['7th','subtonic'],11:['raised 7th','leading note']}};
+function degName(iv,mode){const d=DEGN[mode][iv];return d?{num:d[0],name:d[1],chrom:false}:{num:'',name:'chromatic note',chrom:true}}
+function centsW(c){const a=Math.abs(c);return a<4?'right on':a<8?'a touch':a<14?'a shade':a<22?'a little':a<32?'noticeably':'clearly'}
+const lvTol=()=>{const c=(Q.t&&Q.t.tol&&Q.t.tol.c)||(Q.c&&Q.c.tolC)||35;return Math.max(5,Math.round(c*.25))};
+/* ---- the key: Krumhansl–Kessler profiles over the take's written notes, weighted by length, with the last note as a tie-break;
+   when the piece is open, only the key signature's major and relative minor are candidates ---- */
+const KMAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],KMIN=[6.33,2.68,3.52,5.38,2.6,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+function corr(a,b){const ma=meanA(a),mb=meanA(b);let s=0,x=0,y=0;for(let i=0;i<12;i++){s+=(a[i]-ma)*(b[i]-mb);x+=(a[i]-ma)**2;y+=(b[i]-mb)**2}return s/Math.sqrt(x*y||1)}
+function findKey(){const t=Q.t,h=new Array(12).fill(0);let last=null;t.fg.forEach(f=>{if(!f||!f.ms||!f.ms.length)return;const m=f.ms[f.ms.length-1];h[((m%12)+12)%12]+=Math.max(.1,f.d||.5);last=m});
+ let cands=null;try{if(t.piece&&typeof pieceKey==='function'&&t.piece===pieceKey()&&song&&song.measures&&song.measures.length){const f=song.measures[0].fifths||0,maj=((f*7)%12+12)%12;cands=[[maj,'major'],[(maj+9)%12,'minor']]}}catch(_){}
+ if(!cands){cands=[];for(let p=0;p<12;p++){cands.push([p,'major']);cands.push([p,'minor'])}}
+ let best=null;for(const[p,mode]of cands){const prof=mode==='major'?KMAJ:KMIN,rot=h.map((_,i)=>h[(i+p)%12]);let sc=corr(rot,prof);if(last!=null&&((last%12)+12)%12===p)sc+=.15;if(!best||sc>best.sc)best={pc:p,mode,sc}}
+ const tr=windTr(),wp=(best.pc+tr+12)%12;best.name=(flatKey(wp,best.mode)?KNF:KNS)[wp]+' '+best.mode+(tr?' (written)':'');return best}
+/* ---- the take, by degree ---- */
+function nameOf(i){try{if(Q.c&&Q.c.nameOf&&Q.t.fg[i])return Q.c.nameOf(Q.t.fg[i].ms[Q.t.fg[i].ms.length-1])}catch(_){}return(Q.t.names&&Q.t.names[i])||''}
+const stripOct=s=>String(s).replace(/-?\d+$/,'');
+function load(){const L=window.__scFBTake;Q.t=L&&L.t||null;Q.c=L&&L.c||null;Q.key=null;Q.deg=[];Q.work=[];Q.steps=[];Q.k=0;Q.res=null;Q.msg='';stopListen(true);droneOff();
+ const t=Q.t;if(!t||!t.fg||!t.res)return;Q.key=findKey();const K=Q.key,by={};
+ t.res.forEach((r,i)=>{const f=t.fg[i];if(!r||!f||!f.ms||f.ms.length!==1||r.ct==null||!['ok','tune','late','early'].includes(r.st)||Math.abs(r.ct)>=50)return;const m=f.ms[0],iv=(((m-K.pc)%12)+12)%12;
+  (by[iv]=by[iv]||{iv,cs:[],idx:[],oct:{}}).cs.push(r.ct);by[iv].idx.push(i);by[iv].oct[m]=(by[iv].oct[m]||0)+1});
+ Q.deg=Object.values(by).filter(g=>g.cs.length>=2).map(g=>Object.assign(g,{n:g.cs.length,c:meanA(g.cs),nm:stripOct(nameOf(g.idx[0])),m:+Object.entries(g.oct).sort((a,b)=>b[1]-a[1])[0][0],d:degName(g.iv,K.mode)}))
+  .sort((a,b)=>a.iv-b.iv);
+ Q.work=Q.deg.filter(g=>g.n>=3&&Math.abs(g.c)>=8).sort((a,b)=>Math.abs(b.c)*Math.sqrt(b.n)-Math.abs(a.c)*Math.sqrt(a.n)).slice(0,2);
+ /* the drone steps: tonic, dominant, mediant, then the degrees to work on, then a slow scale */
+ const tonicM=(by[0]&&+Object.entries(by[0].oct).sort((a,b)=>b[1]-a[1])[0][0])||(Q.deg[0]?Q.deg[0].m-Q.deg[0].iv:60+K.pc);
+ const third=K.mode==='major'?4:3,pick=iv=>{const g=Q.deg.find(x=>x.iv===iv);return g?{iv,m:g.m,nm:g.nm}:{iv,m:tonicM+iv,nm:spell(tonicM+iv)}};
+ const seen=new Set();const add=(st)=>{const k=st.kind+':'+st.notes.map(n=>n.iv).join();if(seen.has(k))return;seen.add(k);Q.steps.push(st)};
+ add({kind:'one',notes:[pick(0)],why:'The tonic should ring with the drone with no beating at all.'});
+ add({kind:'one',notes:[pick(7)],why:'The dominant (a perfect 5th above) rings almost as clearly as the tonic.'});
+ add({kind:'one',notes:[pick(third)],why:third===4?'Against a drone, a ringing major 3rd sits a little lower than a piano’s.':'Against a drone, a ringing minor 3rd sits a little higher than a piano’s.'});
+ Q.work.forEach(g=>add({kind:'one',notes:[{iv:g.iv,m:g.m,nm:g.nm}],why:workWhy(g),work:true}));
+ const sc=(K.mode==='major'?[0,2,4,5,7,9,11,12]:[0,2,3,5,7,8,10,12]);add({kind:'scale',notes:sc.map(iv=>({iv:iv%12,m:tonicM+iv,nm:iv===12?pick(0).nm:pick(iv%12).nm})),why:`A slow ${K.name} scale, each note held against the drone until it rings.`});
+ Q.steps.forEach(s=>{s.i=0;s.got=[]})}
+const windTr=()=>{try{return(Q.c&&Q.c.wind&&typeof inst!=='undefined'&&inst.tr)||0}catch(_){return 0}};
+/* note names for the drone steps (winds read written pitch); flats in flat keys */
+function flatKey(pc,mode){const maj=mode==='major'?pc:(pc+3)%12;return[5,10,3,8,1,6].includes(maj)}
+function spell(m){const K=Q.key,tr=windTr(),pc=(((m+tr)%12)+12)%12;return(flatKey((K.pc+tr+12)%12,K.mode)?KNF:KNS)[pc]}
+function workWhy(g){const K=Q.key,dir=g.c>0?'sharp':'flat';
+ if(g.iv===11)return`The leading note pulls up to the tonic. Against the drone a ringing leading note sits a little low; in a melody many players lift it towards the tonic. Your ${g.nm}s were ${dir}, so first find where it rings.`;
+ if(g.iv===4||g.iv===3)return`The 3rd decides major or minor, so its tuning is the first thing a listener notices.`;
+ if(g.iv===0||g.iv===7||g.iv===5)return`The ${g.d.name} should ring with no beating against the drone, so it is the easiest degree to check by ear.`;
+ return`Hold it against the drone and move it until the beating slows and stops.`}
+function degLine(g){const sh=g.c>0?'sharp':'flat',k=g.cs.filter(c=>Math.sign(c)===Math.sign(g.c)&&Math.abs(c)>=5).length;
+ return`Your ${g.nm}s (${g.d.chrom?'a chromatic note':`the ${g.d.name}, ${g.d.num}`}) sat ${centsW(g.c)} ${sh} on average: ${k} of ${g.n} ${g.n===1?'note':'notes'} leaned ${sh}.`}
+/* ---- sound: drone and reference ---- */
+let AC=null;const ac=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(_){AC=null}return AC};
+const D={nodes:null};
+function droneOn(){const a=ac();if(!a||D.nodes||!Q.key)return;const base=(typeof inst!=='undefined'&&(inst.id==='bass'||inst.id==='cello'))?36:48,m=base+Q.key.pc,f=440*Math.pow(2,(m-69)/12),g=a.createGain();g.gain.setValueAtTime(.0001,a.currentTime);g.gain.exponentialRampToValueAtTime(.12,a.currentTime+.4);g.connect(a.destination);
+ const os=[1,2,3,4].map((h,j)=>{const o=a.createOscillator(),gg=a.createGain();o.type='sine';o.frequency.value=f*h;gg.gain.value=[1,.5,.28,.15][j];o.connect(gg);gg.connect(g);o.start();return o});D.nodes={g,os,m};drawDrone()}
+function droneOff(){if(!D.nodes)return;const a=AC,n=D.nodes;D.nodes=null;try{n.g.gain.setTargetAtTime(.0001,a.currentTime,.08);n.os.forEach(o=>o.stop(a.currentTime+.4))}catch(_){}drawDrone()}
+function drawDrone(){const b=document.querySelector('#tqbody [data-tq="drone"]');if(b){b.textContent=D.nodes?'■ Stop the drone':'▶ Drone on the tonic';b.setAttribute('aria-pressed',D.nodes?'true':'false')}}
+function target(n){return TS.target==='pure'?PURE[n.iv]:0}
+function hearIt(){const s=cur();if(!s)return;const n=s.notes[s.kind==='scale'?s.i:0],a=ac();if(!a)return;droneOn();const f=440*Math.pow(2,(n.m-69)/12+target(n)/1200),o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f;o.connect(g);g.connect(a.destination);
+ const t=a.currentTime+.05;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.14,t+.08);g.gain.setValueAtTime(.14,t+1.6);g.gain.exponentialRampToValueAtTime(.0001,t+2);o.start(t);o.stop(t+2.05)}
+/* ---- listening ---- */
+const MIC={on:false,stream:null,src:null,an:null,tb:null,msg:''};const DF={d:null};
+function pitchOf(x,sr){const N=Math.min(x.length,4096),tMin=Math.floor(sr/1100),tMax=Math.min(Math.floor(sr/55),N>>1),W=N-tMax;if(W<256)return null;
+ const d=DF.d&&DF.d.length>=tMax+2?DF.d:(DF.d=new Float64Array(tMax+2));let run=0;d[0]=1;
+ for(let t=1;t<=tMax;t++){let s=0;for(let j=0;j<W;j+=2){const v=x[j]-x[j+t];s+=v*v}run+=s;d[t]=run>0?s*t/run:1}
+ let best=-1;for(let t=tMin;t<=tMax;t++)if(d[t]<.15){while(t+1<=tMax&&d[t+1]<d[t])t++;best=t;break}if(best<0)return null;
+ const a=d[best-1],b=d[best],c=d[best+1]||b,den=a-2*b+c,sh=den>0?(a-c)/(2*den):0;return sr/(best+sh)}
+async function micOn(){if(MIC.on||Q.inject)return true;const a=ac();if(!a)return false;try{MIC.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false});
+  MIC.src=a.createMediaStreamSource(MIC.stream);MIC.an=a.createAnalyser();MIC.an.fftSize=4096;MIC.src.connect(MIC.an);MIC.tb=new Float32Array(MIC.an.fftSize);MIC.on=true;MIC.msg='';return true}
+ catch(e){MIC.msg=e&&e.name==='NotAllowedError'?'The microphone wasn’t allowed. Allow it in the browser’s address bar or settings, then try again.':'The microphone couldn’t start.';return false}}
+function micOff(){if(MIC.stream)MIC.stream.getTracks().forEach(t=>t.stop());try{MIC.src&&MIC.src.disconnect()}catch(_){}Object.assign(MIC,{on:false,stream:null,src:null,an:null})}
+function frame(){if(Q.inject)return Q.inject();if(!MIC.on)return null;MIC.an.getFloatTimeDomainData(MIC.tb);let e=0;for(let i=0;i<MIC.tb.length;i++)e+=MIC.tb[i]*MIC.tb[i];const db=10*Math.log10(e/MIC.tb.length+1e-12);return{db,f:db>-50?pitchOf(MIC.tb,AC.sampleRate):null}}
+const cur=()=>Q.steps[Q.k]||null;
+async function listen(){if(!cur())return;if(!(await micOn())){draw();return}droneOn();Object.assign(Q,{on:true,fr:[],live:null,res:null,msg:''});clearInterval(Q.tm);Q.tm=setInterval(tick,100);draw()}
+function stopListen(quiet){Q.on=false;clearInterval(Q.tm);Q.tm=0;micOff();if(!quiet)draw()}
+/* a held note: 10 readings (1 s) in a row within 60 cents of the target note, then the median of them */
+function tick(){if(!Q.on)return;const s=cur(),n=s.notes[s.kind==='scale'?s.i:0],f=frame();if(!f)return;
+ const c=f.f?1200*Math.log2(f.f/440)+6900-n.m*100:null;/* cents away from the piano's note */
+ if(c!=null&&Math.abs(c)<=60&&f.db>-50){Q.fr.push(c);Q.live=c}else{if(Q.fr.length&&Q.fr.length<10)Q.fr=[];Q.live=c!=null&&Math.abs(c)<=150?c:null}
+ drawLive(n);
+ if(Q.fr.length>=10){const v=Q.fr.slice(2).sort((a,b)=>a-b),med=v[v.length>>1],off=med-target(n);Q.fr=[];judge(s,n,off)}}
+function judge(s,n,off){const tol=lvTol(),ok=Math.abs(off)<=tol;
+ if(s.kind==='scale'){s.got[s.i]={off,ok};if(s.i<s.notes.length-1){s.i++;drawLive(s.notes[s.i]);draw();return}
+  stopListen(true);const bad=s.got.filter(g=>!g.ok).length;Q.res={scale:true,ok:bad===0,bad};if(bad===0){TS.done++;tqSave();ccDone({tool:'tune',scale:true})}draw();return}
+ stopListen(true);Q.res={off,ok,nm:n.nm};if(ok){TS.done++;tqSave();ccDone({tool:'tune',iv:n.iv})}draw()}
+function offWords(off,nm,ring){const tol=lvTol(),a=Math.abs(off);if(a<=tol)return`✓ The ${nm} ${ring?'rang with the drone':'matched a piano’s'} (${centsW(off)==='right on'?'right on':centsW(off)+' '+(off>0?'sharp':'flat')}).`;
+ return`The ${nm} was ${centsW(off)} ${off>0?'sharp':'flat'}: ${off>0?'lower':'raise'} it ${ring?'until the beating against the drone slows and stops':'a little'}.`}
+/* ---- drawing ---- */
+function meterSvg(c,targ){const W=320,H=46,X=v=>W/2+Math.max(-50,Math.min(50,v))/50*(W/2-14),tol=lvTol();
+ return`<svg class="tqmeter" viewBox="0 0 ${W} ${H}" role="img" aria-label="Tuning meter"><rect x="${X(targ-tol).toFixed(1)}" y="8" width="${(X(targ+tol)-X(targ-tol)).toFixed(1)}" height="20" rx="4" class="tqzone"/>
+ <line x1="${X(0)}" y1="4" x2="${X(0)}" y2="32" class="tqzero"/>${c==null?'':`<line x1="${X(c).toFixed(1)}" y1="2" x2="${X(c).toFixed(1)}" y2="34" class="tqneedle"/>`}
+ <text x="14" y="${H-2}" class="tqlab">flat</text><text x="${W-14}" y="${H-2}" class="tqlab" text-anchor="end">sharp</text><text x="${X(targ)}" y="${H-2}" class="tqlab" text-anchor="middle">${TS.target==='pure'?'rings':'piano'}</text></svg>`}
+function drawLive(n){const el=TQ$('tqlive');if(!el)return;el.innerHTML=Q.on?`<p class="tqnow">Hold the ${TQE(n.nm)}${Q.live!=null?`: ${centsW(Q.live-target(n))==='right on'?'right on':`${centsW(Q.live-target(n))} ${Q.live-target(n)>0?'sharp':'flat'}`}`:''}</p>${meterSvg(Q.live,target(n))}`:''}
+function degChart(){const W=560,H=150,deg=Q.deg,bw=Math.min(56,(W-40)/Math.max(1,deg.length)),Y=c=>H/2-Math.max(-24,Math.min(24,c))/24*(H/2-30);
+ return`<svg class="tqsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="How each scale degree leaned in your take"><line x1="20" y1="${H/2}" x2="${W-10}" y2="${H/2}" class="tqzero"/>
+ <text x="4" y="16" class="tqlab">sharp</text><text x="4" y="${H-4}" class="tqlab">flat</text>
+ ${deg.map((g,j)=>{const x=30+j*bw+bw/2,y=Y(g.c),cls=Math.abs(g.c)>=8?(g.c>0?'tqsh':'tqfl'):'tqok';return`<rect x="${(x-bw*.32).toFixed(1)}" y="${Math.min(y,H/2).toFixed(1)}" width="${(bw*.64).toFixed(1)}" height="${Math.max(2,Math.abs(y-H/2)).toFixed(1)}" rx="3" class="${cls}"/><text x="${x.toFixed(1)}" y="${(g.c>=0?H/2+14:H/2-6).toFixed(1)}" class="tqdn" text-anchor="middle">${TQE(g.nm)}</text><text x="${x.toFixed(1)}" y="${(g.c>=0?H/2+26:H/2-18).toFixed(1)}" class="tqlab" text-anchor="middle">${TQE(g.d.num||'chr.')}</text>`}).join('')}</svg>`}
+function draw(){const B=TQ$('tqbody');if(!B||TQ$('tqpanel').hidden)return;
+ if(!Q.t){B.innerHTML=`<p class="jmlead">Play a Marked play-through of a piece first. Then open tuning in the key from the take’s feedback, or from here.</p>`;return}
+ if(!Q.deg.length){B.innerHTML=`<p class="jmlead">Too few single notes in this take were heard clearly to group them by scale degree. Play it again with every note sounding, or try a slower piece.</p>`;return}
+ const s=cur(),K=Q.key,ring=TS.target==='pure',n=s?s.notes[s.kind==='scale'?s.i:0]:null;
+ B.innerHTML=`<p class="small">${Q.t.title?`From your take of ${TQE(Q.t.title.slice(0,60))}, `:''}in ${TQE(K.name)}.</p>
+ ${degChart()}
+ ${Q.work.length?Q.work.map(g=>`<p class="tqline">${TQE(degLine(g))}</p>`).join(''):'<p class="tqline">✓ Every scale degree sat close to the middle: no degree leaned one way.</p>'}
+ <div class="tqrow" role="group" aria-label="Tune to"><span class="small">Tune to:</span><button type="button" data-tq="t:pure" aria-pressed="${ring}">Ring with the drone</button><button type="button" data-tq="t:et" aria-pressed="${!ring}">Like a piano</button></div>
+ <h3 class="tqh">Step ${Q.k+1} of ${Q.steps.length}: ${s.kind==='scale'?'slow scale':TQE(n.nm)+(s.work?' (from your take)':'')}</h3>
+ <p>${TQE(s.why)}</p>${s.kind==='scale'?`<p class="tqscale">${s.notes.map((x,j)=>`<span class="${s.got[j]?(s.got[j].ok?'ok':'bad'):j===s.i?'now':''}">${TQE(x.nm)}</span>`).join(' ')}</p>`:''}
+ <div class="cxact"><button type="button" data-tq="drone" aria-pressed="${!!D.nodes}">${D.nodes?'■ Stop the drone':'▶ Drone on the tonic'}</button><button type="button" data-tq="hear">Hear it ring</button>
+ <button type="button" class="primary" data-tq="${Q.on?'stop':'listen'}">${Q.on?'■ Stop':`🎙 Hold the ${s.kind==='scale'?'notes':TQE(n.nm)}`}</button>
+ <button type="button" data-tq="prev"${Q.k?'':' disabled'}>Previous</button><button type="button" data-tq="next"${Q.k<Q.steps.length-1?'':' disabled'}>Next</button></div>
+ <div id="tqlive" aria-live="polite"></div>${MIC.msg?`<p class="jmwarn">${TQE(MIC.msg)}</p>`:''}${Q.msg?`<p>${TQE(Q.msg)}</p>`:''}
+ ${Q.res?(Q.res.scale?`<div class="tqres ${Q.res.ok?'ok':''}"><p class="tqbig">${Q.res.ok?'✓ Every note of the scale rang with the drone.':`${Q.res.bad} ${Q.res.bad===1?'note':'notes'} of the scale didn’t ring yet.`}</p>${s.got.map((g,j)=>g&&!g.ok?`<p>${TQE(offWords(g.off,s.notes[j].nm,ring))}</p>`:'').join('')}</div>`
+  :`<div class="tqres ${Q.res.ok?'ok':''}"><p class="tqbig">${TQE(offWords(Q.res.off,Q.res.nm,ring))}</p>${Q.res.ok&&Q.k<Q.steps.length-1?'<p class="small">Go on to the next step.</p>':''}</div>`):''}
+ <details class="jmdet"><summary>How it listens</summary><p class="small">The coach works out the key from the notes of your take (and the key signature when the piece is open), then groups the take’s tuning by scale degree. In the steps, hold each note steadily for about a second: the coach takes the middle of what it hears. “Ring with the drone” uses pure intervals, the tuning where a note and the drone stop beating; “Like a piano” uses equal steps. It counts as in tune within ${lvTol()} cents for your level. Nothing is recorded.</p></details>`;
+ if(Q.on)drawLive(n)}
+document.head.insertAdjacentHTML('beforeend',`<style id="tqstyle">#tqpanel{z-index:58}#tqpanel button{min-height:40px}#tqpanel button.primary{background:var(--ink);color:var(--card)}
+.tqsvg{width:100%;max-width:640px;height:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}.tqzero{stroke:var(--mute);stroke-width:1.5}.tqlab{font:11px Inter,system-ui,sans-serif;fill:var(--mute)}.tqdn{font:600 12px Inter,system-ui,sans-serif;fill:var(--ink)}
+.tqok{fill:#2fbf5b}.tqsh{fill:#e0662a}.tqfl{fill:#3b7dd8}.tqline{font:600 15px/1.4 Inter,system-ui,sans-serif;margin:6px 0}.tqrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.tqrow [aria-pressed=true],#tqpanel [data-tq=drone][aria-pressed=true]{background:var(--ink);color:var(--card)}
+.tqh{margin:12px 0 4px}.tqscale span{display:inline-block;padding:2px 6px;border-radius:6px;border:1px solid var(--line);margin:2px}.tqscale .now{border-color:var(--ink);font-weight:700}.tqscale .ok{background:#2fbf5b;color:#fff}.tqscale .bad{background:#e0662a;color:#fff}
+.tqmeter{width:100%;max-width:360px;height:auto}.tqzone{fill:#2fbf5b;opacity:.3}.tqneedle{stroke:var(--ink);stroke-width:3}.tqnow{font-weight:600;margin:4px 0}
+.tqres{border:1px solid var(--line);border-left:5px solid #e0662a;border-radius:12px;padding:8px 12px;margin:8px 0;background:var(--card)}.tqres.ok{border-left-color:#2fbf5b}.tqbig{font:600 17px/1.35 Inter,system-ui,sans-serif;margin:2px 0}</style>`);
+document.body.insertAdjacentHTML('beforeend',`<aside class="cpanel" id="tqpanel" hidden aria-label="Tuning in the key"><div class="cphead"><h2 style="margin:0">Tuning in the key</h2><button type="button" id="tqX" aria-label="Close tuning in the key">✕</button></div><div class="cpin" id="tqbody"></div></aside>`);
+const QB={back:null};
+function open(){const Pn=TQ$('tqpanel');if(Pn.hidden)QB.back=document.activeElement;Pn.hidden=false;load();draw();TQ$('tqX').focus()}
+function close(){stopListen(true);droneOff();TQ$('tqpanel').hidden=true;const b=QB.back;QB.back=null;if(b&&b.isConnected&&b.focus)b.focus()}
+TQ$('tqX').addEventListener('click',close);
+TQ$('tqpanel').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close()}});
+TQ$('tqpanel').addEventListener('click',e=>{const b=e.target.closest('[data-tq]');if(!b)return;const a=b.dataset.tq;
+ if(a.startsWith('t:')){TS.target=a==='t:pure'?'pure':'et';tqSave();Q.res=null;draw()}
+ else if(a==='drone'){D.nodes?droneOff():droneOn()}else if(a==='hear')hearIt();else if(a==='listen')listen();else if(a==='stop')stopListen();
+ else if(a==='prev'&&Q.k>0){stopListen(true);Q.k--;Q.res=null;const s=cur();s.i=0;s.got=[];draw()}else if(a==='next'&&Q.k<Q.steps.length-1){stopListen(true);Q.k++;Q.res=null;const s=cur();s.i=0;s.got=[];draw()}});
+const menu=o=>(window.SCMenuQueue=window.SCMenuQueue||[]).push(['add',o]);
+menu({menu:'Tools',id:'cx-tunekey',label:'Tuning in the key: tune each scale degree against a drone…',run:()=>open(),group:'Practice tools',order:62,keywords:'intonation tuning in tune sharp flat drone scale degree leading note third pure just intonation key take feedback'});
+function openAt(i){open();if(Q.steps[i]){stopListen(true);Q.k=i;Q.res=null;const s=cur();s.i=0;s.got=[];draw()}}
+window.SCTuneKey={open,close,openAt,_t:{Q,TS,load,findKey,tick,judge,degLine,offWords,target,PURE,cur,droneOn,droneOff,D}};
+})();
+/* ---- end tuning in the key ---- */
+/* ===================== Rhythm feel coach (creative round 17) =====================
+   After a marked take, the coach finds the bars whose rhythm sat furthest from the beat (rushed, dragged, uneven, or long notes cut short),
+   shows where each note landed against the beat, and says it in note values. Then the student practises that spot against a steady click:
+   tap the rhythm first (Space or the tap pad, no microphone) or play it (the microphone hears each note start). It starts at 70% speed and
+   goes up 10% after each pass where most notes land with the beat, until it holds at full speed. Nothing is recorded.
+   localStorage sc-rhythm {mode, guide, done}. window.SCRhythm. */
+(()=>{ /* its own function scope: in a plain block, function declarations also land on window (sloppy mode), and overwrote page functions such as spell and micOn */
+const RF$=id=>document.getElementById(id),RFE=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const RFK='sc-rhythm';const RS=(()=>{try{return Object.assign({mode:'tap',guide:false,done:0},JSON.parse(localStorage.getItem(RFK)||'{}'))}catch(_){return{mode:'tap',guide:false,done:0}}})();
+const rfSave=()=>{try{localStorage.setItem(RFK,JSON.stringify({mode:RS.mode,guide:!!RS.guide,done:RS.done|0}))}catch(_){}};
+const ccDone=detail=>{try{document.dispatchEvent(new CustomEvent('sc-coach-done',{detail}))}catch(_){}};
+const R={t:null,c:null,spots:[],k:0,run:null,res:null,speed:.7,msg:''};
+const meanA=a=>a.reduce((x,y)=>x+y,0)/Math.max(1,a.length),sdA=a=>{const m=meanA(a);return Math.sqrt(meanA(a.map(x=>(x-m)*(x-m))))};
+const bpmOf=()=>(R.t&&R.t.bpm)||(R.c&&R.c.bpm)||90,spb=()=>60/bpmOf(),tolMs=()=>(R.t&&R.t.tol&&R.t.tol.ms)||(R.c&&R.c.tolMs)||210;
+/* 'with the beat' here is half the level's marking window: the feel should sit closer than a note merely being marked on time */
+const winMs=()=>tolMs()*.5;
+/* note values, the same scale as the take feedback */
+function valW(ms){const b=Math.abs(ms)/(60000/bpmOf());return b<.12?'a fraction of a beat':b<.35?'about a semiquaver':b<.65?'about a quaver':b<1.25?'about a crotchet':'more than a crotchet'}
+function lenW(beats){const t=[[4,'semibreve'],[3,'dotted minim'],[2,'minim'],[1.5,'dotted crotchet'],[1,'crotchet'],[.75,'dotted quaver'],[.5,'quaver'],[1/3,'triplet quaver'],[.25,'semiquaver']];
+ let best=t[0];for(const x of t)if(Math.abs(x[0]-beats)<Math.abs(best[0]-beats))best=x;return Math.abs(best[0]-beats)<=best[0]*.12?best[1]:'note'}
+const nameOf=i=>{try{if(R.c&&R.c.nameOf&&R.t.fg[i])return R.c.nameOf(R.t.fg[i].ms[R.t.fg[i].ms.length-1])}catch(_){}return(R.t.names&&R.t.names[i])||''};
+const barOf=i=>R.t.bars?R.t.bars[i]:null;
+function barsW(a,b){return a==null?'':a===b?`bar ${a}`:`bars ${a}–${b}`}
+/* ---- finding the spots ---- */
+function notesTimed(){const t=R.t,out=[];if(!t||!t.res||!t.fg)return out;
+ t.res.forEach((r,i)=>{const f=t.fg[i];if(!f||f.w==null)return;out.push({i,w:f.w,d:f.d||0,dt:r&&r.dt!=null&&r.st!=='wrong'&&r.st!=='missed'?r.dt:null,bar:barOf(i)})});return out}
+function load(){const L=window.__scFBTake;R.t=L&&L.t||null;R.c=L&&L.c||null;R.spots=[];R.k=0;R.res=null;R.msg='';R.speed=.7;stopRun(true);
+ if(!R.t)return;const N=notesTimed(),tol=tolMs();if(N.length<3)return;
+ const ds=N.map(n=>n.d).filter(x=>x>0).sort((a,b)=>a-b),md=ds[ds.length>>1]||spb();
+ const bars=[...new Set(N.map(n=>n.bar))].filter(b=>b!=null).sort((a,b)=>a-b),cand=[];
+ for(let j=0;j<bars.length;j++)for(const span of[1,2]){const b0=bars[j],b1=bars[j+span-1];if(b1==null)continue;
+  const ns=N.filter(n=>n.bar>=b0&&n.bar<=b1),tm=ns.filter(n=>n.dt!=null);if(tm.length<3||tm.length<ns.length*.6)continue;
+  const dts=tm.map(n=>n.dt),bias=meanA(dts),spr=sdA(dts),early=dts.filter(x=>x<-tol*.5).length/dts.length,late=dts.filter(x=>x>tol*.5).length/dts.length;
+  const aft=tm.filter(n=>{const p=N.find(q=>q.i===n.i-1);return p&&p.d>=Math.max(md*1.8,.4)}),aftE=aft.length&&meanA(aft.map(n=>n.dt))<=-tol*.5;
+  let kind=null;if(bias<=-tol*.4&&early>=.5)kind='rush';else if(bias>=tol*.4&&late>=.5)kind='drag';else if(aftE)kind='long';else if(spr>=tol*.6)kind='uneven';
+  if(!kind)continue;const score=meanA(dts.map(Math.abs))/tol*(span===2?.92:1);cand.push({b0,b1,kind,bias,spr,score,idx:ns.map(n=>n.i),aft:aft.map(n=>n.i)})}
+ cand.sort((a,b)=>b.score-a.score);
+ /* a neighbouring bar with the same problem joins its spot (two bars at most), so one habit is practised as one passage */
+ for(const c of cand){if(R.spots.some(s=>!(c.b1<s.b0||c.b0>s.b1)))continue;
+  const nb=R.spots.find(s=>s.kind===c.kind&&s.b0===s.b1&&c.b0===c.b1&&Math.abs(s.b0-c.b0)===1),two=nb&&cand.find(x=>x.b0===Math.min(nb.b0,c.b0)&&x.b1===Math.max(nb.b0,c.b0)&&x.kind===c.kind);
+  if(two){R.spots[R.spots.indexOf(nb)]=two;continue}if(R.spots.length<3)R.spots.push(c)}}
+const cur=()=>R.spots[R.k]||null;
+/* ---- words ---- */
+function spotHeard(s){const W=barsW(s.b0,s.b1),v=valW(s.kind==='uneven'?s.spr:s.bias);
+ if(s.kind==='rush')return`In ${W} the notes came in ahead of the beat, ${v} early on average: the music was rushing.`;
+ if(s.kind==='drag')return`In ${W} the notes came in behind the beat, ${v} late on average: the music was dragging.`;
+ if(s.kind==='long'){const i=s.aft[0]-1;return`In ${W} the note after the long ${nameOf(i)} came in early, so the long note lost part of its count.`}
+ return`In ${W} the notes wandered either side of the beat by ${v}, so the pulse didn’t settle.`}
+function subdivW(s){const b=s.idx.map(i=>(R.t.fg[i].d||0)/spb()).filter(x=>x>0),mn=Math.min(...b);
+ return Math.abs(mn-1/3)<.06||Math.abs(mn-2/3)<.08?'“1-trip-let 2-trip-let”':mn<=.3?'“1 e & a 2 e & a”':mn<=.55?'“1 & 2 &”':'the beats out loud'}
+function spotTry(s){const sub=subdivW(s);
+ if(s.kind==='rush')return`Count ${sub} under your breath and let each beat arrive before you move on. Tap it with the click first, then play it.`;
+ if(s.kind==='drag')return`Have each note ready before its beat: look one note ahead and count ${sub}. Tap it with the click first, then play it.`;
+ if(s.kind==='long')return`Count every beat of the long note (${sub}) and move on only when the count is finished.`;
+ return`Count ${sub} so every note has a place in the beat. Tap it with the click first, then play it.`}
+/* ---- the practice pass ---- */
+let AC=null;const ac=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(_){AC=null}return AC};
+const MIC={on:false,stream:null,src:null,an:null,tb:null,msg:''};
+const outLat=()=>{try{const a=AC||{};return Math.min(.3,(a.outputLatency||0)+(a.baseLatency||0))}catch(_){return 0}};
+const playLat=()=>{try{if(window.SCJam&&SCJam._t&&SCJam._t.lat)return SCJam._t.lat()}catch(_){}return Math.min(.3,outLat()+.03)};
+function click(t,acc){const a=AC;if(!a)return;const o=a.createOscillator(),g=a.createGain();o.frequency.value=acc?1600:1050;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(acc?.5:.32,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.05);o.start(t);o.stop(t+.06)}
+function tone(t,m,d){const a=AC;if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=440*Math.pow(2,(m-69)/12);o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.16,t+.02);g.gain.setValueAtTime(.16,t+Math.max(.03,d*.8));g.gain.exponentialRampToValueAtTime(.0001,t+d*.95);o.start(t);o.stop(t+d)}
+/* the written plan of a spot at a speed: expected note starts (s from the first beat), clicks */
+function plan(s,speed){const t=R.t,B=spb()/speed,first=t.fg[s.idx[0]].w/spb(),b0=Math.floor(first+1e-6),last=s.idx[s.idx.length-1],endB=(t.fg[last].w+(t.fg[last].d||spb()))/spb();
+ const notes=s.idx.map(i=>({i,at:(t.fg[i].w/spb()-b0)*B,len:(t.fg[i].d||spb())/spb()*B,m:t.fg[i].ms[t.fg[i].ms.length-1]})),nb=Math.ceil(endB-b0-1e-6);return{B,notes,nb}}
+async function startRun(only){const s=cur();if(!s)return;const a=ac();if(!a){R.msg='Sound can’t start in this browser.';draw();return}
+ if(RS.mode==='play'&&!only&&!R.inject&&!(await micOn())){draw();return}
+ const P=plan(s,R.speed),CI=4,t0=a.currentTime+.25,start=t0+CI*P.B;
+ for(let k=0;k<CI;k++)click(t0+k*P.B,k===0);for(let k=0;k<=P.nb;k++)click(start+k*P.B,k===0);
+ if(only||RS.guide)P.notes.forEach(n=>tone(start+n.at,n.m,Math.max(.08,n.len*.9)));
+ R.run={only:!!only,start,P,end:start+(P.nb+.5)*P.B,on:[],ef:[],last:-9,lastP:null,pFrames:0,pCand:null,pAt:0,tm:0};R.res=null;R.msg='';
+ R.run.tm=setInterval(tick,10);draw()}
+function stopRun(quiet){if(R.run){clearInterval(R.run.tm);R.run=null}micOff();if(!quiet)draw()}
+async function micOn(){if(MIC.on)return true;try{MIC.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false});
+  MIC.src=AC.createMediaStreamSource(MIC.stream);MIC.an=AC.createAnalyser();MIC.an.fftSize=2048;MIC.src.connect(MIC.an);MIC.tb=new Float32Array(MIC.an.fftSize);MIC.on=true;MIC.msg='';return true}
+ catch(e){MIC.msg=e&&e.name==='NotAllowedError'?'The microphone wasn’t allowed. Allow it in the browser’s address bar or settings, or tap the rhythm instead.':'The microphone couldn’t start. You can tap the rhythm instead.';return false}}
+function micOff(){if(MIC.stream)MIC.stream.getTracks().forEach(t=>t.stop());try{MIC.src&&MIC.src.disconnect()}catch(_){}Object.assign(MIC,{on:false,stream:null,src:null,an:null})}
+/* one frame of the microphone: level (dB) and a rough pitch (midi) */
+function frame(wantP){if(R.inject)return R.inject();if(!MIC.on)return null;MIC.an.getFloatTimeDomainData(MIC.tb);const b=MIC.tb;let e=0;for(let i=0;i<b.length;i++)e+=b[i]*b[i];const db=10*Math.log10(e/b.length+1e-12);
+ let m=null;if(wantP&&db>-48){ /* pitch only every third frame: enough to hear a change of note on a slur */const sr=AC.sampleRate,W=1024,mn=Math.floor(sr/1100),mx=Math.min(W-2,Math.floor(sr/55));let run=0,best=-1;const d=new Float32Array(mx+2);d[0]=1;
+  for(let tau=1;tau<=mx;tau++){let s=0;for(let i=0;i<W;i+=2){const x=b[i]-b[i+tau];s+=x*x}run+=s;d[tau]=s*tau/(run||1);if(tau>=mn&&best<0&&d[tau]<.15){let tt=tau;while(tt+1<=mx){let s2=0;for(let i=0;i<W;i+=2){const x=b[i]-b[i+tt+1];s2+=x*x}const v=s2*(tt+1)/(run+s2||1);if(v<d[tt]){run+=s2;tt++;d[tt]=v}else break}best=tt;break}}
+  if(best>0)m=69+12*Math.log2(sr/best/440)}
+ return{db,m}}
+const nowT=()=>R.now?R.now():AC.currentTime;
+function onset(t){const r=R.run;if(!r||t-r.last<.09)return;r.last=t;r.on.push(t)}
+function tap(){const r=R.run;if(!r||r.only||RS.mode!=='tap')return;onset(nowT()-outLat());const pad=RF$('rfpad');if(pad){pad.classList.add('hit');setTimeout(()=>pad.classList.remove('hit'),90)}}
+function tick(){const r=R.run;if(!r)return;const t=nowT();
+ if(!r.only&&RS.mode==='play'){const f=frame((r.n=(r.n||0)+1)%3===0);if(f){r.ef.push([t,f.db]);while(r.ef.length&&r.ef[0][0]<t-.09)r.ef.shift();const lo=Math.min(...r.ef.map(x=>x[1]));
+   const tt=t-playLat();if(f.db>=-45&&f.db>=lo+6)onset(tt);
+   else if(f.m!=null&&f.db>=-48){if(r.pCand!=null&&Math.abs(f.m-r.pCand)<.5){if(++r.pFrames===3){if(r.lastP!=null&&Math.abs(r.pCand-r.lastP)>=.7)onset(r.pAt);r.lastP=r.pCand}}else{r.pCand=f.m;r.pFrames=1;r.pAt=tt}}}}
+ const el=RF$('rflive');if(el){const k=Math.floor((t-r.start)/r.P.B);el.textContent=t<r.start?`Count-in: ${4-Math.max(0,Math.ceil((r.start-t)/r.P.B)-1)}`:k<=r.P.nb?`Beat ${k+1} of ${r.P.nb}`:''}
+ if(t>=r.end)finish()}
+/* match each written note start to the nearest heard start */
+function match(P,on,start){const used=new Set();return P.notes.map((n,j)=>{const exp=start+n.at,prev=j?P.notes[j-1]:null,next=P.notes[j+1],gap=Math.min(prev?n.at-prev.at:9,next?next.at-n.at:9),win=Math.min(.4,Math.max(.08,gap*.6)); /* up to 60% of the way to a neighbour: a rushed note still counts as that note, early */
+  let best=-1;on.forEach((o,k)=>{if(used.has(k))return;if(Math.abs(o-exp)<=win&&(best<0||Math.abs(o-exp)<Math.abs(on[best]-exp)))best=k});if(best<0)return{i:n.i,dt:null};used.add(best);return{i:n.i,dt:(on[best]-exp)*1000}})}
+function finish(){const r=R.run;clearInterval(r.tm);R.run=null;micOff();if(r.only){draw();return}
+ const M=match(r.P,r.on,r.start),tol=winMs(),hit=M.filter(x=>x.dt!=null),good=hit.filter(x=>Math.abs(x.dt)<=tol),miss=M.length-hit.length,extra=Math.max(0,r.on.length-hit.length);
+ const ok=good.length>=Math.ceil(M.length*.8)&&miss<=1,bias=hit.length?meanA(hit.map(x=>x.dt)):0,speed=R.speed;
+ R.res={M,ok,good:good.length,n:M.length,miss,extra,bias,speed};
+ if(ok){if(speed>=.999){RS.done=(RS.done|0)+1;rfSave();R.res.full=true;const sp=cur();if(sp)ccDone({tool:'rhythm',b0:sp.b0,b1:sp.b1})}else R.speed=Math.min(1,Math.round((speed+.1)*10)/10)}
+ draw()}
+function resWords(res){const s=cur(),tol=winMs(),off=res.M.find(x=>x.dt==null||Math.abs(x.dt)>tol),pct=Math.round(res.speed*100);
+ let a=`${res.good} of ${res.n} notes landed with the beat at ${pct}% speed.`;
+ if(off){const nm=nameOf(off.i),b=barOf(off.i),len=lenW((R.t.fg[off.i].d||spb())/spb());a+=off.dt==null?` The ${len} ${nm}${b!=null?` in bar ${b}`:''} wasn’t heard.`:` The ${len} ${nm}${b!=null?` in bar ${b}`:''} came ${valW(off.dt)} ${off.dt<0?'early':'late'}.`}
+ const hitN=res.M.filter(x=>x.dt!=null).length;if(hitN>=3&&Math.abs(res.bias)>tol*.4)a+=res.bias<0?' Overall you were still a little ahead of the click: let it lead.':' Overall you were a little behind the click: be ready a moment sooner.';
+ if(res.extra>=2&&RS.mode==='tap')a+=' There were a few extra taps: tap once for each note, not for the beats.';return a}
+/* ---- drawing ---- */
+function strip(s){const t=R.t,W=560,H=96,spbS=spb(),first=t.fg[s.idx[0]].w/spbS,b0=Math.floor(first+1e-6),last=s.idx[s.idx.length-1],endB=Math.ceil((t.fg[last].w+(t.fg[last].d||spbS))/spbS-1e-6);
+ const nb=Math.max(1,endB-b0),X=b=>60+(b-b0)/nb*(W-76),tol=winMs(),col=dt=>dt==null?'rfmiss':Math.abs(dt)<=tol?'rfok':dt<0?'rfearly':'rflate';
+ let g='';for(let k=0;k<=nb;k++)g+=`<line x1="${X(b0+k).toFixed(1)}" y1="8" x2="${X(b0+k).toFixed(1)}" y2="${H-14}" class="rfbeat"/>`;
+ let prevBar=null;s.idx.forEach(i=>{const b=barOf(i);if(prevBar!=null&&b!==prevBar){const x=X(Math.floor(t.fg[i].w/spbS+1e-6));g+=`<line x1="${x.toFixed(1)}" y1="2" x2="${x.toFixed(1)}" y2="${H-8}" class="rfbar"/>`}prevBar=b});
+ const row=(y,dtOf,lab)=>{let o=`<text x="2" y="${y+4}" class="rflab">${lab}</text>`;s.idx.forEach(i=>{const w=t.fg[i].w/spbS,dt=dtOf(i),x=X(w);o+=`<line x1="${x.toFixed(1)}" y1="${y-9}" x2="${x.toFixed(1)}" y2="${y+9}" class="rfwr"/>`;
+   if(dt!==undefined){const xp=dt==null?x:X(w+dt/1000/spbS);o+=`<circle cx="${Math.max(6,Math.min(W-6,xp)).toFixed(1)}" cy="${y}" r="${dt==null?4:5.5}" class="${col(dt)}"/>`}});return o};
+ const tk=i=>{const r=t.res[i];return r&&r.dt!=null&&r.st!=='wrong'&&r.st!=='missed'?r.dt:null};
+ const pr=R.res?Object.fromEntries(R.res.M.map(x=>[x.i,x.dt])):null;
+ return`<svg class="rfsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Where each note landed against the beat">${g}${row(30,tk,'take')}${pr?row(66,i=>pr[i],'try'):''}</svg>
+ <p class="rfkey small"><span class="rfd rfok"></span>with the beat <span class="rfd rfearly"></span>early <span class="rfd rflate"></span>late <span class="rfd rfmiss"></span>not heard · thin lines are beats, ticks are where each note is written</p>`}
+function draw(){const B=RF$('rfbody');if(!B||RF$('rfpanel').hidden)return;const s=cur(),r=R.run;
+ if(!R.t){B.innerHTML=`<p class="jmlead">Play a Marked play-through of a piece first. Then open the rhythm feel coach from the take’s feedback, or from here.</p>`;return}
+ if(!s){B.innerHTML=`<p class="jmlead">✓ Every bar of your take of ${RFE((R.t.title||'this piece').slice(0,60))} sat with the beat closely enough. Nothing to fix here: try a faster tempo or a harder piece.</p>`;return}
+ const pct=Math.round(R.speed*100);
+ B.innerHTML=`<p class="small">${R.t.title?`From your take of ${RFE(R.t.title.slice(0,60))}. `:''}Spot ${R.k+1} of ${R.spots.length}: ${RFE(barsW(s.b0,s.b1))}.</p>
+ ${strip(s)}<p class="rfplan">${RFE(spotHeard(s))}</p><p>${RFE(spotTry(s))}</p>
+ <div class="rfrow" role="group" aria-label="How to practise"><button type="button" data-rf="mode:tap" aria-pressed="${RS.mode==='tap'}">👏 Tap it</button><button type="button" data-rf="mode:play" aria-pressed="${RS.mode==='play'}">🎙 Play it</button>
+ <label class="small"><input type="checkbox" data-rf="guide"${RS.guide?' checked':''}> Play the notes with me</label></div>
+ <div class="cxact"><button type="button" data-rf="hear"${r?' disabled':''}>▶ Hear it at ${pct}%</button><button type="button" class="primary" data-rf="${r?'stop':'go'}">${r?'■ Stop':`Start at ${pct}% speed`}</button>
+ ${R.spots.length>1?`<button type="button" data-rf="prev"${R.k?'':' disabled'}>Previous spot</button><button type="button" data-rf="next"${R.k<R.spots.length-1?'':' disabled'}>Next spot</button>`:''}</div>
+ ${RS.mode==='tap'?`<button type="button" class="rfpad" id="rfpad" data-rf="tap"${r&&!r.only?'':' disabled'} aria-label="Tap pad: tap once for each note">Tap here or press Space, once for each note</button>`:''}
+ <p class="rflive" id="rflive" aria-live="polite">${r?(r.only?'Listen: the click counts in, then the notes play.':'The click counts in four, then go.'):''}</p>${MIC.msg?`<p class="jmwarn">${RFE(MIC.msg)}</p>`:''}${R.msg?`<p>${RFE(R.msg)}</p>`:''}
+ ${R.res?`<div class="rfres ${R.res.ok?'ok':''}"><p class="rfbig">${R.res.full?'✓ That spot is with the beat at full speed.':R.res.ok?`✓ Good: next time at ${pct}% speed.`:'Not yet: try it again at the same speed.'}</p><p>${RFE(resWords(R.res))}</p>${R.res.full?`<p class="small">${R.k<R.spots.length-1?'Move on to the next spot, then ':''}play the whole piece with the metronome to keep the feel.</p>`:''}</div>`:''}
+ <details class="jmdet"><summary>How it listens</summary><p class="small">Tapping needs no microphone: each tap counts as a note start. Playing uses the microphone to hear where each note starts (a jump in loudness, or a change of note on a slurred passage). The coach allows for the delay of your speakers and microphone, using the loop timing from the Jam room or Remote lessons if you have measured it. A note counts as with the beat when it is within half of your level’s timing window, a little closer than the marking asks. Nothing is recorded.</p></details>`}
+document.head.insertAdjacentHTML('beforeend',`<style id="rfstyle">#rfpanel{z-index:58}#rfpanel button{min-height:40px}#rfpanel button.primary{background:var(--ink);color:var(--card)}
+.rfsvg{width:100%;max-width:640px;height:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}.rfbeat{stroke:var(--line);stroke-width:1}.rfbar{stroke:var(--mute);stroke-width:2}.rfwr{stroke:var(--mute);stroke-width:1.5}.rflab{font:11px Inter,system-ui,sans-serif;fill:var(--mute)}
+.rfok{fill:#2fbf5b;background:#2fbf5b}.rfearly{fill:#e0662a;background:#e0662a}.rflate{fill:#3b7dd8;background:#3b7dd8}.rfmiss{fill:none;stroke:var(--mute);stroke-width:1.5;border:1.5px solid var(--mute)}
+.rfkey{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.rfd{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:3px;vertical-align:middle}
+.rfplan{font:600 16px/1.4 Inter,system-ui,sans-serif;margin:8px 0}.rfrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}.rfrow [aria-pressed=true]{background:var(--ink);color:var(--card)}
+.rfpad{display:block;width:100%;min-height:96px!important;margin:8px 0;border:2px dashed var(--line);border-radius:14px;background:var(--card);font:600 16px Inter,system-ui,sans-serif;touch-action:manipulation}.rfpad.hit{background:#1f8f84;color:#fff}
+.rflive{font-weight:600;min-height:1.3em}.rfres{border:1px solid var(--line);border-left:5px solid #e0662a;border-radius:12px;padding:8px 12px;margin:8px 0;background:var(--card)}.rfres.ok{border-left-color:#2fbf5b}.rfbig{font:600 17px/1.35 Inter,system-ui,sans-serif;margin:2px 0}</style>`);
+document.body.insertAdjacentHTML('beforeend',`<aside class="cpanel" id="rfpanel" hidden aria-label="Rhythm feel coach"><div class="cphead"><h2 style="margin:0">Rhythm feel coach</h2><button type="button" id="rfX" aria-label="Close the rhythm feel coach">✕</button></div><div class="cpin" id="rfbody"></div></aside>`);
+const RB={back:null};
+function open(){const Pn=RF$('rfpanel');if(Pn.hidden)RB.back=document.activeElement;Pn.hidden=false;load();draw();RF$('rfX').focus()}
+function close(){stopRun(true);RF$('rfpanel').hidden=true;const b=RB.back;RB.back=null;if(b&&b.isConnected&&b.focus)b.focus()}
+RF$('rfX').addEventListener('click',close);
+RF$('rfpanel').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close()}});
+/* Space taps while a tapping pass runs (and doesn't start the piece's playback) */
+window.addEventListener('keydown',e=>{if(e.code!=='Space'&&e.key!==' ')return;const r=R.run;if(!r||r.only||RS.mode!=='tap'||RF$('rfpanel').hidden)return;e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)tap()},true);
+RF$('rfpanel').addEventListener('pointerdown',e=>{if(e.target.closest('#rfpad')){e.preventDefault();tap()}});
+RF$('rfpanel').addEventListener('click',e=>{const b=e.target.closest('[data-rf]');if(!b)return;const a=b.dataset.rf;
+ if(a==='tap')return;
+ if(a.startsWith('mode:')){RS.mode=a.slice(5);rfSave();stopRun(true);R.res=null;draw()}
+ else if(a==='guide'){RS.guide=b.checked;rfSave()}
+ else if(a==='hear')startRun(true);else if(a==='go')startRun(false);else if(a==='stop')stopRun();
+ else if(a==='prev'&&R.k>0){stopRun(true);R.k--;R.res=null;R.speed=.7;draw()}else if(a==='next'&&R.k<R.spots.length-1){stopRun(true);R.k++;R.res=null;R.speed=.7;draw()}});
+const menu=o=>(window.SCMenuQueue=window.SCMenuQueue||[]).push(['add',o]);
+menu({menu:'Tools',id:'cx-rhythm',label:'Rhythm feel coach: practise the bars that rushed or dragged…',run:()=>open(),group:'Practice tools',order:63,keywords:'rhythm timing rushing dragging pulse beat tempo feel count subdivide tap clap metronome take feedback'});
+function openAt(k){open();if(R.spots[k]){stopRun(true);R.k=k;R.res=null;R.speed=.7;draw()}}
+window.SCRhythm={open,close,openAt,_t:{R,RS,load,plan,match,finish,tick,tap,startRun,stopRun,spotHeard,spotTry,resWords,valW,lenW,cur}};
+})();
+/* ---- end rhythm feel coach ---- */
 /* ===================== Phrase shaping coach (creative round 16) =====================
+   Round 19: it opens on the whole piece (every phrase's shape, the piece's peak, the contrast between phrases), and each phrase opens to the coaching below.
    After a marked take, the coach picks one phrase (the coach's own phrase finder: long notes, rests and bar groups), shows the shape it asks
    for (grow towards its high point, relax after) beside the loudness the take had, and says in musical words what to change. The student can
    hear the shape (a simple synth playing the phrase with that rise and fall), then play the phrase again: the microphone follows the loudness,
    each note gets its share of the time (by written length, so any tempo works), and the coach says whether the phrase now leans on its high
    point and whether the ending relaxed. Nothing is recorded. localStorage sc-phrase {tries, shaped} counts only. window.SCPhrase. */
-{
+(()=>{ /* its own function scope: in a plain block, function declarations also land on window (sloppy mode), and overwrote page functions such as spell and micOn */
 const PH$=id=>document.getElementById(id),PHE=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const PHK='sc-phrase';const PS=(()=>{try{return Object.assign({tries:0,shaped:0},JSON.parse(localStorage.getItem(PHK)||'{}'))}catch(_){return{tries:0,shaped:0}}})();
 const phSave=()=>{try{localStorage.setItem(PHK,JSON.stringify({tries:PS.tries,shaped:PS.shaped}))}catch(_){}};
 const PEAK=1.5,ENDDB=2;
-const P={t:null,c:null,list:[],k:0,att:null,on:false,tm:0,fr:[],t0:0,lastOn:0,msg:''};
+const ccDone=detail=>{try{document.dispatchEvent(new CustomEvent('sc-coach-done',{detail}))}catch(_){}};
+const P={t:null,c:null,list:[],k:0,view:'all',att:null,on:false,tm:0,fr:[],t0:0,lastOn:0,msg:''};
 const MIC={on:false,stream:null,ctx:null,an:null,tb:null,msg:''};
 const famOf=c=>{try{if(c&&(c.wind!=null||c.bowed!=null))return c.wind?'wind':c.bowed?'bowed':'plucked';return inst.wind?'wind':inst.bowed?'bowed':'plucked'}catch(_){return'bowed'}};
 const meanA=a=>a.reduce((x,y)=>x+y,0)/Math.max(1,a.length);
@@ -13168,8 +13596,34 @@ const meanA=a=>a.reduce((x,y)=>x+y,0)/Math.max(1,a.length);
 function load(){const L=window.__scFBTake;P.t=L&&L.t||null;P.c=L&&L.c||null;P.list=[];P.k=0;P.att=null;P.msg='';
  if(!P.t||!P.t.ana||!P.t.fg||typeof CoachFB==='undefined'||!CoachFB.phrases)return;
  try{P.list=CoachFB.phrases(P.t,P.t.ana,P.t.fg).filter(p=>p.ok)}catch(_){P.list=[]}
- const k=P.list.findIndex(p=>!p.shaped);P.k=k>=0?k:Math.max(0,P.list.findIndex(p=>p.bump))}
+ const k=P.list.findIndex(p=>!p.shaped);P.k=k>=0?k:Math.max(0,P.list.findIndex(p=>p.bump));P.view=P.list.length>=2?'all':'one'}
 function cur(){return P.list[P.k]||null}
+/* ---- the whole piece (round 19): every phrase's shape, the piece's peak, and the contrast between phrases ---- */
+function stat(j){const p=P.list[j],idx=notesOf(p),tk=takeLevels(idx),ok=!tk.some(x=>x==null),v=ok?judge(p,idx,tk):null;
+ const top=P.t.fg[p.top],topM=top&&top.ms?top.ms[top.ms.length-1]:null;
+ return{j,p,idx,tk,v,kind:!v?'unknown':v.shaped&&!v.bump?'shaped':v.shaped?'bump':v.bump?'flatbump':'flat',peak:ok?Math.max(...tk):null,mean:ok?meanA(tk):null,topM}}
+const KINDW={shaped:'✓ grew to its high point and relaxed',bump:'grew to its high point, but the ending bumped',flat:'didn’t lean on its high point',flatbump:'didn’t lean on its high point, and the ending bumped',unknown:'too few clear notes to judge'};
+function piece(){const S=P.list.map((_,j)=>stat(j)),J=S.filter(x=>x.v);if(!J.length)return{S,lines:[]};
+ const nm=x=>`phrase ${x.j+1}`,list=a=>a.length<=1?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+ const sh=J.filter(x=>x.kind==='shaped'),fl=J.filter(x=>x.kind==='flat'||x.kind==='flatbump'),bu=J.filter(x=>x.kind==='bump'||x.kind==='flatbump');
+ const lines=[];lines.push(sh.length===J.length?`Every phrase grew to its high point and relaxed after: ${J.length} of ${J.length}.`:`${sh.length} of ${J.length} phrases grew to their high point and relaxed after.`);
+ if(fl.length)lines.push(`${cap(list(fl.map(nm)))} ${fl.length===1?'stayed':'stayed'} level, without leaning on ${fl.length===1?'its':'their'} high point.`);
+ if(bu.length)lines.push(`${cap(list(bu.map(nm)))} ended with a bump: the last note was louder than the notes before it.`);
+ /* the piece's own peak: the phrase whose high point is the highest note (the later one on a tie) */
+ let pk=null;J.forEach(x=>{if(x.topM!=null&&(!pk||x.topM>=pk.topM))pk=x});const loud=J.reduce((a,x)=>x.peak>a.peak?x:a,J[0]);
+ if(pk&&J.length>=3){const b=barOf(pk.p.top);if(loud.j===pk.j)lines.push(`Your loudest phrase was ${nm(pk)}, which holds the piece’s highest note${b!=null?` (bar ${b})`:''}: the climax of the piece came through.`);
+  else if(loud.peak-pk.peak>=1.5)lines.push(`Your loudest phrase was ${nm(loud)}, but the piece’s highest note comes in ${nm(pk)}${b!=null?` (bar ${b})`:''}. Keep something in reserve so that phrase can be the climax.`)}
+ if(J.length>=3){const span=Math.max(...J.map(x=>x.mean))-Math.min(...J.map(x=>x.mean));if(span<3)lines.push('The phrases all sat at about the same level, so the piece stayed at one dynamic. Let the quieter phrases be really quiet and the big ones grow.')}
+ return{S,lines,pk:pk?pk.j:null}}
+const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
+function spark(x){const W=120,H=34,tg=target(x.p,x.idx),n=x.idx.length,X=j=>4+j/Math.max(1,n-1)*(W-8),Y=v=>H-4-v*(H-8);
+ const pl=(vals,cls,dash)=>`<polyline class="${cls}" points="${vals.map((v,j)=>`${X(j).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')}" fill="none"${dash?' stroke-dasharray="4 3"':''}/>`;
+ return`<svg class="phspark" viewBox="0 0 ${W} ${H}" aria-hidden="true">${pl(tg,'phtg',true)}${x.v?pl(norm(x.tk,x.lo,x.hi),'phtk'):''}</svg>`}
+function allView(B){const R=piece(),all=R.S.filter(x=>x.v).flatMap(x=>x.tk);R.S.forEach(x=>{x.lo=Math.min(...all);x.hi=Math.max(...all)});const title=(P.t.title||'').slice(0,60);
+ B.innerHTML=`<p class="small">${title?`From your take of ${PHE(title)}: `:''}${P.list.length} phrases.</p>
+ <div class="phsum">${R.lines.map((l,i)=>`<p${i?'':' class="phplan"'}>${PHE(l)}</p>`).join('')}</div>
+ <ol class="phlist">${R.S.map(x=>{const b=barsW(x.p.start,x.p.end),hp=nameOf(x.p.top);return`<li class="phrow ${x.kind}"><button type="button" data-ph="go:${x.j}" aria-label="Practise phrase ${x.j+1}">${spark(x)}<span class="phrt"><b>Phrase ${x.j+1}</b>${b?` · ${PHE(b)}`:''}${hp?` · high point ${PHE(hp)}${R.pk===x.j?' (the piece’s highest note)':''}`:''}<br><span class="small">${PHE(KINDW[x.kind])}</span></span></button></li>`}).join('')}</ol>
+ <p class="small">Choose a phrase to practise it. The dashed line is the shape each phrase asks for; the orange line is your take.</p>`}
 /* the notes of a phrase with a level; idx = note indexes, w = written lengths */
 function notesOf(p){const t=P.t,idx=[];for(let i=p.start;i<=p.end;i++)if(t.fg[i]&&t.fg[i].ms&&t.fg[i].ms.length)idx.push(i);return idx}
 const nameOf=i=>{const t=P.t,c=P.c,f=t.fg[i];try{if(c&&c.nameOf)return c.nameOf(f.ms[f.ms.length-1])}catch(_){}return(t.names&&t.names[i])||''};
@@ -13177,7 +13631,8 @@ const barOf=i=>P.t.bars?P.t.bars[i]:null;
 function barsW(a,b){const x=barOf(a),y=barOf(b);return x==null?'':x===y?`bar ${x}`:`bars ${x}–${y}`}
 /* the shape a phrase asks for, 0..1 per note: rise to the high point, relax after (a phrase that climbs to its end grows all the way) */
 function target(p,idx){const k=idx.indexOf(p.top),n=idx.length;return idx.map((_,j)=>k>=n-1?.35+.65*j/Math.max(1,n-1):j<=k?.35+.65*(k?j/k:1):1-.7*(j-k)/Math.max(1,n-1-k))}
-function norm(v){const lo=Math.min(...v),hi=Math.max(...v),r=hi-lo||1;return v.map(x=>(x-lo)/r)}
+/* levels to 0..1 for drawing; a range under 6 dB is drawn as 6 dB, so a level phrase looks level */
+function norm(v,lo0,hi0){const lo=lo0!=null?lo0:Math.min(...v),hi=hi0!=null?hi0:Math.max(...v),r=Math.max(6,hi-lo),b=lo-(r-(hi-lo))/2;return v.map(x=>Math.max(0,Math.min(1,(x-b)/r)))}
 /* the verdict on a list of note levels (dB) for phrase p */
 function judge(p,idx,db){const k=idx.indexOf(p.top),last=idx.length-1;if(k<0||idx.length<3)return null;
  const near=[k-1,k,k+1].filter(j=>j>=0&&j<=last&&!(j===last&&k!==last)),rest=idx.map((_,j)=>j).filter(j=>!near.includes(j)&&j!==last);
@@ -13197,7 +13652,7 @@ function playedWords(p,idx,db,v,who){if(!v)return'';const loud=idx[v.loud];
 /* ---- hearing the shape ---- */
 let AC=null;
 function hear(){const p=cur();if(!p)return;const idx=notesOf(p),tg=target(p,idx),bpm=(P.c&&P.c.bpm)||80,spb=60/bpm;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(_){return}
- let t=AC.currentTime+.1;idx.forEach((i,j)=>{const f=P.t.fg[i],m=f.ms[f.ms.length-1],d=Math.max(.15,(f.d||1)*spb),o=AC.createOscillator(),g=AC.createGain(),pk=.05+.25*tg[j];o.type='triangle';o.frequency.value=440*Math.pow(2,(m-69)/12);o.connect(g);g.connect(AC.destination);
+ let t=AC.currentTime+.1;idx.forEach((i,j)=>{const f=P.t.fg[i],m=f.ms[f.ms.length-1],d=Math.max(.15,f.d||spb) /* the take keeps each note's written length in seconds at its own tempo */,o=AC.createOscillator(),g=AC.createGain(),pk=.05+.25*tg[j];o.type='triangle';o.frequency.value=440*Math.pow(2,(m-69)/12);o.connect(g);g.connect(AC.destination);
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(pk,t+.03);g.gain.setValueAtTime(pk,t+Math.max(.06,d*.85-.05));g.gain.exponentialRampToValueAtTime(.0001,t+d*.92);o.start(t);o.stop(t+d);t+=d})}
 /* ---- listening to a new try ---- */
 async function micOn(){if(MIC.on||P.inject)return true;try{MIC.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false});
@@ -13216,7 +13671,7 @@ function finishTry(){P.on=false;clearInterval(P.tm);P.tm=0;micOff();const p=cur(
  if(end<.6){P.msg='That was too short to follow. Play the whole phrase, then stop.';draw();return}
  const w=idx.map(i=>Math.max(.05,P.t.fg[i].d||1)),W=w.reduce((a,b)=>a+b,0);let acc=0;
  const db=idx.map((_,j)=>{const a=acc/W*end,b=(acc+w[j])/W*end;acc+=w[j];const lo=a+(b-a)*.15,hi=b-(b-a)*.15,v=P.fr.filter(f=>f[0]>=lo&&f[0]<=hi&&f[1]>-60).map(f=>f[1]);return v.length?meanA(v):-60});
- const v=judge(p,idx,db);P.att={db,v};PS.tries++;if(v&&v.shaped&&!v.bump)PS.shaped++;phSave();draw()}
+ const v=judge(p,idx,db);P.att={db,v};PS.tries++;if(v&&v.shaped&&!v.bump){PS.shaped++;ccDone({tool:'phrase',j:P.k})}phSave();draw()}
 /* ---- drawing ---- */
 function chart(p,idx){const W=560,H=150,tg=target(p,idx),tk=takeLevels(idx),k=idx.indexOf(p.top);const w=idx.map(i=>Math.max(.05,P.t.fg[i].d||1)),Wt=w.reduce((a,b)=>a+b,0);let acc=0;const xs=w.map(x=>{const c=(acc+x/2)/Wt;acc+=x;return 24+c*(W-48)});
  const Y=v=>H-22-v*(H-44),line=(vals,cls,dash)=>{const pts=vals.map((v,j)=>v==null?null:`${xs[j].toFixed(1)},${Y(v).toFixed(1)}`).filter(Boolean);return pts.length>1?`<polyline class="${cls}" points="${pts.join(' ')}" fill="none"${dash?' stroke-dasharray="6 5"':''}/>`:''};
@@ -13227,10 +13682,11 @@ function chart(p,idx){const W=560,H=150,tg=target(p,idx),tk=takeLevels(idx),k=id
  <text x="${xs[k].toFixed(1)}" y="${(Y(tg[k])-8).toFixed(1)}" class="phstar" text-anchor="middle">★</text></svg>
  <p class="phkey small"><span class="kd tg"></span>the shape it asks for <span class="kd tk"></span>your take${P.att?' <span class="kd at"></span>your new try':''}</p>`}
 function draw(){const B=PH$('phbody');if(!B||PH$('phpanel').hidden)return;const p=cur();
+ if(P.t&&p&&P.view==='all'&&P.list.length>=2&&!P.on){allView(B);return}
  if(!P.t){B.innerHTML=`<p class="jmlead">Play a Marked play-through of a piece first. Then open the phrase shaping coach from the take’s feedback, or from here.</p>`;return}
  if(!p){B.innerHTML=`<p class="jmlead">The coach couldn’t find a phrase in this take with enough clear notes to shape. Try a longer piece, or play it again with every note sounding.</p>`;return}
  const idx=notesOf(p),tk=takeLevels(idx),vt=tk.some(x=>x==null)?null:judge(p,idx,tk),title=(P.t.title||'').slice(0,60);
- B.innerHTML=`<p class="small">${title?`From your take of ${PHE(title)}. `:''}Phrase ${P.k+1} of ${P.list.length}${barsW(p.start,p.end)?`: ${PHE(barsW(p.start,p.end))}`:''}.</p>
+ B.innerHTML=`${P.list.length>=2?'<button type="button" class="phback" data-ph="all">← The whole piece</button>':''}<p class="small">${title?`From your take of ${PHE(title)}. `:''}Phrase ${P.k+1} of ${P.list.length}${barsW(p.start,p.end)?`: ${PHE(barsW(p.start,p.end))}`:''}.</p>
  ${chart(p,idx)}
  <p class="phplan">${PHE(planWords(p,idx))}</p>${vt?`<p>${PHE(playedWords(p,idx,tk,vt,'Your take'))}</p>`:''}
  <div class="cxact"><button type="button" data-ph="hear">▶ Hear the shape</button><button type="button" class="primary" data-ph="${P.on?'stop':'listen'}">${P.on?'■ Stop':'🎙 Play the phrase again'}</button>
@@ -13242,7 +13698,7 @@ document.head.insertAdjacentHTML('beforeend',`<style id="phstyle">#phpanel{z-ind
 .phsvg{width:100%;max-width:640px;height:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}.phax{stroke:var(--line);stroke-width:1}
 .phtg{stroke:var(--mute);stroke-width:2}.phtk{stroke:#e0662a;stroke-width:2.5}.phat{stroke:#1f8f84;stroke-width:3}.phnm{font:11px Inter,system-ui,sans-serif;fill:var(--mute)}.phstar{font:16px sans-serif;fill:#e6a817}
 .phkey{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}.kd{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:4px}.kd.tg{border-top:2px dashed var(--mute)}.kd.tk{border-color:#e0662a}.kd.at{border-color:#1f8f84}
-.phplan{font:600 16px/1.4 Inter,system-ui,sans-serif;margin:8px 0}.phlive{font-weight:600;min-height:1.3em}.phres{border:1px solid var(--line);border-left:5px solid #e0662a;border-radius:12px;padding:8px 12px;margin:8px 0;background:var(--card)}.phres.ok{border-left-color:#2fbf5b}.phbig{font:600 17px/1.35 Inter,system-ui,sans-serif;margin:2px 0}</style>`);
+.phplan{font:600 16px/1.4 Inter,system-ui,sans-serif;margin:8px 0}.phlist{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}.phrow button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);border-left:5px solid #e0662a;border-radius:10px;padding:6px 10px;background:var(--card);min-height:48px}.phrow.shaped button{border-left-color:#2fbf5b}.phrow.unknown button{border-left-color:var(--line)}.phspark{width:120px;height:34px;flex:0 0 auto}.phrt{line-height:1.35}.phback{margin-bottom:6px}.phlive{font-weight:600;min-height:1.3em}.phres{border:1px solid var(--line);border-left:5px solid #e0662a;border-radius:12px;padding:8px 12px;margin:8px 0;background:var(--card)}.phres.ok{border-left-color:#2fbf5b}.phbig{font:600 17px/1.35 Inter,system-ui,sans-serif;margin:2px 0}</style>`);
 document.body.insertAdjacentHTML('beforeend',`<aside class="cpanel" id="phpanel" hidden aria-label="Phrase shaping coach"><div class="cphead"><h2 style="margin:0">Phrase shaping coach</h2><button type="button" id="phX" aria-label="Close the phrase shaping coach">✕</button></div><div class="cpin" id="phbody"></div></aside>`);
 const PB={back:null};
 function open(){const Pn=PH$('phpanel');if(Pn.hidden)PB.back=document.activeElement;Pn.hidden=false;load();draw();PH$('phX').focus()}
@@ -13250,11 +13706,13 @@ function close(){stopListen();PH$('phpanel').hidden=true;const b=PB.back;PB.back
 PH$('phX').addEventListener('click',close);
 PH$('phpanel').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close()}});
 PH$('phpanel').addEventListener('click',e=>{const b=e.target.closest('[data-ph]');if(!b)return;const a=b.dataset.ph;
+ if(a.startsWith('go:')){P.k=+a.slice(3);P.view='one';P.att=null;P.msg='';draw();return}if(a==='all'){stopListen();P.view='all';P.att=null;draw();return}
  if(a==='hear')hear();else if(a==='listen')listen();else if(a==='stop')stopListen();else if(a==='prev'&&P.k>0){P.k--;P.att=null;P.msg='';draw()}else if(a==='next'&&P.k<P.list.length-1){P.k++;P.att=null;P.msg='';draw()}});
 const menu=o=>(window.SCMenuQueue=window.SCMenuQueue||[]).push(['add',o]);
-menu({menu:'Tools',id:'cx-phrase',label:'Phrase shaping coach: shape a phrase from your last take…',run:()=>open(),group:'Practice tools',order:64,keywords:'phrase phrasing shape high point climax dynamics crescendo musical expression take feedback'});
-window.SCPhrase={open,close,_t:{P,PS,load,target,judge,notesOf,finishTry,tick,planWords,playedWords,cur}};
-}
+menu({menu:'Tools',id:'cx-phrase',label:'Phrase shaping coach: shape the phrases of your last take…',run:()=>open(),group:'Practice tools',order:64,keywords:'phrase phrasing shape high point climax dynamics crescendo musical expression take feedback'});
+function openAt(j){open();if(P.list[j]){stopListen();P.k=j;P.view='one';P.att=null;P.msg='';draw()}}
+window.SCPhrase={open,close,openAt,_t:{stat,piece,KINDW,P,PS,load,target,judge,notesOf,finishTry,tick,planWords,playedWords,cur}};
+})();
 /* ---- end phrase shaping coach ---- */
 /* ===================== Long-tone coach (creative round 15) =====================
    Tools › Long-tone coach, made for sax and trumpet (any instrument can use "Any note"). The student picks a note (written pitch), a goal
@@ -13262,7 +13720,7 @@ window.SCPhrase={open,close,_t:{P,PS,load,target,judge,notesOf,finishTry,tick,pl
    says, in musical words, how long the note lasted, how centred and steady the pitch was, whether it started off-centre or sagged at the
    end, and how even (or how well shaped) the loudness was. A trace shows pitch (cents) and loudness over time. Nothing is recorded.
    localStorage sc-longtone {goal, kind, note, best:{<inst>:<written midi>:seconds}}. window.SCLongTone. */
-{
+(()=>{ /* its own function scope: in a plain block, function declarations also land on window (sloppy mode), and overwrote page functions such as spell and micOn */
 const LT$=id=>document.getElementById(id),LTE=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const LTK='sc-longtone';
 const LS=(()=>{try{const o=JSON.parse(localStorage.getItem(LTK)||'{}');return Object.assign({goal:10,kind:'steady',note:{},best:{}},o&&typeof o==='object'?o:{})}catch(_){return{goal:10,kind:'steady',note:{},best:{}}}})();
@@ -13367,14 +13825,14 @@ LT$('ltcpanel').addEventListener('change',e=>{const el=e.target;if(el.id==='ltcn
 const menu=o=>(window.SCMenuQueue=window.SCMenuQueue||[]).push(['add',o]);
 menu({menu:'Tools',id:'cx-ltc',label:'Long-tone coach: steady notes and breath length…',run:()=>open(),group:'Practice tools',order:63,keywords:'long tones breath breathing air support sax saxophone trumpet steady pitch tone swell messa di voce embouchure'});
 window.SCLongTone={open,close,start,stop,_t:{LT,LS,MIC,analyse,pitchOf,tick,finish,centsW,NOTES,curNote,targetConcert}};
-}
+})();
 /* ---- end long-tone coach ---- */
 /* ===================== Guided technique lessons (creative round 14) =====================
    Short step-by-step lessons that tick themselves off. Camera lessons run inside the bow mirror (bowed strings) or the picking mirror
    (guitar), with a lesson strip above the picture; the steps read the mirror's own readings (bow angle, contact lane, picking zone).
    Microphone lessons (even tone, crescendo, diminuendo; every instrument) run in the lessons panel with their own analyser.
    Self steps ("I did it") cover what no check can see. Nothing is recorded. localStorage sc-lessons {done:{id:date}}. window.SCLessons. */
-{
+(()=>{ /* its own function scope: in a plain block, function declarations also land on window (sloppy mode), and overwrote page functions such as spell and micOn */
 const GL$=id=>document.getElementById(id),GLE=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const GLK='sc-lessons';const GS=(()=>{try{const o=JSON.parse(localStorage.getItem(GLK)||'{}');return{done:Object.assign({},o&&o.done)}}catch(_){return{done:{}}}})();
 const glSave=()=>{try{localStorage.setItem(GLK,JSON.stringify({done:GS.done}))}catch(_){}};
@@ -13486,7 +13944,7 @@ GL$('glpanel').addEventListener('click',act);
 const menu=o=>(window.SCMenuQueue=window.SCMenuQueue||[]).push(['add',o]);
 menu({menu:'Tools',id:'gl-open',label:'Guided lessons: technique step by step…',run:()=>open(),group:'Practice tools',order:57,keywords:'lesson tutorial technique guided step bow straight sounding point tone colour even tone crescendo diminuendo dynamics camera microphone'});
 window.SCLessons={open,close,start,stop,lessons:LESSONS,_t:{L,GS,MIC,LM,check,tick,adv,micStep,cur,famNow}};
-}
+})();
 /* ---- end guided lessons ---- */
 /* ===================== Motif lab challenges (creative round 13) =====================
    In the Jam room's Motif lab, section 4 (Your turn): a challenge run of five asks at three levels (Starter, Explorer, Composer), each a way
@@ -13494,7 +13952,7 @@ window.SCLessons={open,close,start,stop,lessons:LESSONS,_t:{L,GS,MIC,LM,check,ti
    The lab's classify() names what they did; this block decides whether it meets the ask and adds a closer look: the variation the coach
    expected from the student's first note, compared note by note, with the first different note named and the reason in musical words.
    localStorage sc-mchal {best:{1,2,3}} only. window.SCMChal. Hooks: checkAnswer calls onAnswer, dMotif draws html('ask') and html('look'). */
-{
+(()=>{ /* its own function scope: in a plain block, function declarations also land on window (sloppy mode), and overwrote page functions such as spell and micOn */
 const MC$=id=>document.getElementById(id),MCE=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const MCK='sc-mchal';const MS=(()=>{try{const o=JSON.parse(localStorage.getItem(MCK)||'{}');return{best:Object.assign({},o&&o.best)}}catch(_){return{best:{}}}})();
 const mcSave=()=>{try{localStorage.setItem(MCK,JSON.stringify({best:MS.best}))}catch(_){}};
@@ -13590,7 +14048,7 @@ if(JP){JP.addEventListener('click',e=>{const b=e.target.closest('[data-mc]');if(
   else if(a==='typed'){const J=MJ(),i=JP.querySelector('[data-mc-typed]'),t=i?i.value:'';R.typed=t;const r=J&&J.JC.parse(t),N=r&&(Array.isArray(r)?r:r.notes);if(!r||r.error||!N||N.length<2){J.MO.msg=r&&r.error?r.error+'. Use the same way of writing as the motif box.':'Type at least two notes.';redraw();return}J.MO.msg='';J.checkAnswer(N)}});
  JP.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('[data-mc-typed]'))R.typed=e.target.value})}
 window.SCMChal={html,onAnswer,start,stop,_t:{R,MS,CH,CHM,expect,compare,lookHtml,next,cur}};
-}
+})();
 /* ---- end Motif lab challenges ---- */
 /* ===================== Class motif cards (creative round 11) =====================
    A teacher picks a motif and a few Motif cards and saves them as a class set: a small file, or a code to paste
@@ -13599,7 +14057,7 @@ window.SCMChal={html,onAnswer,start,stop,_t:{R,MS,CH,CHM,expect,compare,lookHtml
    "Save my answers" makes a small file the student sends back the usual way (save and send). No names are asked for
    or kept, nothing goes over the network, and answer files the teacher opens are shown, not kept.
    localStorage sc-motifclass {draft, set, done, notes, prev}. window.SCClass. */
-{
+(()=>{ /* its own function scope: in a plain block, function declarations also land on window (sloppy mode), and overwrote page functions such as spell and micOn */
 const CC$=id=>document.getElementById(id),CCE=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const CCK='sc-motifclass',MAXC=8;
 const CCD={draft:{title:'',note:'',cards:[]},set:null,done:[],notes:{},prev:null};
@@ -13768,7 +14226,7 @@ try{if(typeof importPractice==='function'&&!importPractice.__cc){const ip0=impor
   if(j&&j.kind==='sc-motifans'){if(!ccTeacher()){ccMsg('Switch to Teacher to read class answers.',true);return true}const a=cleanAns(j);if(a){ST.answers=(ST.answers||[]).concat([a]);ST.ansErr='';ST.open.make=true;SCCreate.open()}return true}
   return ip0.apply(this,arguments)};ip1.__cc=1;importPractice=ip1}}catch(_){}
 window.SCClass={inject,onDone,open:()=>SCCreate.open(),_t:{CS,ST,cleanSet,toCode,fromText,answers,cleanAns,useSet,closeSet,draftSet,readAnswers,hashOf}};
-}
+})();
 /* ---- end class motif cards ---- */
 /* ===================== Start-when-I-play looping (creative round 10) =====================
    An option for the Jam room's Looper: instead of a count-in, Record arms the Looper and listens. The layer starts at the first
@@ -13776,7 +14234,7 @@ window.SCClass={inject,onDone,open:()=>SCCreate.open(),_t:{CS,ST,cleanSet,toCode
    becomes the start of the loop; on later layers what you play is placed in time with the loop, wherever in the loop you started,
    so a phrase that starts half-way through still lands where you played it.
    Works through window.SCJam._t (LP, MIC, S, G, lat, micStart, draw, lpPlay). Setting in localStorage sc-autoloop. Nothing leaves the device. */
-{
+(()=>{ /* its own function scope: in a plain block, function declarations also land on window (sloppy mode), and overwrote page functions such as spell and micOn */
 const AL$=id=>document.getElementById(id);
 const ALS=Object.assign({on:false,lvl:'normal'},(()=>{try{return JSON.parse(localStorage.getItem('sc-autoloop'))||{}}catch(_){return{}}})());
 const alSave=()=>{try{localStorage.setItem('sc-autoloop',JSON.stringify({on:!!ALS.on,lvl:ALS.lvl}))}catch(_){}};
@@ -13830,7 +14288,7 @@ const wrapUi=()=>{if(!window.SCCreate||SCCreate.hfHtml.__al)return!!(window.SCCr
 if(!wrapUi())setTimeout(wrapUi,0);
 document.addEventListener('change',e=>{const el=e.target;if(!el||!el.dataset||!el.dataset.al)return;if(el.dataset.al==='on'){ALS.on=el.checked;if(!ALS.on&&AL.armed)disarm()}else if(el.dataset.al==='lvl')ALS.lvl=el.value;alSave();const t=JT();if(t)t.draw(true)});
 window.SCAutoLoop={get on(){return ALS.on},set on(v){ALS.on=!!v;alSave()},arm,disarm,_t:{AL,ALS,tick,start,finish,LVL}};
-}
+})();
 /* ---- end start-when-I-play looping ---- */
 /* ===================== Bow mirror (creative thread, round 2, 22 Dec 2026) =====================
    A camera mirror with guide lines. The student drags two dots onto the ends of the bridge; the coach draws the bridge line and
@@ -13846,7 +14304,7 @@ window.SCAutoLoop={get on(){return ALS.on},set on(v){ALS.on=!!v;alSave()},arm,di
    loudness (RMS dB) and brightness (spectral centroid, 80 Hz–8 kHz) are collected, and each round is compared with the one before: towards
    the bridge should sound brighter or stronger, towards the fingerboard softer or more veiled. The lane still decides the star; the sound
    check adds a ♪ and a sentence. If the microphone isn't allowed, the game carries on with the camera alone. Nothing is recorded. */
-{
+(()=>{ /* its own function scope: in a plain block, function declarations also land on window (sloppy mode), and overwrote page functions such as spell and micOn */
 const B$=id=>document.getElementById(id);
 const BMD={p1:[.36,.58],p2:[.64,.58],flip:false,grid:true,lane:1,glane:1,gp1:[.72,.46],gp2:[.72,.62],gflip:false,best:0,v:2};
 /* lane = bridge-to-fingerboard distance in bridge widths (about 1 on violin, viola and cello); v:1 saves had a lane far too narrow */
@@ -14205,7 +14663,7 @@ const barsTxt=b=>b.length>1?'bars '+b.slice(0,-1).join(', ')+' and '+b[b.length-
 /* other practice tools named from the feedback: the Workshop's bowing, picking and articulation items (ws:bow:<item>) and the drone */
 const wsItems=()=>{try{const C=window.SCWorkshop&&SCWorkshop._t&&SCWorkshop._t.WC;return C?[].concat(C.STROKES||[],C.PICKING||[],C.WIND||[]):[]}catch(_){return[]}};
 const WSN={alt:'alternate picking',pima:'fingerstyle (p-i-m-a)',tongue:'tonguing',long:'long tones'};
-function otherName(tok){const t=String(tok||'');if(t==='tool:drone')return 'Tune against the drone';if(t==='cx-ltc')return window.SCLongTone?'Open the long-tone coach':null;if(t==='cx-phrase')return window.SCPhrase?'Shape a phrase with the coach':null;
+function otherName(tok){const t=String(tok||'');if(t==='tool:drone')return 'Tune against the drone';if(t==='cx-ltc')return window.SCLongTone?'Open the long-tone coach':null;if(t==='cx-phrase')return window.SCPhrase?'Shape a phrase with the coach':null;if(t==='cx-tunekey')return window.SCTuneKey?'Tune each degree against a drone':null;if(t==='cx-rhythm')return window.SCRhythm?'Practise the rhythm with the coach':null;
  const m=/^ws:bow:([a-z]+)$/.exec(t);if(!m)return null;const it=wsItems().find(x=>x.id===m[1]);const nm=WSN[m[1]]||(it&&it.n?it.n.toLowerCase():null);return nm?`Practise ${nm} in the Workshop`:null}
 function openWs(tok){const m=/^ws:bow:([a-z]+)$/.exec(String(tok||''));if(!m||!window.SCWorkshop)return false;
  try{const W=SCWorkshop._t&&SCWorkshop._t.WS,fam=inst.wind?'wind':inst.bowed?'bowed':'plucked';if(W){W.bowItem=W.bowItem||{};W.bowItem[fam]=m[1]}}catch(_){}
@@ -14247,7 +14705,7 @@ menu({menu:'Tools',id:'cx-bowplan',label:'Bow plan check: follow the piece’s b
 menu({menu:'Tools',id:'cx-pick',label:'Picking mirror: where you pick on the guitar (camera)…',run:()=>open(),group:'Practice tools',order:62,keywords:'guitar picking hand pluck position tone colour sul tasto ponticello soundhole bridge camera mirror classical electric'});
 menu({menu:'Tools',id:'cx-bow',label:'Bow mirror: camera check for a straight bow…',run:()=>{open();if(bowedNow())setTab('bow')},group:'Practice tools',order:58,keywords:'camera mirror bow straight parallel bridge contact point sounding point posture video'});
 window.SCBowMirror={open,close,analyse,laneOf,game:gameStart,toolName,openAt,_t:{BM,BS,GM,SND,feed,camOn,camOff,gameTick,inLane,LANES,ASKS,soundStats,soundVerdict,sndOn,sndOff,DM,DRILLS,handPos,distFeed,distStart,distStop,strokeVerdict,closeStroke,PL,plArr,setTab,curTab,TABS,parseTok,otherName,openWs,planStart,planStop,planFeed,planVerdict,planSummary,planClose,calStep,GP,GG,PZ,GASKS,pickPos,gpFeed,zoneOf,pickRead,pickShare,ggStart,ggStop,ggTick,FEnd,guitarNow,gGeom}};
-}
+})();
 /* window.SCMain: read-only view of the main script's values for blocks kept in their own files (Workshop). */
 /* ===================== Shared lesson + jam session recorder (Dec 2026) =====================
    Shared lesson: a teacher and one or more students in an online lesson see the same coach screen. The teacher's
@@ -14696,6 +15154,66 @@ window.SCSession={open,close,start,join,leave,state:SS,nets:NETS,_t:{snap,pushSt
 
 /*@@END-SHARED-LESSON@@*/
 {const g={};for(const[k,f]of Object.entries({audio:()=>audio,master:()=>master,inst:()=>inst,voice:()=>voice,loadDir:()=>loadDir,BK:()=>BK,spell:()=>spell,setSong:()=>setSong,rebuild:()=>rebuild,setRate:()=>setRate,'$':()=>$,msg:()=>msg,PR:()=>PR,TAP_SRC:()=>TAP_SRC,micOff:()=>micOff,PATH:()=>PATH,song:()=>song,events:()=>events}))Object.defineProperty(g,k,{get:f,enumerable:true});window.SCMain=g}
+/* ===== Class ensemble pieces (Dec 23 curriculum round 14): one original piece with a part for every instrument, pitched at about
+   ABODA Level 1 (ABODA publishes no level descriptors, so the level is an estimate from festival and publisher guides). It sounds in
+   B♭ major: the first key in ABRSM's Grade 1 trumpet and alto sax scales and the double bass's Grade 1 list, and a Grade 2 key for violin,
+   viola and cello. Each instrument gets one step in its Learning path (Grade 1 for winds and double bass, Grade 2 for the rest),
+   added last in the grade so saved ticks keep their places. The step loads every part; the student's own part is chosen, and the
+   coach plays the other parts quietly with Play (and in Marked play-through when Play along is on). ===== */
+(()=>{try{
+ const E={"id": "ens-1", "t": "Gathering Song", "style": "Class march", "term": "Moderato", "mode": "maj", "ts": [4, 4], "bpm": 100, "form": ["A", "B", "A2"], "level": "about ABODA Level 1", "key": "B♭", "th": ["One piece in four parts: the tune starts in Part 1, moves down to Part 3 (cellos and double basses) in the middle section, and comes back to Part 1 at the end.", "When the tune is in another part, play softly so it comes through: listen across the room for it.", "The piece sounds in B♭ major (two flats, B♭ and E♭). Trumpet reads it as C major and alto sax as G major, because they are transposing instruments."], "parts": [{"n": "Part 1 · tune (violin, trumpet)", "base": 58, "S": {"A": "@mf 1q 2q 3q 1q | 4h 6h | 5q 4q 3q 2q | 3h 1q rq | 1q 2e 3e 5h | 6q 5q 4q 6q | 2q 3q 4q 2q | 1h. rq |", "B": "@p 3w | 4h. rq | 5w | 5h. rq | 6w | 6h. rq | 5w | 5h 4h |", "A2": "@f 1q 2q 3q 1q | 4h 6h | 5q 4q 3q 2q | 3h 1q rq | 1q 2e 3e 5h | 6q 5q 4q 6q | 5q 6q 7q 2'q | 1'h. rq |"}}, {"n": "Part 2 · harmony (viola, alto sax)", "base": 58, "S": {"A": "@mf 5,w | 6,h 4h | 2h 7,h | 5,h 5,q rq | 5,h 1h | 1w | 7,h 7,h | 5,h. rq |", "B": "@p 1h 6,h | 2h 6,h | 7,w | 1h. rq | 1h 6,h | 4h. rq | 2h 7,h | 7,w |", "A2": "@f 5,w | 6,h 4h | 2h 7,h | 5,h 5,q rq | 5,h 1h | 1w | 7,h 2h | 3h. rq |"}}, {"n": "Part 3 · bass line, tune in the middle (cello, double bass)", "base": 46, "S": {"A": "@mf 1h 5,h | 4h 1h | 5,h 2h | 1h 5,q rq | 1h 3h | 4h 6,h | 5,h 2h | 1h. rq |", "B": "@mf 6,q 7,q 1q 6,q | 2h 4h | 5q 4q 3q 2q | 3h 1q rq | 6,q 7,q 1q 3q | 4q 3q 2q 1q | 7,h 2h | 5h 7,h |", "A2": "@f 1h 5,h | 4h 1h | 5,h 2h | 1h 5,q rq | 1h 3h | 4h 6,h | 5,h 2h | 1h. rq |"}}, {"n": "Part 4 · guitar (broken chords)", "base": 46, "S": {"A": "@mf 1q 5q 3q 5q | 4q 6q 1'q 6q | 5,q 2q 7,q 2q | 1q 5q 3q 5q | 1q 5q 3q 5q | 4q 6q 1'q 4q | 5,q 2q 7,q 5,q | 1h. rq |", "B": "@p 6,q 3q 1q 3q | 2q 6q 4q 6q | 5,q 2q 7,q 2q | 1q 5q 3q 5q | 6,q 3q 1q 3q | 4q 6q 1'q 6q | 5,q 2q 7,q 2q | 5,h 7,h |", "A2": "@f 1q 5q 3q 5q | 4q 6q 1'q 6q | 5,q 2q 7,q 2q | 1q 5q 3q 5q | 1q 5q 3q 5q | 4q 6q 1'q 4q | 5,q 2q 5,q 7,q | 1h. rq |"}}], "who": {"violin": [0, "g2", 0], "trumpet": [0, "g1", 0], "viola": [1, "g2", 0], "altosax": [1, "g1", 0], "cello": [2, "g2", 0], "bass": [2, "g1", -1], "guitar": [3, "g2", 0]}, "tips": {"0": "You play Part 1, the tune. In the middle section the tune moves to the cellos and basses, so play your long notes softly there and listen for them.", "1": "You play Part 2, the harmony under the tune. Your notes are mostly a 3rd or 4th below Part 1: listen and match its rhythm and loudness.", "2": "You play Part 3: the bass line at the start and end, and the tune in the middle section. Play the tune out (mf) while the top parts play softly.", "3": "You play Part 4: the chords, one note at a time, on every beat. Keep the beat steady for everyone, and play softly in the middle section."}};
+ const pl0=Object.assign({pc:10,nd:true},sqKeyName(10,'maj'));
+ E.parts.forEach((p,j)=>{p.pz={id:E.id+'-p'+(j+1),g:'g1',slot:'E',mode:E.mode,ts:E.ts,bpm:E.bpm,form:E.form,S:p.S,t:E.t,style:E.style,term:E.term,th:E.th};
+  p.pz.P=sqParse(p.pz);if(p.pz.P.err.length)console.warn('Class ensemble:',p.pz.P.err)});
+ for(const id in E.who){const [pi,g,oc]=E.who[id];if(!PATHS[id]||!PATHS[id][g])continue;const p=E.parts[pi];
+  const pz=Object.assign({},p.pz,{g,f:E.tips[pi]+' The other parts are in the part list beside the instrument picker, if you want to learn one of them too.'});
+  const pl=Object.assign({},pl0,{tonic:p.base+12*oc});
+  PATHS[id][g].push({k:'piece',sec:'piece',t:'Class ensemble: '+E.t+' (original)',f:pz.f,bpm:E.bpm,oid:'pc:'+E.id,pz,pl,ens:{E,pi,oc}})}
+ const S={on:true,key:'',L:[],i:0,was:false,lt:0,bus:null};
+ try{const o=JSON.parse(localStorage.getItem('sc-ens')||'{}');if(o.acc===false)S.on=false}catch(_){}
+ function ensLoad(g,i){presFade(false);const st=PATHS[inst.id][g][i],x=st.ens,pl=windPl(st.pz,st.pl);stop();if(PR.running)prStop(true);
+  PATH.step={g,i};$('plevel').value=GRADES[g].lv;
+  const parts=x.E.parts.map((p,j)=>({name:p.n,notes:sqBuild(p.pz,p.pz.P,Object.assign({},x.pl0||pl0,{tonic:p.base+(j===x.pi?12*x.oc:0)})),dyn:p.pz.P.dyn.map(d=>Object.assign({},d))}));
+  const P=st.pz.P,endQ=Math.ceil(P.endQ/P.barQ-1e-6)*P.barQ;
+  setSong({title:st.t,ens:x.E.id,parts,measures:buildMeasures(endQ,[{q:0,beats:x.E.ts[0],bt:x.E.ts[1]}],[{q:0,fifths:st.pl.fifths}])});
+  $('part').value=String(x.pi);setRate(1);$('oct').value='0';rebuild();
+  $('pmode').value='mark';$('pmode').dispatchEvent(new Event('change'));
+  prMsg(`<b>${esc(st.t)}</b> · ${esc(x.E.style)} for the whole class in ${esc(pl.name)}, ${x.E.ts[0]}/${x.E.ts[1]}, ${P.bars} bars, ${esc(x.E.level)}. ${esc(st.f)}<br>`
+   +`Press <b>Play</b> to hear all four parts together: the coach plays the others quietly while it plays yours. In <b>Marked play-through</b> they play only with Play along on, so wear headphones. `
+   +`<button type="button" class="small" data-ensacc aria-pressed="${S.on}">${S.on?'Other parts: on':'Other parts: off'}</button><br>`
+   +`Pass it in <b>Marked play-through</b>: ${GRADES[g].pass}% of notes green at ♩ = ${x.E.bpm}, ${GRADES[g].lv} level.`);
+  drawPath();setDrawer(false)}
+ const L0=loadStep;
+ loadStep=function(g,i){const st=((PATHS[inst.id]||{})[g]||[])[i];if(st&&st.ens)return ensLoad(g,i);return L0(g,i)};
+ document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-ensacc]');if(!b)return;S.on=!S.on;
+  try{localStorage.setItem('sc-ens',JSON.stringify({acc:S.on}))}catch(_){}b.setAttribute('aria-pressed',String(S.on));b.textContent=S.on?'Other parts: on':'Other parts: off';
+  if(S.on)S.was=false});
+ /* the other parts: every note of every part but the one chosen, on the same clock as the music */
+ function acc(){if(!song||!song.ens||!song.parts)return[];const pi=+$('part').value||0,k=song.ens+'|'+pi+'|'+song.parts.length;
+  if(S.key!==k||S.song!==song){S.key=k;S.song=song;S.L=song.parts.flatMap((p,j)=>j===pi?[]:p.notes.map(n=>({t:n.t,d:n.d,m:n.m}))).sort((a,b)=>a.t-b.t);S.i=0;S.was=false}
+  return S.L}
+ function accTick(){const L=acc();if(!L.length||!S.on||!playing){S.was=false;return}
+  const t=songT();if(!S.was||t<S.lt-.05||t>S.lt+1){S.i=L.findIndex(n=>n.t>=t-1e-6);if(S.i<0)S.i=L.length}
+  S.was=true;S.lt=t;
+  if(!(ac&&sndOn())){while(S.i<L.length&&L[S.i].t<t+.25)S.i++;return}
+  const b0=ibus;if(!b0)return;if(!S.bus||S.bus.context!==ac||S.b0!==b0){S.bus=ac.createGain();S.bus.gain.value=.42;S.bus.connect(b0);S.b0=b0}
+  const lo=Math.min(...inst.open)-5,hi=Math.max(...inst.open)+(inst.maxOff||24)+5;
+  ibus=S.bus;try{while(S.i<L.length&&L[S.i].t<t+.25){const n=L[S.i++],w=t0+(n.t-off)/rate(),d=n.d/rate();if(n.m>=lo&&n.m<=hi)voice(n.m,w,d);else synth(n.m,w,d)}}finally{ibus=b0}}
+ const T0=tick;tick=function(){try{accTick()}catch(_){}return T0.apply(this,arguments)};
+ window.SCEns={E,S,acc,load:ensLoad};
+}catch(err){try{console.warn('Class ensemble:',err&&err.message)}catch(_){}}})();
+/* ===== Class ensemble, second piece (Dec 23 curriculum round 17): Lamplight Waltz, about ABODA Level 2 (an estimate: ABODA publishes no
+   level descriptors). It sounds in D minor, the one key all seven instruments reach in ABRSM's scales by Grade 3 (Grade 2 for cello and
+   guitar). Steps go last in Grade 3 (Grade 2 for cello and guitar); loading and the other parts' playback reuse the round 14 code. ===== */
+(()=>{try{
+ const E={"id": "ens-2", "t": "Lamplight Waltz", "style": "Class waltz", "term": "Tempo di valse", "mode": "min", "ts": [3, 4], "bpm": 108, "form": ["A", "A1", "B", "A2"], "level": "about ABODA Level 2", "key": "D minor", "th": ["A waltz is in 3/4 with the weight on beat 1: the low parts play beat 1 and the guitar fills in beats 2 and 3.", "The tune travels: Part 1 has it first, then Part 2 (viola and alto sax) while Part 1 plays a high descant, then Parts 1 and 3 answer each other in F major, the relative major, before everyone returns to D minor.", "D minor has one flat (B♭); the C♯ is the raised 7th that leads back to D. Trumpet reads the piece in E minor and alto sax in B minor."], "parts": [{"n": "Part 1 · tune and descant (violin, trumpet)", "base": 62, "S": {"A": "@mf 5q 3q 1q | 4h 6q | 7q 6q 5q | 5h. | 6q. 5e 4q | 4q 3q 2q | 2q #7,q 2q | 1h rq |", "A1": "@mp 1'h. | 1'h. | 1'q 7h | 7h rq | 1'h. | 1'h 6q | #7h. | 1'h rq |", "B": "@mf 3q 4q 5q | 7h 5q | @mp 5h. | 4h rq | @mf 6q 5q 4q | 3h 5q | @mp 6h. | @< 5h rq @= |", "A2": "@f 5q 3q 1q | 4h 6q | 7q 6q 5q | 5h. | 6q. 5e 4q | 4q 3q 2q | 2q #7,q 2q | 1h. |"}}, {"n": "Part 2 · harmony, tune in the second verse (viola, alto sax)", "base": 62, "S": {"A": "@mf 3h 5,q | 6,h 1q | 4h 3q | 3h rq | 1h 3q | 6,h. | 5,h. | 5,h rq |", "A1": "@mf 5q 3q 1q | 4h 6q | 7q 6q 5q | 5h. | 6q. 5e 4q | 4q 3q 2q | 2q #7,q 2q | 1h rq |", "B": "@mp rq 3q 3q | rq 4q 4q | rq 3q 3q | rq 2q 2q | rq 3q 3q | rq 3q 3q | rq 4q 4q | @< rq 2q 2q @= |", "A2": "@f 3h 5,q | 6,h 1q | 4h 3q | 3h rq | 1h 3q | 6,h. | 5,h. | 5,h. |"}}, {"n": "Part 3 · bass line and answers (cello, double bass)", "base": 50, "S": {"A": "@mf 1h 5,q | 4,h 1q | 7,h 2q | 3,h 5,q | 6,h 1q | 4,h 6,q | 5,h #7,q | 1h rq |", "A1": "@mp 1h 5,q | 4,h 1q | 7,h 2q | 3,h 5,q | 6,h 1q | 4,h 6,q | 5,h #7,q | 1h rq |", "B": "@mp 5,h. | 2h. | @mf 3q 4q 5q | 7h 5q | @mp 6,h. | 1h. | @mf 4q 3q 2q | @< 5,q #7,q 2q @= |", "A2": "@f 1h 5,q | 4,h 1q | 7,h 2q | 3,h 5,q | 6,h 1q | 4,h 6,q | 5,h #7,q | 1h. |"}}, {"n": "Part 4 · guitar (waltz chords, one note at a time)", "base": 50, "S": {"A": "@mf 1q 3q 5q | 4,q 6,q 1q | 7,q 2q 4q | 3,q 5,q 7,q | 6,q 1q 3q | 4,q 6,q 1q | 5,q 2q #7,q | 1q 3q 5q |", "A1": "@mp 1q 3q 5q | 4,q 6,q 1q | 7,q 2q 4q | 3,q 5,q 7,q | 6,q 1q 3q | 4,q 6,q 1q | 5,q 2q #7,q | 1q 3q 5q |", "B": "@mp 5,q 7,q 3q | 7,q 2q 4q | 3,q 5,q 7,q | 7,q 2q 4q | 6,q 1q 3q | 1q 3q 5q | 4,q 6,q 1q | @< 5,q 2q #7,q @= |", "A2": "@f 1q 3q 5q | 4,q 6,q 1q | 7,q 2q 4q | 3,q 5,q 7,q | 6,q 1q 3q | 4,q 6,q 1q | 5,q 2q #7,q | 1h. |"}}], "who": {"violin": [0, "g3", 0], "trumpet": [0, "g3", 0], "viola": [1, "g3", 0], "altosax": [1, "g3", 0], "cello": [2, "g2", 0], "bass": [2, "g3", -1], "guitar": [3, "g2", 0]}, "tips": {"0": "You play Part 1: the tune first, then a high descant over Part 2’s tune, then calls that Part 3 answers. Lean on beat 1 of each bar, and keep the descant soft.", "1": "You play Part 2: harmony, then the tune in the second verse (play it out, mf), then the waltz “pah pah” on beats 2 and 3. Keep those short and light.", "2": "You play Part 3: the bass on beat 1 of each bar, and in the middle you answer Part 1’s calls. Make your answers sound like an echo of the call.", "3": "You play Part 4: the chords note by note, low note on beat 1. Keep the 3/4 swing steady for everyone and play softly in the second verse."}};
+ const pl0=Object.assign({pc:2,nd:true},sqKeyName(2,'min'));
+ E.parts.forEach((p,j)=>{p.pz={id:E.id+'-p'+(j+1),g:'g3',slot:'E',mode:E.mode,ts:E.ts,bpm:E.bpm,form:E.form,S:p.S,t:E.t,style:E.style,term:E.term,th:E.th};
+  p.pz.P=sqParse(p.pz);if(p.pz.P.err.length)console.warn('Class ensemble 2:',p.pz.P.err)});
+ for(const id in E.who){const [pi,g,oc]=E.who[id];if(!PATHS[id]||!PATHS[id][g])continue;const p=E.parts[pi];
+  const pz=Object.assign({},p.pz,{g,f:E.tips[pi]+' The other parts are in the part list beside the instrument picker, if you want to learn one of them too.'});
+  PATHS[id][g].push({k:'piece',sec:'piece',t:'Class ensemble: '+E.t+' (original)',f:pz.f,bpm:E.bpm,oid:'pc:'+E.id,pz,pl:Object.assign({},pl0,{tonic:p.base+12*oc}),ens:{E,pi,oc,pl0}})}
+}catch(err){try{console.warn('Class ensemble 2:',err&&err.message)}catch(_){}}})();
 stage.classList.toggle('tall',inst.bowed||inst.id==='altosax');
 loadBank(inst.id);
 if(init3d()){scene.background=new THREE.Color(cssCol('--stage'));buildBoard();resize()}

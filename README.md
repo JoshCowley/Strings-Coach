@@ -105,6 +105,16 @@ This was tested in a simulated browser only. It has not been checked on screen y
 
 Shared lessons and jam sessions need this GitHub Pages copy; they don't link or record inside claude.ai. All of this was tested in simulated browsers only (including a device-to-device link through a local relay). It has not been tried on real devices, microphones, iPad or school networks yet, and strict school networks may block the direct link.
 
+## Changed later on 23 December 2026
+
+- Fixed: changing the microphone in Audio setup could switch on the shared lesson's microphone instead of the one Listen uses.
+- Fixed: alto sax and trumpet graded pieces loaded higher than their written key (some went outside the instrument's range).
+- New class ensemble pieces: Gathering Song (4 parts, about ABODA Level 1) and Lamplight Waltz (about ABODA Level 2). The coach plays the other parts on Play.
+- Sight-reading for violin, viola, cello and double bass follows ABRSM's 2024 sight-reading levels. New alto sax pieces for Preliminary and Grade 1.
+- New tools: Rhythm feel coach, Tuning in the key, a whole-piece view in the Phrase shaping coach, and a Practice plan built from a take.
+
+These were tested in a simulated browser only.
+
 ## Credits and licences
 
 - 3D instruments (CC BY 4.0): “Cello” by VM-Models and “Old Double Bass Low Poly Decimated” by Musicmastermatt, on Sketchfab. Textures resized, strings replaced, scaled to real string lengths.

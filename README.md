@@ -143,6 +143,16 @@ These were tested in simulated browsers only. No teacher has checked the drawing
 
 These were tested in simulated browsers only, not yet on real screens, devices or with real takes.
 
+## Added early on 24 December 2026
+
+- Practice plan from a take: now also picks the shift and the string crossing that most need work, and keeps to about 10 minutes; smaller findings wait under "For next time".
+- Positions quiz (Tools › Positions quiz, or the Shifting coach's Quiz tab): name the position of up to 8 bars, with the reason shown and a best score kept on the device. Teachers can add it to a class set; it ticks at 6 of 8 right first time (5 for Gentle, 7 for Strict), and best scores show in the class summary as Student 1, 2… with no names.
+- Harmony view (Learn menu): the key, notes coloured by scale degree, chord numbers for each bar, cadences, and the chords played on a soft piano.
+- Rhythm circle (Practice menu): a bar shown as a circle with its groups marked, for 5/4, 7/8, compound time and swing; tap or play along and see early or late notes.
+- Backing that follows (Practice menu): soft piano chords that follow the player's speed and can wait for the next note.
+
+These were tested in simulated browsers only, not yet on real screens, devices or with real takes. Chord numbers in the Harmony view are worked out from one part's notes.
+
 ## Credits and licences
 
 - 3D instruments (CC BY 4.0): “Cello” by VM-Models and “Old Double Bass Low Poly Decimated” by Musicmastermatt, on Sketchfab. Textures resized, strings replaced, scaled to real string lengths.

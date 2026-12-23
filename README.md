@@ -3,7 +3,7 @@
 3D fingering lab and practice coach for violin, viola, cello, double bass, guitar, alto saxophone and trumpet, with practice modes that listen through the microphone.
 
 - Live site: https://joshcowley.github.io/Strings-Coach/
-- `index.html` plus `models/`, `snd/` and `ws/` is the complete site. To run it locally, use a web server (for example `python3 -m http.server` in this folder, then http://localhost:8000), not a double-click: browsers block the 3D models and microphone on `file://` pages.
+- `index.html` plus `lib/`, `models/`, `snd/` and `ws/` is the complete site. To run it locally, use a web server (for example `python3 -m http.server` in this folder, then http://localhost:8000), not a double-click: browsers block the 3D models and microphone on `file://` pages.
 - `source/` holds the 6 December build split into parts (the later additions live only in `index.html`): the template (`page.html`), the fingering and file-reading code (`core.js`), the pitch engine (`listen.js`, `chord_check.js`), tone and phrasing measures (`tone.js`), recordings, analysis and takes (`coach.js`), and practice, teacher and menu code (`prac.js`).
 - Practice modes: Tuner, Find my note, Wait for me, Marked play-through.
 - Marked play-throughs are recorded (in the browser only). The score shows the waveform under the timing worm, coloured by dynamics, note shape, articulation or tone, with flags for a noisy start, an unsteady sustain or a thin sound; tapping a note explains its flags. The Analysis panel shows the take as an annotated waveform with comments and playback. Takes can be saved, exported, imported and compared with a teacher's reference take.
@@ -94,6 +94,17 @@ These were tested in a simulated browser only. They have not been checked on scr
 
 This was tested in a simulated browser only. It has not been checked on screen yet.
 
+## Changed 23 December 2026
+
+- Shared lesson (File › Shared lesson), for distance lessons over a video call. The teacher starts a lesson and reads out a 6-character code; students join and show as Student 1, 2 and so on, with no names. The teacher's piece, tempo, Play and Stop, menus and panels show on every student's screen, and the teacher can let one student or everyone take control. Devices link to each other directly (WebRTC, through the Trystero library in `lib/`); nothing is stored online.
+- Jam session (Jam › Jam session): a small layered recorder. Each person records over the other layers on their own device, so call delay doesn't matter, and in a shared lesson each finished layer goes to everyone. Outside a lesson, save the jam file and send it.
+- Interface: menus, side panels and layout reworked for phone, tablet and desktop, with a start screen, settings as side panels, better search, and Esc or swipe to close panels.
+- Learning path and Learning tools checked against ABRSM keys and scale lists for all seven instruments, a thumb bass in the Grade 1–5 guitar pieces, new double bass pieces and a Preliminary wind piece.
+- New tools: motif cards for a class set, Motif lab challenges, a picking mirror for guitar, guided technique lessons, a long-tone coach for sax and trumpet, a phrase shaping coach, and an option for the Looper to start recording when you play.
+- Pitch detection accuracy improved.
+
+Shared lessons and jam sessions need this GitHub Pages copy; they don't link or record inside claude.ai. All of this was tested in simulated browsers only (including a device-to-device link through a local relay). It has not been tried on real devices, microphones, iPad or school networks yet, and strict school networks may block the direct link.
+
 ## Credits and licences
 
 - 3D instruments (CC BY 4.0): “Cello” by VM-Models and “Old Double Bass Low Poly Decimated” by Musicmastermatt, on Sketchfab. Textures resized, strings replaced, scaled to real string lengths.
@@ -103,4 +114,5 @@ This was tested in a simulated browser only. It has not been checked on screen y
 - Articulation samples (`snd/*-pizz`, `snd/*-spic`, `snd/*-trem`, `snd/trumpet-stac`, `snd/trumpet-mute`): VSCO 2 Community Edition by Versilian Studios (Sam Gossner) and Ivy Audio (Simon Dalzell), public domain (CC0).
 - Hands: WebXR Input Profiles generic hand (MIT).
 - Libraries loaded from CDNs: three.js r128 (MIT), VexFlow 4 (MIT).
+- Shared lesson link: Trystero 0.27.0 by Dan Motzenbecker (MIT), with @noble/secp256k1 by Paul Miller (MIT), bundled in `lib/trystero-0.27.0.mjs`.
 - Pitch detection: Note Pong detector (McLeod Pitch Method), from Music Theory Tools.

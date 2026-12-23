@@ -124,6 +124,14 @@ These were tested in a simulated browser only.
 
 These were tested in simulated browsers only, not yet on real screens, devices or with real takes.
 
+## Added later in the evening of 23 December 2026
+
+- Technique guides now show original drawings beside the written tips: bow holds (violin, cello, French double bass bow) and the guitar right hand, playing positions for violin, cello, double bass, classical guitar, alto sax and trumpet, and side cut-away and front views of the sax and trumpet mouth shapes. Each drawing names the teaching sources it was checked against, and the guide lists them under "Sources for the diagrams". Viola uses the violin drawings; the German bass bow hold isn't drawn yet.
+- The guitar sitting position text now puts the head of the guitar at about eye level, matching the source.
+- Class tasks: a teacher can see a summary of the answers a class sends back (who has finished each task, notes by task), copy it as text or save it as a page to print. Students are shown as Student 1, 2 and so on.
+
+These were tested in simulated browsers only. No teacher has checked the drawings yet.
+
 ## Credits and licences
 
 - 3D instruments (CC BY 4.0): “Cello” by VM-Models and “Old Double Bass Low Poly Decimated” by Musicmastermatt, on Sketchfab. Textures resized, strings replaced, scaled to real string lengths.

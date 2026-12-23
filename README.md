@@ -115,6 +115,15 @@ Shared lessons and jam sessions need this GitHub Pages copy; they don't link or 
 
 These were tested in a simulated browser only.
 
+## Added in the evening of 23 December 2026
+
+- Notation engraving follows standard practice: notes and rests grouped by the beat (threes in 6/8, two groups of four in 4/4, the middle of a 4/4 bar shown), stems by the standard rules and reaching the middle line from ledger lines, beam slopes kept gentle, staccato and accents shown, slurs and bow marks clear of the notes, small clef changes before the barline, and dynamics and hairpins on one line under each line of music, clear of every stem, beam and notehead.
+- Music strip: stays on one steady line unless two lines fit, pauses its own scrolling after you scroll by hand, and the menus fold beside an open panel. The instrument's viewing angle is kept when you change task, piece, panel or mode.
+- Wind pieces: breaths added to the ensemble wind parts and the Grade 1 sax study; Willow Song kept in natural minor.
+- Progress over takes, Class tasks for the coaches (a teacher's set for a class), student progress files to send to a teacher (no names), and "About this note": after a take, click a note you slipped on to see what to fix and a tip.
+
+These were tested in simulated browsers only, not yet on real screens, devices or with real takes.
+
 ## Credits and licences
 
 - 3D instruments (CC BY 4.0): “Cello” by VM-Models and “Old Double Bass Low Poly Decimated” by Musicmastermatt, on Sketchfab. Textures resized, strings replaced, scaled to real string lengths.

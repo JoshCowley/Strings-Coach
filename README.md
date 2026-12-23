@@ -132,6 +132,17 @@ These were tested in simulated browsers only, not yet on real screens, devices o
 
 These were tested in simulated browsers only. No teacher has checked the drawings yet.
 
+## Added late on 23 December 2026
+
+- The 3D bow now rests on top of the strings: it tilts to each string's level (as a player's arm does), rests on both strings for double stops, and moves nearer the bridge for high notes. Before, the hair passed through a neighbouring string on many notes.
+- Phrase coach: a Dynamics and climax view (the written dynamics against the take), practise the run-up to the climax, practise any hairpin, and soft and loud contrast.
+- Shifting coach, String crossing coach and a positions map of the piece; shifts you missed in a take open from the feedback.
+- Class tasks: hairpin, dynamics-level, shift and string-crossing tasks, a teacher-set strictness (Gentle, Normal, Strict), the next class set built from the summary, a note back to one student and a note to the whole class (saved as files with no names).
+- Fingerboard explorer (touch the board to hear and name notes, see fingers and positions, scale and arpeggio shapes, Find the note) and Interleaved practice (2 to 4 passages in timed blocks, with a cold play-through the next day).
+- Grade 2 violin and viola "First shift" now slides on the 1st finger from 1st to 3rd position, as the text says.
+
+These were tested in simulated browsers only, not yet on real screens, devices or with real takes.
+
 ## Credits and licences
 
 - 3D instruments (CC BY 4.0): “Cello” by VM-Models and “Old Double Bass Low Poly Decimated” by Musicmastermatt, on Sketchfab. Textures resized, strings replaced, scaled to real string lengths.

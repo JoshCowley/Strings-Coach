@@ -153,6 +153,15 @@ These were tested in simulated browsers only, not yet on real screens, devices o
 
 These were tested in simulated browsers only, not yet on real screens, devices or with real takes. Chord numbers in the Harmony view are worked out from one part's notes.
 
+## Added on 24 and 25 December 2026
+
+- Class sets: teachers can set the practice plan length (5, 10 or 15 minutes). Answers files now carry what each student's latest take found about string crossings, shifts, tuning, rhythm, dynamics and vibrato. The class summary lists the problems most of the class shared, the next set can add them as tasks, and it says which shared problems the class fixed since the last set. A one-page class report (Class summary › Save a one-page report) prints on one A4 page with whole-class numbers only.
+- Practice plan from a take: now also picks a string crossing, the long note whose vibrato most needs work, and the long note whose sound faded or swelled most (not where a written hairpin asks for it).
+- Vibrato coach (Tools menu): tune, beat and free stages, plus feedback on the vibrato of the long notes in a take.
+- Bow speed coach (Tools menu): whole-bow drill with a click, and an "In your piece" tab listing each long note with its planned bow and speed.
+
+Students show as Student 1, 2… with no names, and no recordings leave the device. These were tested in simulated browsers only, not yet on real screens, devices, takes or with a real class.
+
 ## Credits and licences
 
 - 3D instruments (CC BY 4.0): “Cello” by VM-Models and “Old Double Bass Low Poly Decimated” by Musicmastermatt, on Sketchfab. Textures resized, strings replaced, scaled to real string lengths.

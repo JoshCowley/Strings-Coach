@@ -160,6 +160,8 @@ These were tested in simulated browsers only, not yet on real screens, devices o
 - Vibrato coach (Tools menu): tune, beat and free stages, plus feedback on the vibrato of the long notes in a take.
 - Bow speed coach (Tools menu): whole-bow drill with a click, and an "In your piece" tab listing each long note with its planned bow and speed.
 
+- Later on 25 December: bow speed in class sets (long notes that faded, as tasks); a term report from the class summaries kept on the device, with the teacher's own term dates; students can see their own term so far, save it as a page or clear it; phrasing from students' takes in class sets.
+
 Students show as Student 1, 2… with no names, and no recordings leave the device. These were tested in simulated browsers only, not yet on real screens, devices, takes or with a real class.
 
 ## Credits and licences

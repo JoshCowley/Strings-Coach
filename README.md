@@ -162,6 +162,8 @@ These were tested in simulated browsers only, not yet on real screens, devices o
 
 - Later on 25 December: bow speed in class sets (long notes that faded, as tasks); a term report from the class summaries kept on the device, with the teacher's own term dates; students can see their own term so far, save it as a page or clear it; phrasing from students' takes in class sets.
 
+- Also on 25 December: students can choose to add their term summary (numbers only) to the answers file they send; articulation from students' takes in class sets (staccato notes that weren't short, slurred notes that weren't joined).
+
 Students show as Student 1, 2… with no names, and no recordings leave the device. These were tested in simulated browsers only, not yet on real screens, devices, takes or with a real class.
 
 ## Credits and licences

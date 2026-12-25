@@ -14251,12 +14251,12 @@ window.SCNoteHelp={open,close,_t:{NH,NS,take,flagged,slips,issues,noteAt,draw,de
 const CT$=id=>document.getElementById(id),CTE=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const CTK='sc-coachset';
 const CS=(()=>{try{return Object.assign({draft:null,set:null,done:{},notes:{},pj:{},qz:{}},JSON.parse(localStorage.getItem(CTK)||'{}'))}catch(_){return{draft:null,set:null,done:{},notes:{},pj:{},qz:{}}}})();if(!CS.qz||typeof CS.qz!=='object')CS.qz={};
-const ctSave=()=>{try{localStorage.setItem(CTK,JSON.stringify({draft:CS.draft,set:CS.set,done:CS.done,notes:CS.notes,pj:CS.pj,qz:CS.qz,cnote:CS.cnote||null}))}catch(_){}};
+const ctSave=()=>{try{localStorage.setItem(CTK,JSON.stringify({draft:CS.draft,set:CS.set,done:CS.done,notes:CS.notes,pj:CS.pj,qz:CS.qz,cnote:CS.cnote||null,addTerm:!!CS.addTerm}))}catch(_){}};
 /* positions quiz (round 37): how many of 8 right first time ticks it, by the set's strictness (the same share on a shorter quiz) */
 const QTH={gentle:5,normal:6,strict:7},qNeed=s=>QTH[(s&&s.strict)||'normal']||6,qW=q=>q?`${q.f} of ${q.n}`:'';
 const ST={tab:null,code:'',msg:'',err:false,answers:null,ansErr:'',cn:null};
 const isTeacher=()=>{try{return document.documentElement.dataset.role==='teacher'||(document.getElementById('scrole')||{}).value==='teacher'}catch(_){return false}};
-const TOOLS={rhythm:'Rhythm in bars',tune:'Tuning: a scale degree',phrase:'Phrasing: the phrase at a bar',hairpin:'Dynamics: a hairpin at a bar',levels:'Dynamics: soft and loud contrast',shift:'Shifting: the shift at a bar',cross:'String crossings in a bar',posquiz:'Positions quiz (strings)',vib:'Vibrato: free vibrato',bowspeed:'Bow speed: an even 4-click bow',bownote:'Bow speed: the long note in a bar',long:'Long notes (winds)',plan:'Practice plan from the take'};
+const TOOLS={rhythm:'Rhythm in bars',tune:'Tuning: a scale degree',phrase:'Phrasing: the phrase at a bar',hairpin:'Dynamics: a hairpin at a bar',levels:'Dynamics: soft and loud contrast',shift:'Shifting: the shift at a bar',cross:'String crossings in a bar',posquiz:'Positions quiz (strings)',vib:'Vibrato: free vibrato',bowspeed:'Bow speed: an even 4-click bow',bownote:'Bow speed: the long note in a bar',artic:'Articulation: short and joined notes in a bar',long:'Long notes (winds)',plan:'Practice plan from the take'};
 /* how strict the coaches' ticks are while a class set is open: gentle widens the windows (and lowers the dB steps), strict narrows them */
 const STRICT={gentle:{k:1.4,w:'Gentle'},normal:{k:1,w:'Normal'},strict:{k:.7,w:'Strict'}};
 function strictK(){const s=CS.set;return s&&STRICT[s.strict]?STRICT[s.strict].k:1}
@@ -14269,13 +14269,16 @@ const str=(v,n)=>String(v==null?'':v).replace(/[\u0000-\u001f]/g,' ').slice(0,n)
 function cleanTask(x){if(!x||typeof x!=='object'||!TOOLS[x.tool])return null;const o={tool:x.tool,word:str(x.word,160)};
  if(x.tool==='rhythm'){o.b0=clampI(x.b0,1,999);o.b1=clampI(x.b1==null?x.b0:x.b1,1,999);if(o.b0==null||o.b1==null||o.b1<o.b0||o.b1-o.b0>3)return null}
  if(x.tool==='tune'){o.deg=x.deg==='scale'?'scale':clampI(x.deg,1,7);if(o.deg==null)return null}
- if(x.tool==='phrase'||x.tool==='hairpin'||x.tool==='shift'||x.tool==='cross'||x.tool==='bownote'){o.bar=clampI(x.bar,1,999);if(o.bar==null)return null}
+ if(x.tool==='phrase'||x.tool==='hairpin'||x.tool==='shift'||x.tool==='cross'||x.tool==='bownote'||x.tool==='artic'){o.bar=clampI(x.bar,1,999);if(o.bar==null)return null}
  return o}
 function cleanSet(o){if(!o||o.kind!=='sc-coachset'||!Array.isArray(o.tasks))return null;const tasks=o.tasks.slice(0,8).map(cleanTask);if(!tasks.length||tasks.some(x=>!x))return null;
  const s={kind:'sc-coachset',v:1,title:str(o.title,60).trim()||'Class tasks',note:str(o.note,300),piece:str(o.piece,80),tasks};if(STRICT[o.strict]&&o.strict!=='normal')s.strict=o.strict;if(planOf(o.plan))s.plan=planOf(o.plan);if(afterOf(o.after))s.after=afterOf(o.after);{const h=[s.title,s.piece,s.tasks];if(s.strict)h.push(s.strict);if(s.plan)h.push('plan'+s.plan);if(s.after)h.push('after'+s.after);s.id=hashOf(JSON.stringify(h))}return s}
 function cleanAns(o){if(!o||o.kind!=='sc-coachans'||!o.set||!Array.isArray(o.tasks))return null;
  const pr=o.progress&&typeof o.progress==='object'?{takes:clampI(o.progress.takes,0,99),beat:num01(o.progress.beat),tune:num01(o.progress.tune),ph:str(o.progress.ph,12)}:null;
- return{set:Object.assign({id:str(o.set.id,16),title:str(o.set.title,60),piece:str(o.set.piece,80)},STRICT[o.set.strict]&&o.set.strict!=='normal'?{strict:o.set.strict}:{},planOf(o.set.plan)?{plan:planOf(o.set.plan)}:{},afterOf(o.set.after)?{after:afterOf(o.set.after)}:{}),date:str(o.date,10),tasks:o.tasks.slice(0,8).map(x=>({i:clampI(x&&x.i,0,7),done:!!(x&&x.done),note:str(x&&x.note,300),label:str(x&&x.label,80),spec:x&&x.spec?cleanTask(Object.assign({},x.spec,{word:''})):null,score:x&&x.score&&clampI(x.score.n,1,99)&&clampI(x.score.f,0,99)!=null&&+x.score.f<=+x.score.n?{f:clampI(x.score.f,0,99),n:clampI(x.score.n,1,99)}:null})).filter(x=>x.i!=null),progress:pr,take:cleanTake(o.take)}}
+ return{set:Object.assign({id:str(o.set.id,16),title:str(o.set.title,60),piece:str(o.set.piece,80)},STRICT[o.set.strict]&&o.set.strict!=='normal'?{strict:o.set.strict}:{},planOf(o.set.plan)?{plan:planOf(o.set.plan)}:{},afterOf(o.set.after)?{after:afterOf(o.set.after)}:{}),date:str(o.date,10),tasks:o.tasks.slice(0,8).map(x=>({i:clampI(x&&x.i,0,7),done:!!(x&&x.done),note:str(x&&x.note,300),label:str(x&&x.label,80),spec:x&&x.spec?cleanTask(Object.assign({},x.spec,{word:''})):null,score:x&&x.score&&clampI(x.score.n,1,99)&&clampI(x.score.f,0,99)!=null&&+x.score.f<=+x.score.n?{f:clampI(x.score.f,0,99),n:clampI(x.score.n,1,99)}:null})).filter(x=>x.i!=null),progress:pr,take:cleanTake(o.take),term:cleanTerm(o.term)}}
+/* round 51: a student's own term summary, if they chose to add it: up to 12 sets, numbers only */
+function cleanTerm(a){if(!Array.isArray(a))return null;const L=a.slice(0,12).map(e=>{if(!e||typeof e!=='object')return null;const c={};MTA.forEach(([k])=>{const v=clampI(e.c&&e.c[k],0,99);if(v!=null)c[k]=v});
+ const of=clampI(e.of,1,8),done=Math.max(0,Math.floor(+e.done||0));return of==null?null:{title:str(e.title,60),date:DRE.test(e.date)?e.date:'',done:Math.min(done,of),of,beat:num01(e.beat),tune:num01(e.tune),c}}).filter(Boolean);return L.length?L:null}
 const num01=v=>{v=+v;return Number.isFinite(v)&&v>=0&&v<=1?Math.round(v*100)/100:null};
 /* round 45: a set made from a class summary remembers the id of the set it follows, so the next summary can say what changed */
 const afterOf=x=>{const v=String(x||'');return /^[0-9a-f]{1,16}$/.test(v)?v:''};
@@ -14296,7 +14299,7 @@ const today=()=>new Date().toISOString().slice(0,10);
 function useSet(s,how){CS.set=s;CS.done={};CS.notes={};CS.pj={};CS.qz={};ctSave();ST.tab='set';msg(`Opened “${s.title}” ${how}.`)}
 function takeFor(s){const L=window.__scFBTake;if(!L||!L.t)return null;if(!s.piece)return L.t;const a=String(L.t.title||''),b=s.piece;return a===b||a.split(' · ')[0]===b.split(' · ')[0]?L.t:null}
 function taskLabel(x){if(x.tool==='rhythm')return`Rhythm: ${x.b0===x.b1?`bar ${x.b0}`:`bars ${x.b0}–${x.b1}`}`;if(x.tool==='tune')return x.deg==='scale'?'Tuning: a slow scale against the drone':`Tuning: the ${DEGN[x.deg-1]}`;
- if(x.tool==='phrase')return`Phrasing: the phrase at bar ${x.bar}`;if(x.tool==='hairpin')return`Dynamics: the hairpin at bar ${x.bar}`;if(x.tool==='levels')return'Dynamics: soft and loud contrast';if(x.tool==='shift')return`Shifting: the shift at bar ${x.bar}`;if(x.tool==='cross')return`String crossings: bar ${x.bar}`;if(x.tool==='posquiz')return'Positions quiz';if(x.tool==='vib')return'Vibrato: free vibrato';if(x.tool==='bowspeed')return'Bow speed: an even 4-click bow';if(x.tool==='bownote')return`Bow speed: the long note in bar ${x.bar}`;if(x.tool==='long')return'Long notes';return'Practice plan from your take'}
+ if(x.tool==='phrase')return`Phrasing: the phrase at bar ${x.bar}`;if(x.tool==='hairpin')return`Dynamics: the hairpin at bar ${x.bar}`;if(x.tool==='levels')return'Dynamics: soft and loud contrast';if(x.tool==='shift')return`Shifting: the shift at bar ${x.bar}`;if(x.tool==='cross')return`String crossings: bar ${x.bar}`;if(x.tool==='posquiz')return'Positions quiz';if(x.tool==='vib')return'Vibrato: free vibrato';if(x.tool==='bowspeed')return'Bow speed: an even 4-click bow';if(x.tool==='bownote')return`Bow speed: the long note in bar ${x.bar}`;if(x.tool==='artic')return`Articulation: bar ${x.bar}`;if(x.tool==='long')return'Long notes';return'Practice plan from your take'}
 function start(i){const x=CS.set&&CS.set.tasks[i];if(!x)return;startSpec(x,i)}
 function startSpec(x,i){
  if(x.tool==='rhythm'&&window.SCRhythm)SCRhythm.openBars(x.b0,x.b1);
@@ -14309,6 +14312,7 @@ function startSpec(x,i){
  else if(x.tool==='posquiz'&&window.SCShift)SCShift.openQuiz();
  else if(x.tool==='vib'&&window.SCVibrato)SCVibrato.open('tune');
  else if(x.tool==='bowspeed'&&window.SCBowSpeed)SCBowSpeed.open('drill');
+ else if(x.tool==='artic'){try{const j=events.findIndex((e,k)=>e&&barOf(k)===x.bar);if(j>=0)setCur(j)}catch(_){}if(window.SCWorkshop)SCWorkshop.open('bow')}
  else if(x.tool==='bownote'&&window.SCBowSpeed){let o=null;try{o=SCBowSpeed._t.longNotes().find(y=>y.bar===x.bar)}catch(_){}SCBowSpeed.openPiece(o?o.i:null)}
  else if(x.tool==='long'&&window.SCLongTone)SCLongTone.open();else if(x.tool==='plan'&&window.SCTakePlan)SCTakePlan.open()}
 function tick(i,on){CS.done[i]=!!on;if(!on)delete CS.done[i];ctSave();draw()}
@@ -14342,14 +14346,26 @@ function cleanTake(x){if(!x||typeof x!=='object')return null;const o={};
  if(x.bow&&typeof x.bow==='object'){const n=clampI(x.bow.n,1,20);if(n!=null){const bad=(Array.isArray(x.bow.bad)?x.bow.bad:[]).slice(0,6).map(y=>{const b=clampI(y&&y.bar,1,999),nm=String(y&&y.nm||'');return b==null||!BSH.includes(y&&y.shape)?null:{bar:b,nm:NOTE_RE.test(nm)?nm:'',shape:y.shape}}).filter(Boolean);
   const seen=new Set();o.bow={n,bad:bad.filter(y=>!seen.has(y.bar)&&seen.add(y.bar)).slice(0,4)}}}
  if(x.phrase&&typeof x.phrase==='object'){const n=clampI(x.phrase.n,1,40);if(n!=null){const seen=new Set();o.phrase={n,bad:(Array.isArray(x.phrase.bad)?x.phrase.bad:[]).slice(0,6).map(y=>{const b=clampI(y&&y.bar,1,999);let b1=clampI(y&&y.b1,1,999);if(b1==null||b1<b||b1-b>16)b1=b;return b==null||!PKIND.includes(y&&y.kind)?null:{bar:b,b1,kind:y.kind}}).filter(y=>y&&!seen.has(y.bar)&&seen.add(y.bar)).slice(0,4)}}}
- return o.cross||o.shift||o.tune||o.rhythm||o.dyn||o.vib||o.bow||o.phrase?o:null}
+ if(x.art&&typeof x.art==='object'){const n=clampI(x.art.n,1,999);if(n!=null){const seen=new Set();o.art={n,bad:(Array.isArray(x.art.bad)?x.art.bad:[]).slice(0,6).map(y=>{const b=clampI(y&&y.bar,1,999);return b==null||!AKIND.includes(y&&y.kind)?null:{bar:b,kind:y.kind}}).filter(y=>y&&!seen.has(y.bar)&&seen.add(y.bar)).slice(0,4)}}}
+ return o.cross||o.shift||o.tune||o.rhythm||o.dyn||o.vib||o.bow||o.phrase||o.art?o:null}
 function takeCross(s){try{const t=takeFor(s);if(!t||windNow()||!window.SCCross||!SCCross.fromTake)return null;return SCCross.fromTake(t).map(b=>b.bar).slice(0,8)}catch(_){return null}}
+/* round 51: articulation from the take. Written short notes (staccato, staccatissimo, spiccato) should sound short; notes inside a slur,
+   except its last, should join on. A bar counts when half or more of its marked notes didn't come through. Guitar is left out. */
+const AKIND=['short','joined'],AKW={short:'the staccato notes weren’t short',joined:'the slurred notes weren’t joined'},AKW2={short:'staccato notes weren’t short',joined:'slurred notes weren’t joined'};
+function artMarks(){const out=[];let inS=false;try{events.forEach((e,i)=>{if(!e||!e.ns||!e.ns.length)return;const st=e.ns.some(n=>n.sl),sp=e.ns.some(n=>n.sle);
+  const sh=e.ns.some(n=>n.stac||(Array.isArray(n.ar)&&n.ar.some(a=>a==='stac'||a==='stacc2'||a==='spic')));
+  if(sh)out.push({i,want:'short'});else if((inS||st)&&!sp)out.push({i,want:'joined'});if(st)inS=true;if(sp)inS=false})}catch(_){}return out}
+function takeArt(s){try{const t=takeFor(s);if(!t||!t.ana||!t.ana.notes||(!inst.bowed&&!inst.wind))return null;if(t.piece&&t.piece!==pieceKey())return null;
+ const M=artMarks();if(!M.length)return null;const B={};M.forEach(m=>{const a=t.ana.notes[m.i];if(!a||a.silent||!a.art)return;const b=barOf(m.i);if(b==null)return;const o=B[b]=B[b]||{bar:b,n:0,f:{short:0,joined:0}};o.n++;
+  if(m.want==='short'&&a.art==='legato')o.f.short++;else if(m.want==='joined'&&a.art==='short')o.f.joined++});
+ const L=Object.values(B);if(!L.length)return null;const bad=L.filter(o=>o.f.short+o.f.joined>=Math.max(1,Math.ceil(o.n/2))).map(o=>({bar:o.bar,kind:o.f.short>=o.f.joined?'short':'joined'})).sort((p,q)=>p.bar-q.bar).slice(0,4);
+ return{n:L.length,bad}}catch(_){return null}}
 /* round 50: the student's own term summary, kept on this device only: one entry per set, written when they save their answers */
 const MTK='sc-myterm',MT=(()=>{try{const a=JSON.parse(localStorage.getItem(MTK)||'[]');return Array.isArray(a)?a.filter(x=>x&&typeof x==='object').slice(-20):[]}catch(_){return[]}})();
 function mtSave(){try{localStorage.setItem(MTK,JSON.stringify(MT.slice(-20)))}catch(_){}draw()}
-const MTA=[['R','Rhythm'],['U','Tuning'],['S','Shifts'],['X','Crossings'],['D','Dynamics'],['P','Phrasing'],['V','Vibrato'],['B','Bow speed']];
+const MTA=[['R','Rhythm'],['U','Tuning'],['S','Shifts'],['X','Crossings'],['D','Dynamics'],['P','Phrasing'],['A','Articulation'],['V','Vibrato'],['B','Bow speed']];
 function myTermAdd(s,o){try{const t=o.take||{},c={};if(t.rhythm)c.R=t.rhythm.length;if(t.tune)c.U=t.tune.length;if(t.shift)c.S=t.shift.length;if(t.cross)c.X=t.cross.length;
- if(t.dyn)c.D=t.dyn.hp.length+(t.dyn.lv&&t.dyn.lv.miss?1:0);if(t.phrase)c.P=t.phrase.bad.length;if(t.vib)c.V=t.vib.bad.length;if(t.bow)c.B=t.bow.bad.length;
+ if(t.dyn)c.D=t.dyn.hp.length+(t.dyn.lv&&t.dyn.lv.miss?1:0);if(t.phrase)c.P=t.phrase.bad.length;if(t.art)c.A=t.art.bad.length;if(t.vib)c.V=t.vib.bad.length;if(t.bow)c.B=t.bow.bad.length;
  const e={id:s.id,title:str(s.title,60),date:o.date,at:Date.now(),done:o.tasks.filter(x=>x.done).length,of:o.tasks.length,beat:o.progress?o.progress.beat:null,tune:o.progress?o.progress.tune:null,c};
  const k=MT.findIndex(x=>x.id===s.id);if(k>=0)MT.splice(k,1);MT.push(e);mtSave()}catch(_){}}
 const mtSum=e=>Object.values(e.c||{}).reduce((a,b)=>a+(+b||0),0);
@@ -14407,8 +14423,8 @@ function takeTune(s){try{const t=takeFor(s);if(!t||!window.SCTuneKey)return null
 /* round 42: the shifts that landed out of tune, late or unheard in the student's latest take of the set's piece (bar and note name only) */
 function takeShift(s){try{const t=takeFor(s);if(!t||windNow()||!window.SCShift||!SCShift.missed)return null;const seen=new Set(),out=[];
  SCShift.missed(t).forEach(m=>{const b=m.x.bar;if(b==null||seen.has(b))return;seen.add(b);out.push({bar:b,n:String(m.x.n1||'').slice(0,6)})});return out.slice(0,8)}catch(_){return null}}
-async function saveAnswers(){const s=CS.set;if(!s)return;const o={kind:'sc-coachans',v:1,set:Object.assign({id:s.id,title:s.title,piece:s.piece},s.strict?{strict:s.strict}:{},s.plan?{plan:s.plan}:{},s.after?{after:s.after}:{}),date:today(),tasks:s.tasks.map((x,i)=>Object.assign({i,done:!!CS.done[i],note:str(CS.notes[i],300),label:str(taskLabel(x),80),spec:{tool:x.tool,b0:x.b0,b1:x.b1,deg:x.deg,bar:x.bar}},x.tool==='posquiz'&&CS.qz[i]?{score:{f:CS.qz[i].f,n:CS.qz[i].n}}:{})),progress:progressFor(s)};{const tc=takeCross(s),tsh=takeShift(s),ttu=takeTune(s),trh=takeRhythm(s),tdy=takeDyn(s),tvb=takeVib(s),tbw=takeBow(s),tph=takePhrase(s);if(tc||tsh||ttu||trh||tdy||tvb||tbw||tph)o.take=Object.assign({},tc?{cross:tc}:{},tsh?{shift:tsh}:{},ttu?{tune:ttu}:{},trh?{rhythm:trh}:{},tdy?{dyn:tdy}:{},tvb?{vib:tvb}:{},tbw?{bow:tbw}:{},tph?{phrase:tph}:{})}
- myTermAdd(s,o)
+async function saveAnswers(){const s=CS.set;if(!s)return;const o={kind:'sc-coachans',v:1,set:Object.assign({id:s.id,title:s.title,piece:s.piece},s.strict?{strict:s.strict}:{},s.plan?{plan:s.plan}:{},s.after?{after:s.after}:{}),date:today(),tasks:s.tasks.map((x,i)=>Object.assign({i,done:!!CS.done[i],note:str(CS.notes[i],300),label:str(taskLabel(x),80),spec:{tool:x.tool,b0:x.b0,b1:x.b1,deg:x.deg,bar:x.bar}},x.tool==='posquiz'&&CS.qz[i]?{score:{f:CS.qz[i].f,n:CS.qz[i].n}}:{})),progress:progressFor(s)};{const tc=takeCross(s),tsh=takeShift(s),ttu=takeTune(s),trh=takeRhythm(s),tdy=takeDyn(s),tvb=takeVib(s),tbw=takeBow(s),tph=takePhrase(s),tar=takeArt(s);if(tc||tsh||ttu||trh||tdy||tvb||tbw||tph||tar)o.take=Object.assign({},tc?{cross:tc}:{},tsh?{shift:tsh}:{},ttu?{tune:ttu}:{},trh?{rhythm:trh}:{},tdy?{dyn:tdy}:{},tvb?{vib:tvb}:{},tbw?{bow:tbw}:{},tph?{phrase:tph}:{},tar?{art:tar}:{})}
+ myTermAdd(s,o);if(CS.addTerm){const L=myTerm();if(L.length)o.term=L.slice(-12).map(e=>({title:e.title,date:e.date,done:e.done,of:e.of,beat:e.beat,tune:e.tune,c:e.c}))}
  if(await download(`class-tasks-answers-${today()}.json`,JSON.stringify(o,null,1)))msg('Answers saved, with no name in them. Send the file to your teacher the usual way.')}
 /* ---- the teacher's side ---- */
 function draft(){if(!CS.draft){let p='';try{p=pieceName()}catch(_){}CS.draft={title:'',note:'',piece:p,tasks:[{tool:'rhythm',b0:1,b1:2,word:''}]}}return CS.draft}
@@ -14426,8 +14442,9 @@ function setHtml(){const s=CS.set;if(!s)return cnShow()+openHtml();const t=takeF
   <div class="ctact"><button type="button" class="primary" data-ct="start:${i}">Start</button><button type="button" data-ct="tick:${i}" aria-pressed="${on}">${on?'Done ✓':'Mark as done'}</button></div>
   <label class="small">My note <textarea rows="2" maxlength="300" data-ctn="${i}">${CTE(CS.notes[i]||'')}</textarea></label></li>`}).join('')}</ol>
  <div class="cxact"><button type="button" class="primary" data-ct="save-ans">Save my answers</button><button type="button" data-ct="close-set">Close this set</button></div>
+ ${myTerm().length?`<label class="small ctaddterm"><input type="checkbox" id="ctaddterm"${CS.addTerm?' checked':''}> Add my term summary to my answers (the numbers in “Your term so far”, no name)</label>`:''}
  ${myTermHtml()}
- <p class="small">The answers file has your ticks, your notes, this piece’s progress numbers and, from your latest take, which phrases grew to their high point, how the vibrato and the bow went on the long notes, which hairpins and changes of level came through, which bars rushed or dragged, which scale degrees leaned sharp or flat, which shifts landed out of tune or late and which bars’ string crossings weren’t even. No name goes in it.</p>`}
+ <p class="small">The answers file has your ticks, your notes, this piece’s progress numbers and, from your latest take, which phrases grew to their high point, which bars’ short and joined notes came through, how the vibrato and the bow went on the long notes, which hairpins and changes of level came through, which bars rushed or dragged, which scale degrees leaned sharp or flat, which shifts landed out of tune or late and which bars’ string crossings weren’t even. No name goes in it.</p>`}
 function openHtml(){return`<p class="small">Paste the code from your teacher, or open the file they sent.</p><textarea id="ctcode" rows="3" placeholder="SCT1.…">${CTE(ST.code)}</textarea>
  <div class="cxact"><button type="button" class="primary" data-ct="open-code">Open the set</button><button type="button" data-ct="open-file">Open a file…</button></div><input type="file" id="ctfile" accept=".json,application/json" hidden>`}
 /* the hairpins written in the piece open now, so the teacher can pick a bar */
@@ -14437,7 +14454,7 @@ function makeHtml(){const D=draft(),HP=hpOpen();
  const row=(x,i)=>`<li class="cttask"><select data-ctt="tool" aria-label="Task ${i+1}">${Object.keys(TOOLS).map(k=>`<option value="${k}"${x.tool===k?' selected':''}>${TOOLS[k]}</option>`).join('')}</select>
   <span class="ctin" data-show="rhythm"${x.tool==='rhythm'?'':' hidden'}>bars <input type="number" min="1" max="999" data-ctt="b0" value="${CTE(x.b0||1)}" aria-label="From bar"> to <input type="number" min="1" max="999" data-ctt="b1" value="${CTE(x.b1||x.b0||1)}" aria-label="To bar"></span>
   <span class="ctin" data-show="tune"${x.tool==='tune'?'':' hidden'}><select data-ctt="deg" aria-label="Scale degree">${DEGN.map((n,k)=>`<option value="${k+1}"${+x.deg===k+1?' selected':''}>${n}</option>`).join('')}<option value="scale"${x.deg==='scale'?' selected':''}>slow scale</option></select></span>
-  <span class="ctin" data-show="phrase hairpin shift cross bownote"${x.tool==='phrase'||x.tool==='hairpin'||x.tool==='shift'||x.tool==='cross'||x.tool==='bownote'?'':' hidden'}>bar <input type="number" min="1" max="999" data-ctt="bar" value="${CTE(x.bar||1)}" aria-label="Bar"></span>
+  <span class="ctin" data-show="phrase hairpin shift cross bownote artic"${x.tool==='phrase'||x.tool==='hairpin'||x.tool==='shift'||x.tool==='cross'||x.tool==='bownote'||x.tool==='artic'?'':' hidden'}>bar <input type="number" min="1" max="999" data-ctt="bar" value="${CTE(x.bar||1)}" aria-label="Bar"></span>
   ${x.tool==='hairpin'?`<span class="small ctin">${HP.length?`In the piece open now: ${HP.map(h=>`bar ${h.bar} (${h.kind==='cresc'?'crescendo':'diminuendo'})`).join(', ')}.`:'Open the piece to see its hairpins.'}</span>`:''}<input type="text" maxlength="160" data-ctt="word" placeholder="A word to the class (optional)" value="${CTE(x.word||'')}"><button type="button" data-ct="del:${i}" aria-label="Remove task ${i+1}">✕</button></li>`;
  return`<label class="small">Title <input type="text" maxlength="60" data-ctd="title" value="${CTE(D.title)}" placeholder="e.g. River Song, week 3"></label>
  <label class="small">Piece <input type="text" maxlength="80" data-ctd="piece" value="${CTE(D.piece)}"></label>
@@ -14463,7 +14480,7 @@ function fromLabel(l){l=String(l||'');let m;
  if(m=/^Shifting: the shift at bar (\d+)/.exec(l))return cleanTask({tool:'shift',bar:+m[1],word:''});
  if(m=/^String crossings: bar (\d+)/.exec(l))return cleanTask({tool:'cross',bar:+m[1],word:''});
  if(/^Positions quiz/.test(l))return cleanTask({tool:'posquiz',word:''});
- if(/^Vibrato/.test(l))return cleanTask({tool:'vib',word:''});if(m=/^Bow speed: the long note in bar (\d+)/.exec(l))return cleanTask({tool:'bownote',bar:+m[1],word:''});if(/^Bow speed/.test(l))return cleanTask({tool:'bowspeed',word:''});
+ if(/^Vibrato/.test(l))return cleanTask({tool:'vib',word:''});if(m=/^Articulation: bar (\d+)/.exec(l))return cleanTask({tool:'artic',bar:+m[1],word:''});if(m=/^Bow speed: the long note in bar (\d+)/.exec(l))return cleanTask({tool:'bownote',bar:+m[1],word:''});if(/^Bow speed/.test(l))return cleanTask({tool:'bowspeed',word:''});
  if(/^Long notes/.test(l))return cleanTask({tool:'long',word:''});if(/^Practice plan/.test(l))return cleanTask({tool:'plan',word:''});return null}
 /* crossing bars that half the class or more bumped in their takes, not already a task (up to 2) */
 function crossNext(M){if(!M||!M.takeX||M.takeX.n<1)return[];const have=new Set(M.tasks.filter(t=>t.spec&&t.spec.tool==='cross').map(t=>t.spec.bar));
@@ -14485,6 +14502,11 @@ function dynLine(M){const D=M.takeD,P=[];D.hp.slice(0,3).forEach(h=>P.push(`the 
 function dynNext(M){const out={hp:[],lv:false};if(!M||!M.takeD||M.takeD.n<1)return out;const D=M.takeD,have=new Set(M.tasks.filter(t=>t.spec&&t.spec.tool==='hairpin').map(t=>t.spec.bar));
  out.hp=D.hp.filter(h=>h.n>=Math.max(1,Math.ceil(D.n/2))&&!have.has(h.bar)).slice(0,2);
  out.lv=D.lvN>0&&D.lvMiss>=Math.max(1,Math.ceil(D.lvN/2))&&!M.tasks.some(t=>t.spec&&t.spec.tool==='levels');return out}
+function artLine(M){const A=M.takeA;return A.bars.length?A.bars.slice(0,3).map(o=>`in bar ${o.bar}, ${AKW2[o.kind]} for ${o.n} of ${A.n}`).join('; ')+'.':'every marked short and joined note came through.'}
+/* up to two bars whose short or joined notes half or more of the senders missed, not already articulation tasks */
+function artNext(M){if(!M||!M.takeA||!M.takeA.n)return[];const have=new Set(M.tasks.filter(t=>t.spec&&t.spec.tool==='artic').map(t=>t.spec.bar));
+ return M.takeA.bars.filter(o=>o.n>=Math.max(1,Math.ceil(M.takeA.n/2))&&!have.has(o.bar)).slice(0,2)}
+const termsLine=M=>`${M.terms.n} ${M.terms.n===1?'student':'students'} added their term summary: things to work on went down for ${M.terms.down}${M.terms.up?` and up for ${M.terms.up}`:''} since their first set.`;
 const phW=o=>`the phrase in ${barsTxt(o.bar,o.b1)}`;
 function phraseLine(M){const P=M.takeP;return P.phrases.length?P.phrases.slice(0,3).map(o=>`${phW(o)} ${PKW[o.kind]} for ${o.n} of ${P.n}`).join('; ')+'.':'every phrase grew to its high point and relaxed.'}
 /* up to two phrases that half or more of the senders didn't shape, not already phrase tasks (a phrase task covers its bar) */
@@ -14499,21 +14521,21 @@ function vibLine(M){const V=M.takeV,P=[];V.notes.slice(0,3).forEach(o=>P.push(`b
 /* the free vibrato task when half or more of those who sent measured long notes had a vibrato to work on, and the set has none */
 function vibNext(M){return!!(M&&M.takeV&&M.takeV.n&&M.takeV.anyBad>=Math.max(1,Math.ceil(M.takeV.n/2))&&!M.tasks.some(t=>t.spec&&t.spec.tool==='vib'))}
 const HPW=k=>k==='cresc'?'crescendo':'diminuendo',HPV=k=>k==='cresc'?'didn’t grow':'didn’t fade';
-const fromTakes=M=>crossNext(M).length+shiftNext(M).length+tuneNext(M).length+rhythmNext(M).length+dynNext(M).hp.length+(dynNext(M).lv?1:0)+(vibNext(M)?1:0)+bowNext(M).length+phraseNext(M).length;
+const fromTakes=M=>crossNext(M).length+shiftNext(M).length+tuneNext(M).length+rhythmNext(M).length+dynNext(M).hp.length+(dynNext(M).lv?1:0)+(vibNext(M)?1:0)+bowNext(M).length+phraseNext(M).length+artNext(M).length;
 /* what the next set would add from the takes, as phrases (shared by the next-set message and the class report) */
 const andList=L=>L.length<2?(L[0]||''):L.slice(0,-1).join(', ')+(L.some(x=>/ and /.test(x))?', and ':' and ')+L[L.length-1];
-function nextFx(M){const XB=crossNext(M),SB=shiftNext(M),UB=tuneNext(M),RB=rhythmNext(M),DN=dynNext(M),VB=vibNext(M),BW=bowNext(M),PN=phraseNext(M);
- return[PN.length?`shaping the ${PN.length===1?'phrase':'phrases'} in ${PN.map(o=>barsTxt(o.bar,o.b1)).join(' and ')}`:'',BW.length?`bow speed on the long ${BW.length===1?'note':'notes'} in ${BW.map(o=>`bar ${o.bar}`).join(' and ')}`:'',DN.hp.length?`the ${DN.hp.length===1?'hairpin':'hairpins'} in ${DN.hp.map(h=>`bar ${h.bar}`).join(' and ')}`:'',DN.lv?'soft and loud contrast':'',VB?'free vibrato':'',RB.length?`rhythm in ${RB.map(r=>barsTxt(r.b0,r.b1)).join(' and ')}`:'',UB.length?`tuning the ${UB.map(g=>degShort(g.deg)).join(' and ')}`:'',SB.length?`the ${SB.length===1?'shift':'shifts'} in ${SB.map(b=>`bar ${b}`).join(' and ')}`:'',XB.length?`string crossings in ${XB.map(b=>`bar ${b}`).join(' and ')}`:''].filter(Boolean)}
-function nextSet(){const M=summary();if(!M)return;const XB=crossNext(M),SB=shiftNext(M),UB=tuneNext(M),RB=rhythmNext(M),DN=dynNext(M),VB=vibNext(M),BW=bowNext(M),PN=phraseNext(M);const T=M.together.filter(t=>t.spec);if(!T.length&&!XB.length&&!SB.length&&!UB.length&&!RB.length&&!DN.hp.length&&!DN.lv&&!VB&&!BW.length&&!PN.length){msg('These tasks can’t be rebuilt from the answers files. Make the set again in Make a set.',true);return}
- CS.draft={title:(M.title.replace(/\s*\(next\)$/,'')+' (next)').slice(0,60),note:'',piece:M.piece,strict:M.strict||undefined,plan:M.plan||undefined,after:afterOf(M.id)||undefined,tasks:T.map(t=>Object.assign({},t.spec,{word:'Most of the class still had this one.'})).concat(RB.map(r=>({tool:'rhythm',b0:r.b0,b1:r.b1,word:`In most of your takes, ${r.b0===r.b1?'this bar':'these bars'} ${RKW[r.kind]}.`}))).concat(DN.hp.map(h=>({tool:'hairpin',bar:h.bar,word:`In most of your takes, the ${HPW(h.kind)} in this bar ${HPV(h.kind)}.`}))).concat(PN.map(o=>({tool:'phrase',bar:o.bar,word:`In most of your takes, this phrase ${PKW[o.kind]}. Find its high point and grow towards it.`}))).concat(BW.map(o=>({tool:'bownote',bar:o.bar,word:`In most of your takes, the long note in this bar ${BSW[o.shape]}. Keep the bow speed the same all the way.`}))).concat(VB?[{tool:'vib',word:`In most of your takes, the vibrato on the long notes needs work${M.takeV.kind?`: most often ${VKW[M.takeV.kind]}`:''}.`}]:[]).concat(DN.lv?[{tool:'levels',word:'In most of your takes, the soft and loud passages sounded too alike.'}]:[]).concat(UB.map(g=>({tool:'tune',deg:g.deg,word:`In most of your takes, the ${degShort(g.deg)} of the scale leaned ${g.dir>0?'sharp':'flat'}.`}))).concat(SB.map(b=>({tool:'shift',bar:b,word:'In most of your takes, the shift in this bar landed out of tune or late.'}))).concat(XB.map(b=>({tool:'cross',bar:b,word:'In most of your takes, a string crossing in this bar wasn’t even.'}))).slice(0,8)};ctSave();ST.code='';ST.tab='make';
+function nextFx(M){const XB=crossNext(M),SB=shiftNext(M),UB=tuneNext(M),RB=rhythmNext(M),DN=dynNext(M),VB=vibNext(M),BW=bowNext(M),PN=phraseNext(M),AN=artNext(M);
+ return[AN.length?`articulation in ${AN.map(o=>`bar ${o.bar}`).join(' and ')}`:'',PN.length?`shaping the ${PN.length===1?'phrase':'phrases'} in ${PN.map(o=>barsTxt(o.bar,o.b1)).join(' and ')}`:'',BW.length?`bow speed on the long ${BW.length===1?'note':'notes'} in ${BW.map(o=>`bar ${o.bar}`).join(' and ')}`:'',DN.hp.length?`the ${DN.hp.length===1?'hairpin':'hairpins'} in ${DN.hp.map(h=>`bar ${h.bar}`).join(' and ')}`:'',DN.lv?'soft and loud contrast':'',VB?'free vibrato':'',RB.length?`rhythm in ${RB.map(r=>barsTxt(r.b0,r.b1)).join(' and ')}`:'',UB.length?`tuning the ${UB.map(g=>degShort(g.deg)).join(' and ')}`:'',SB.length?`the ${SB.length===1?'shift':'shifts'} in ${SB.map(b=>`bar ${b}`).join(' and ')}`:'',XB.length?`string crossings in ${XB.map(b=>`bar ${b}`).join(' and ')}`:''].filter(Boolean)}
+function nextSet(){const M=summary();if(!M)return;const XB=crossNext(M),SB=shiftNext(M),UB=tuneNext(M),RB=rhythmNext(M),DN=dynNext(M),VB=vibNext(M),BW=bowNext(M),PN=phraseNext(M),AN=artNext(M);const T=M.together.filter(t=>t.spec);if(!T.length&&!XB.length&&!SB.length&&!UB.length&&!RB.length&&!DN.hp.length&&!DN.lv&&!VB&&!BW.length&&!PN.length&&!AN.length){msg('These tasks can’t be rebuilt from the answers files. Make the set again in Make a set.',true);return}
+ CS.draft={title:(M.title.replace(/\s*\(next\)$/,'')+' (next)').slice(0,60),note:'',piece:M.piece,strict:M.strict||undefined,plan:M.plan||undefined,after:afterOf(M.id)||undefined,tasks:T.map(t=>Object.assign({},t.spec,{word:'Most of the class still had this one.'})).concat(RB.map(r=>({tool:'rhythm',b0:r.b0,b1:r.b1,word:`In most of your takes, ${r.b0===r.b1?'this bar':'these bars'} ${RKW[r.kind]}.`}))).concat(DN.hp.map(h=>({tool:'hairpin',bar:h.bar,word:`In most of your takes, the ${HPW(h.kind)} in this bar ${HPV(h.kind)}.`}))).concat(AN.map(o=>({tool:'artic',bar:o.bar,word:o.kind==='short'?'In most of your takes, the staccato notes in this bar weren’t short. Stop the bow after each one, slowly at first.':'In most of your takes, the slurred notes in this bar weren’t joined. Keep the bow moving through the slur.'}))).concat(PN.map(o=>({tool:'phrase',bar:o.bar,word:`In most of your takes, this phrase ${PKW[o.kind]}. Find its high point and grow towards it.`}))).concat(BW.map(o=>({tool:'bownote',bar:o.bar,word:`In most of your takes, the long note in this bar ${BSW[o.shape]}. Keep the bow speed the same all the way.`}))).concat(VB?[{tool:'vib',word:`In most of your takes, the vibrato on the long notes needs work${M.takeV.kind?`: most often ${VKW[M.takeV.kind]}`:''}.`}]:[]).concat(DN.lv?[{tool:'levels',word:'In most of your takes, the soft and loud passages sounded too alike.'}]:[]).concat(UB.map(g=>({tool:'tune',deg:g.deg,word:`In most of your takes, the ${degShort(g.deg)} of the scale leaned ${g.dir>0?'sharp':'flat'}.`}))).concat(SB.map(b=>({tool:'shift',bar:b,word:'In most of your takes, the shift in this bar landed out of tune or late.'}))).concat(XB.map(b=>({tool:'cross',bar:b,word:'In most of your takes, a string crossing in this bar wasn’t even.'}))).slice(0,8)};ctSave();ST.code='';ST.tab='make';
  const fx=andList(nextFx(M));
  msg(`The next set has ${T.length?`the ${T.length} ${T.length===1?'task':'tasks'} most of the class still had`:''}${T.length&&fx?', plus ':''}${fx?`${fx} from their takes`:''}. Change the words if you like, then save it or show a code.`);const B=CT$('ctbody');if(B&&B.scrollTo)try{B.scrollTo(0,0)}catch(_){}}
 const phR=s=>{const m=/^(\d+)\/(\d+)$/.exec(String(s||''));return m&&+m[2]?+m[1]/+m[2]:null};
 const median=a=>{const v=a.filter(x=>x!=null).sort((x,y)=>x-y);return v.length?v[v.length>>1]:null};
 /* what each set's takes found, as counts only (no students), kept on the teacher's device for the next summary; up to 20 sets */
 const PGK='sc-classprog';const PG=(()=>{try{const o=JSON.parse(localStorage.getItem(PGK)||'{}');return o&&typeof o==='object'?o:{}}catch(_){return{}}})();
-function snapTake(M){if(!M||!afterOf(M.id)||!(M.takeR||M.takeU||M.takeS||M.takeX||M.takeD||M.takeV||M.takeB||M.takeP))return;
- PG[M.id]={title:M.title,date:M.to||'',N:M.N,R:M.takeR?{n:M.takeR.n,l:M.takeR.rhythm.slice(0,8)}:null,U:M.takeU?{n:M.takeU.n,l:M.takeU.tune.slice(0,8)}:null,S:M.takeS?{n:M.takeS.n,l:M.takeS.shift.slice(0,8).map(x=>({bar:x.bar,n:x.n,nm:x.nm}))}:null,X:M.takeX?{n:M.takeX.n,l:M.takeX.cross.slice(0,8)}:null,D:M.takeD?{n:M.takeD.n,l:M.takeD.hp.slice(0,8),lvN:M.takeD.lvN,lvMiss:M.takeD.lvMiss}:null,V:M.takeV?{n:M.takeV.n,bad:M.takeV.anyBad}:null,P:M.takeP?{n:M.takeP.n,l:M.takeP.phrases.slice(0,8).map(o=>({bar:o.bar,b1:o.b1,n:o.n,kind:o.kind}))}:null,B:M.takeB?{n:M.takeB.n,l:M.takeB.notes.slice(0,8).map(o=>({bar:o.bar,nm:o.nm,n:o.n}))}:null,at:Date.now()};
+function snapTake(M){if(!M||!afterOf(M.id)||!(M.takeR||M.takeU||M.takeS||M.takeX||M.takeD||M.takeV||M.takeB||M.takeP||M.takeA))return;
+ PG[M.id]={title:M.title,date:M.to||'',N:M.N,R:M.takeR?{n:M.takeR.n,l:M.takeR.rhythm.slice(0,8)}:null,U:M.takeU?{n:M.takeU.n,l:M.takeU.tune.slice(0,8)}:null,S:M.takeS?{n:M.takeS.n,l:M.takeS.shift.slice(0,8).map(x=>({bar:x.bar,n:x.n,nm:x.nm}))}:null,X:M.takeX?{n:M.takeX.n,l:M.takeX.cross.slice(0,8)}:null,D:M.takeD?{n:M.takeD.n,l:M.takeD.hp.slice(0,8),lvN:M.takeD.lvN,lvMiss:M.takeD.lvMiss}:null,V:M.takeV?{n:M.takeV.n,bad:M.takeV.anyBad}:null,A:M.takeA?{n:M.takeA.n,l:M.takeA.bars.slice(0,8)}:null,P:M.takeP?{n:M.takeP.n,l:M.takeP.phrases.slice(0,8).map(o=>({bar:o.bar,b1:o.b1,n:o.n,kind:o.kind}))}:null,B:M.takeB?{n:M.takeB.n,l:M.takeB.notes.slice(0,8).map(o=>({bar:o.bar,nm:o.nm,n:o.n}))}:null,at:Date.now()};
  const ks=Object.keys(PG).sort((a,b)=>(PG[b].at||0)-(PG[a].at||0));ks.slice(20).forEach(k=>delete PG[k]);try{localStorage.setItem(PGK,JSON.stringify(PG))}catch(_){}}
 /* the last set's problems that half or more of its senders shared, compared with this set's takes */
 function sinceLast(M){const P=M&&M.after&&PG[M.after];if(!P)return null;const out=[],half=(g)=>Math.max(1,Math.ceil(g.n/2));
@@ -14524,6 +14546,7 @@ function sinceLast(M){const P=M&&M.after&&PG[M.after];if(!P)return null;const ou
  if(P.X&&M.takeX)P.X.l.filter(c=>c.n>=half(P.X)).forEach(c=>{const x=M.takeX.cross.find(y=>y.bar===c.bar);one(c.n,P.X.n,x?x.n:0,M.takeX.n,`String crossings in bar ${c.bar} weren’t even`)});
  if(P.D&&M.takeD){P.D.l.filter(h=>h.n>=half(P.D)).forEach(h=>{const x=M.takeD.hp.find(y=>y.bar===h.bar);one(h.n,P.D.n,x?x.n:0,M.takeD.n,`The ${HPW(h.kind)} in bar ${h.bar} ${HPV(h.kind)}`)});
   if(P.D.lvN&&P.D.lvMiss>=Math.max(1,Math.ceil(P.D.lvN/2))&&M.takeD.lvN)one(P.D.lvMiss,P.D.lvN,M.takeD.lvMiss,M.takeD.lvN,'Missed a change between soft and loud')}
+ if(P.A&&M.takeA)P.A.l.filter(o=>o.n>=half(P.A)).forEach(o=>{const x=M.takeA.bars.find(y=>y.bar===o.bar);one(o.n,P.A.n,x?x.n:0,M.takeA.n,`In bar ${o.bar}, ${AKW2[o.kind]}`)});
  if(P.P&&M.takeP)P.P.l.filter(o=>o.n>=half(P.P)).forEach(o=>{const x=M.takeP.phrases.find(y=>y.bar===o.bar);one(o.n,P.P.n,x?x.n:0,M.takeP.n,`${cap1(phW(o))} wasn’t shaped`)});
  if(P.B&&M.takeB)P.B.l.filter(o=>o.n>=half(P.B)).forEach(o=>{const x=M.takeB.notes.find(y=>y.bar===o.bar);one(o.n,P.B.n,x?x.n:0,M.takeB.n,`The long note in bar ${o.bar}${o.nm?` (${o.nm})`:''} didn’t stay even`)});
  if(P.V&&M.takeV&&P.V.bad>=Math.max(1,Math.ceil(P.V.n/2)))one(P.V.bad,P.V.n,M.takeV.anyBad,M.takeV.n,'Vibrato on the long notes needed work');
@@ -14543,6 +14566,9 @@ function summary(){const A=ST.answers||[],S=sets();if(!S.length)return null;cons
  const piece=(who.map(k=>A[k].set.piece).find(Boolean))||(mine&&mine.piece)||'',strict=(who.map(k=>A[k].set.strict).find(Boolean))||(mine&&mine.strict)||'',plan=(who.map(k=>A[k].set.plan).find(Boolean))||(mine&&mine.plan)||null;
  const TK=who.map(k=>A[k].take).filter(t=>t&&t.cross),cx={};TK.forEach(t=>t.cross.forEach(b=>{cx[b]=(cx[b]||0)+1}));
  const TS=who.map(k=>A[k].take).filter(t=>t&&t.shift),sx={},sn={};TS.forEach(t=>t.shift.forEach(y=>{sx[y.bar]=(sx[y.bar]||0)+1;if(y.n&&!sn[y.bar])sn[y.bar]=y.n}));
+ const TA=who.map(k=>A[k].take).filter(t=>t&&t.art),ax={};TA.forEach(t=>t.art.bad.forEach(y=>{(ax[y.bar]=ax[y.bar]||{bar:y.bar,k:{},n:0}).n++;ax[y.bar].k[y.kind]=(ax[y.bar].k[y.kind]||0)+1}));
+ const takeA=TA.length?{n:TA.length,bars:Object.values(ax).map(o=>({bar:o.bar,n:o.n,kind:Object.entries(o.k).sort((p,q)=>q[1]-p[1])[0][0]})).sort((p,q)=>q.n-p.n||p.bar-q.bar)}:null;
+ const TT=who.map(k=>({k,t:A[k].term})).filter(x=>x.t&&x.t.length>1),terms=TT.length?{n:TT.length,down:TT.filter(x=>mtSum(x.t[x.t.length-1])<mtSum(x.t[0])).length,up:TT.filter(x=>mtSum(x.t[x.t.length-1])>mtSum(x.t[0])).length}:null;
  const TP=who.map(k=>A[k].take).filter(t=>t&&t.phrase),px={};TP.forEach(t=>t.phrase.bad.forEach(y=>{(px[y.bar]=px[y.bar]||{bar:y.bar,b1:y.b1,k:{},n:0}).n++;px[y.bar].k[y.kind]=(px[y.bar].k[y.kind]||0)+1}));
  const takeP=TP.length?{n:TP.length,phrases:Object.values(px).map(o=>({bar:o.bar,b1:o.b1,n:o.n,kind:Object.entries(o.k).sort((p,q)=>q[1]-p[1])[0][0]})).sort((p,q)=>q.n-p.n||p.bar-q.bar)}:null;
  const TB=who.map(k=>A[k].take).filter(t=>t&&t.bow),bx={};TB.forEach(t=>t.bow.bad.forEach(y=>{(bx[y.bar]=bx[y.bar]||{bar:y.bar,nm:y.nm,sh:{},n:0}).n++;bx[y.bar].sh[y.shape]=(bx[y.bar].sh[y.shape]||0)+1}));
@@ -14556,7 +14582,7 @@ function summary(){const A=ST.answers||[],S=sets();if(!S.length)return null;cons
  const takeU=TU.length?{n:TU.length,tune:Object.values(ux).map(g=>({deg:g.deg,dir:g.dir,n:g.n,c:Math.round(g.cs.reduce((a,b)=>a+b,0)/g.cs.length)})).sort((p,q)=>q.n-p.n||Math.abs(q.c)-Math.abs(p.c))}:null;
  const takeS=TS.length?{n:TS.length,shift:Object.entries(sx).map(([b,n])=>({bar:+b,n,nm:sn[b]||''})).sort((p,q)=>q.n-p.n||p.bar-q.bar)}:null;
  const takeX=TK.length?{n:TK.length,cross:Object.entries(cx).map(([b,n])=>({bar:+b,n})).sort((p,q)=>q.n-p.n||p.bar-q.bar)}:null;
- return{id:g.id,title:g.title,piece,strict,plan,after,takeX,takeS,takeU,takeR,takeD,takeV,takeB,takeP,N,who,tasks,together:tasks.filter(t=>t.done<N/2),allDone:who.filter(k=>A[k].tasks.length&&A[k].tasks.every(x=>x.done)),
+ return{id:g.id,title:g.title,piece,strict,plan,after,takeX,takeS,takeU,takeR,takeD,takeV,takeB,takeP,takeA,terms,N,who,tasks,together:tasks.filter(t=>t.done<N/2),allDone:who.filter(k=>A[k].tasks.length&&A[k].tasks.every(x=>x.done)),
   prog:P.length?{n:P.length,beat:median(P.map(p=>p.beat)),tune:median(P.map(p=>p.tune)),ph:median(P.map(p=>phR(p.ph))),lowBeat:P.map(p=>p.beat).filter(x=>x!=null).sort((x,y)=>x-y)[0]}:null,
   from:dates[0]||'',to:dates[dates.length-1]||'',sets:sets().length}}
 try{CS.cnote=CS.cnote?cleanClassNote(CS.cnote):null}catch(_){CS.cnote=null}
@@ -14595,6 +14621,8 @@ function sumHtml(){const M=summary();if(!M)return'';const S=sets();snapTake(M);
  <table class="cttab"><thead><tr><th scope="col">Task</th><th scope="col">Done</th><th scope="col">Still to do</th></tr></thead><tbody>${M.tasks.map(t=>`<tr><td>${CTE(t.label)}</td><td><span class="ctbar" aria-hidden="true"><i style="width:${Math.round(t.done/M.N*100)}%"></i></span> ${t.done} of ${M.N}</td><td>${t.todo.length?CTE(stuList(t.todo)):'–'}</td></tr>`).join('')}</tbody></table>
  ${M.tasks.filter(t=>t.scores&&t.scores.length).map(t=>{const r=t.scores.map(q=>q.f/q.n).sort((a,b)=>a-b),md=r[r.length>>1];return`<p class="small ctqz"><b>${CTE(t.label)}, best first-time scores:</b> ${t.scores.map(q=>`${CTE(stu(q.k))}: ${q.f} of ${q.n}`).join('; ')}. Middle of the class: about ${Math.round(md*8)} of 8.${t.todo.length?` ${CTE(stuList(t.todo))} ${t.todo.length===1?'hasn’t':'haven’t'} reached it yet.`:''}</p>`}).join('')}
  ${sinceHtml(M)}
+ ${M.takeA?`<p class="small ctar"><b>Articulation in their takes</b> (${M.takeA.n?M.takeA.n:0} of ${M.N} sent it): ${CTE(artLine(M))}${artNext(M).length?` The next set adds articulation in ${artNext(M).map(o=>`bar ${o.bar}`).join(' and ')}.`:''}</p>`:''}
+ ${M.terms?`<p class="small ctterms"><b>Term summaries:</b> ${CTE(termsLine(M))}</p>`:''}
  ${M.takeP?`<p class="small ctph"><b>Phrasing in their takes</b> (${M.takeP.n} of ${M.N} sent phrases): ${CTE(phraseLine(M))}${phraseNext(M).length?` The next set adds ${CTE(andList(phraseNext(M).map(phW)))}.`:''}</p>`:''}
  ${M.takeB?`<p class="small ctbw"><b>Bow speed in their takes</b> (${M.takeB.n} of ${M.N} sent long notes): ${CTE(bowLine(M))}${bowNext(M).length?` The next set adds the long ${bowNext(M).length===1?'note':'notes'} in ${bowNext(M).map(o=>`bar ${o.bar}`).join(' and ')}.`:''}</p>`:''}
  ${M.takeV?`<p class="small ctvb"><b>Vibrato in their takes</b> (${M.takeV.n} of ${M.N} sent long notes): ${CTE(vibLine(M))}${vibNext(M)?' The next set adds free vibrato.':''}</p>`:''}
@@ -14615,6 +14643,8 @@ function sumText(M){const L=[`Class summary: ${M.title}`,`${M.N} ${M.N===1?'stud
  M.tasks.forEach(t=>L.push(`${t.label}: ${t.done} of ${M.N} done${t.todo.length?` (still to do: ${stuList(t.todo)})`:''}.`));
  if(M.prog)L.push('',`Latest take: typical ${pct(M.prog.beat)} with the beat${M.prog.tune!=null?`, ${pct(M.prog.tune)} in tune`:''}${M.prog.ph!=null?`, ${pct(M.prog.ph)} of phrases shaped`:''} (${M.prog.n} of ${M.N} sent numbers).`);
  {const P=M.after&&sinceLast(M);if(P&&P.list.length)L.push('',`Since the last set (${P.title}):`,...P.list.map(o=>'  '+sinceW(o)))}
+ if(M.takeA)L.push('',`Articulation in their takes (${M.takeA.n} sent it): ${artLine(M)}`);
+ if(M.terms)L.push('',`Term summaries: ${termsLine(M)}`);
  if(M.takeP)L.push('',`Phrasing in their takes (${M.takeP.n} sent phrases): ${phraseLine(M)}`);
  if(M.takeB)L.push('',`Bow speed in their takes (${M.takeB.n} sent long notes): ${bowLine(M)}`);
  if(M.takeV)L.push('',`Vibrato in their takes (${M.takeV.n} sent long notes): ${vibLine(M)}`);
@@ -14631,6 +14661,8 @@ ${M.together.length?`<p class="work"><b>Work on together:</b> ${M.together.map(t
 <table><thead><tr><th>Task</th><th>Done</th><th>Still to do</th></tr></thead><tbody>${M.tasks.map(t=>`<tr><td>${E(t.label)}</td><td><span class="bar"><i style="width:${Math.round(t.done/M.N*100)}%"></i></span> ${t.done} of ${M.N}</td><td>${t.todo.length?E(stuList(t.todo)):'–'}</td></tr>`).join('')}</tbody></table>
 ${M.prog?`<p>Latest take of the piece: typical ${pct(M.prog.beat)} with the beat${M.prog.tune!=null?`, ${pct(M.prog.tune)} in tune`:''}${M.prog.ph!=null?`, ${pct(M.prog.ph)} of phrases shaped`:''} (${M.prog.n} of ${M.N} sent numbers).</p>`:''}
 ${(()=>{const P=M.after&&sinceLast(M);return P&&P.list.length?`<h2>Since the last set (${E(P.title)})</h2><ul>${P.list.map(o=>`<li>${E(sinceW(o))}</li>`).join('')}</ul>`:''})()}
+${M.takeA?`<p>Articulation in their takes (${M.takeA.n} sent it): ${E(artLine(M))}</p>`:''}
+${M.terms?`<p>Term summaries: ${E(termsLine(M))}</p>`:''}
 ${M.takeP?`<p>Phrasing in their takes (${M.takeP.n} sent phrases): ${E(phraseLine(M))}</p>`:''}
 ${M.takeB?`<p>Bow speed in their takes (${M.takeB.n} sent long notes): ${E(bowLine(M))}</p>`:''}
 ${M.takeV?`<p>Vibrato in their takes (${M.takeV.n} sent long notes): ${E(vibLine(M))}</p>`:''}
@@ -14649,6 +14681,7 @@ function repRows(M){const R=[],add=(area,what,n,of)=>R.push({area,what,n,of});
  if(M.takeS)M.takeS.shift.slice(0,3).forEach(c=>add('Shifts',`bar ${c.bar}${c.nm?` (into the ${c.nm})`:''} out of tune or late`,c.n,M.takeS.n));
  if(M.takeX)M.takeX.cross.slice(0,3).forEach(c=>add('Crossings',`bar ${c.bar} not even`,c.n,M.takeX.n));
  if(M.takeD){M.takeD.hp.slice(0,3).forEach(h=>add('Dynamics',`the ${HPW(h.kind)} in bar ${h.bar} ${HPV(h.kind)}`,h.n,M.takeD.n));if(M.takeD.lvN&&M.takeD.lvMiss)add('Dynamics','soft and loud passages sounded too alike',M.takeD.lvMiss,M.takeD.lvN)}
+ if(M.takeA)M.takeA.bars.slice(0,3).forEach(o=>add('Articulation',`bar ${o.bar}: ${AKW2[o.kind]}`,o.n,M.takeA.n));
  if(M.takeP)M.takeP.phrases.slice(0,3).forEach(o=>add('Phrasing',`${phW(o)} ${PKW[o.kind]}`,o.n,M.takeP.n));
  if(M.takeB)M.takeB.notes.slice(0,3).forEach(o=>add('Bow speed',`long note in bar ${o.bar}${o.nm?` (${o.nm})`:''} ${BSW[o.shape]}`,o.n,M.takeB.n));
  if(M.takeV){M.takeV.notes.slice(0,3).forEach(o=>add('Vibrato',`bar ${o.bar}${o.nm?` (${o.nm})`:''}: ${VKW[o.kind]}`,o.n,M.takeV.n))}
@@ -14656,7 +14689,7 @@ function repRows(M){const R=[],add=(area,what,n,of)=>R.push({area,what,n,of});
 function repPage(M){const E=CTE,R=repRows(M),P=M.after&&sinceLast(M),fx=nextFx(M),T=M.together.filter(t=>t.spec),k=[];
  k.push([`${M.N}`,M.N===1?'student sent answers':'students sent answers']);k.push([`${M.allDone.length} of ${M.N}`,'finished every task']);
  if(M.prog){k.push([pct(M.prog.beat),'typical with the beat']);if(M.prog.tune!=null)k.push([pct(M.prog.tune),'typical in tune']);if(M.prog.ph!=null)k.push([pct(M.prog.ph),'phrases shaped'])}
- const areas=[['Rhythm',M.takeR],['Tuning',M.takeU],['Shifts',M.takeS],['Crossings',M.takeX],['Dynamics',M.takeD],['Phrasing',M.takeP],['Vibrato',M.takeV],['Bow speed',M.takeB]],clean=areas.filter(a=>a[1]&&!R.some(r=>r.area===a[0])).map(a=>a[0].toLowerCase());
+ const areas=[['Rhythm',M.takeR],['Tuning',M.takeU],['Shifts',M.takeS],['Crossings',M.takeX],['Dynamics',M.takeD],['Phrasing',M.takeP],['Articulation',M.takeA],['Vibrato',M.takeV],['Bow speed',M.takeB]],clean=areas.filter(a=>a[1]&&!R.some(r=>r.area===a[0])).map(a=>a[0].toLowerCase());
  return`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Class report: ${E(M.title)}</title><style>@page{size:A4;margin:14mm}*{box-sizing:border-box}body{font:12.5px/1.4 system-ui,sans-serif;color:#222;max-width:190mm;margin:1em auto;padding:0 1em}h1{font-size:19px;margin:0 0 2px}h2{font-size:14px;margin:12px 0 4px;border-bottom:2px solid #333;padding-bottom:2px}
 .meta{color:#555;margin:0 0 8px}.keys{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.keys div{border:1px solid #bbb;border-radius:6px;padding:4px 8px;min-width:92px}.keys b{display:block;font-size:17px}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #ccc;padding:3px 6px;text-align:left;vertical-align:top}th{font-size:11.5px;color:#555}td.n{white-space:nowrap;width:9em}
 .bar{display:inline-block;width:46px;height:7px;background:#e3e3e3;border-radius:4px;vertical-align:middle;margin-right:4px}.bar i{display:block;height:100%;background:#b2362a;border-radius:4px}ul{margin:2px 0 2px 1.2em;padding:0}li.ok{color:#2a7a3a}.foot{color:#666;font-size:10.5px;margin-top:10px}@media print{body{margin:0;padding:0}}</style></head><body>
@@ -14683,10 +14716,11 @@ function termShared(p){const half=g=>Math.max(1,Math.ceil(g.n/2)),A={};
  if(p.X)A.Crossings=p.X.l.filter(c=>c.n>=half(p.X)).map(c=>({k:`X${c.bar}`,w:`string crossings in bar ${c.bar}`}));
  if(p.D){A.Dynamics=p.D.l.filter(h=>h.n>=half(p.D)).map(h=>({k:`D${h.bar}${h.kind}`,w:`the ${HPW(h.kind)} in bar ${h.bar}`}));if(p.D.lvN&&p.D.lvMiss>=Math.max(1,Math.ceil(p.D.lvN/2)))A.Dynamics.push({k:'Dlv',w:'soft and loud contrast'})}
  if(p.V)A.Vibrato=p.V.bad>=half(p.V)?[{k:'V',w:'vibrato on the long notes'}]:[];
+ if(p.A)A.Articulation=p.A.l.filter(o=>o.n>=half(p.A)).map(o=>({k:`A${o.bar}${o.kind}`,w:`bar ${o.bar}: ${AKW2[o.kind]}`}));
  if(p.P)A.Phrasing=p.P.l.filter(o=>o.n>=half(p.P)).map(o=>({k:`P${o.bar}`,w:phW(o)}));
  if(p.B)A['Bow speed']=p.B.l.filter(o=>o.n>=half(p.B)).map(o=>({k:`B${o.bar}`,w:`the long note in bar ${o.bar}`}));
  return A}
-const TAREAS=['Rhythm','Tuning','Shifts','Crossings','Dynamics','Phrasing','Vibrato','Bow speed'];
+const TAREAS=['Rhythm','Tuning','Shifts','Crossings','Dynamics','Phrasing','Articulation','Vibrato','Bow speed'];
 function termData(now){const L=termSets(now).map(p=>Object.assign({},p,{A:termShared(p)}));if(!L.length)return null;
  const rows=TAREAS.filter(a=>L.some(p=>p.A[a])).map(a=>{const cells=L.map(p=>p.A[a]?p.A[a].length:null),seen=L.filter(p=>p.A[a]);
   const first=seen[0],last=seen[seen.length-1],cnt={};seen.forEach(p=>p.A[a].forEach(x=>{(cnt[x.k]=cnt[x.k]||{w:x.w,c:0}).c++}));
@@ -14710,6 +14744,7 @@ async function copyText(t){try{if(navigator.clipboard&&navigator.clipboard.write
  try{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();const ok=document.execCommand&&document.execCommand('copy');ta.remove();return!!ok}catch(_){return false}}
 function ansHtml(){const A=ST.answers;if(!A.length)return'<p>No answers files were read.</p>';
  return`<ol class="ctans">${A.map((a,k)=>`<li><b>Student ${k+1}</b> · ${CTE(a.set.title)} · ${a.tasks.filter(x=>x.done).length} of ${a.tasks.length} done${a.progress?` · latest take: ${pct(a.progress.beat)} with the beat${a.progress.tune!=null?`, ${pct(a.progress.tune)} in tune`:''}${a.progress.ph?`, ${CTE(a.progress.ph)} phrases shaped`:''} (${a.progress.takes} ${a.progress.takes===1?'take':'takes'})`:''}
+  ${a.term&&a.term.length>1?`<p class="small">Their term so far: ${a.term.length} sets, things to work on ${a.term.map(mtSum).join(' → ')}${a.term[0].beat!=null&&a.term[a.term.length-1].beat!=null?`; with the beat ${pct(a.term[0].beat)} → ${pct(a.term[a.term.length-1].beat)}`:''}.</p>`:''}
   ${a.tasks.filter(x=>x.note).map(x=>`<p class="small">Task ${x.i+1}: “${CTE(x.note)}”</p>`).join('')}</li>`).join('')}</ol>`}
 function draw(){const B=CT$('ctbody');if(!B||CT$('ctpanel').hidden)return;const T=isTeacher();if(!ST.tab)ST.tab=CS.set?'set':T?'make':'set';if(ST.tab==='make'&&!T)ST.tab='set';
  B.innerHTML=`${T?`<div class="ctnav" role="tablist"><button type="button" role="tab" data-ct="tab:set" aria-selected="${ST.tab==='set'}">${CS.set?'My set':'Open a set'}</button><button type="button" role="tab" data-ct="tab:make" aria-selected="${ST.tab==='make'}">Make a set</button></div>`:''}
@@ -14759,6 +14794,7 @@ CT$('ctpanel').addEventListener('change',async e=>{const el=e.target;
  if(el.id==='ctfile'&&el.files[0]){try{const j=JSON.parse(await readText(el.files[0])),s=cleanSet(j),nt=!s&&cleanClassNote(j);if(s)useSet(s,'from the file');else if(nt)useClassNote(nt);else msg('That file isn’t a class tasks set.',true)}catch(_){msg('That file couldn’t be read.',true)}el.value=''}
  else if(el.id==='ctans'&&el.files.length){await readAnswers(el.files);el.value=''}
  else if(el.dataset&&el.dataset.ctt==='tool'){readDraft();draw()}
+ else if(el.id==='ctaddterm'){CS.addTerm=!!el.checked;ctSave()}
  else if(el.id==='cttermfrom'||el.id==='cttermto'){const f=CT$('cttermfrom'),t=CT$('cttermto');setTerm(f?f.value:'',t?t.value:'');draw()}
  else if(el.id==='ctsumset'){ST.sumSet=el.value;ST.cn=null;draw()}
  else if(el.dataset&&el.dataset.ctcf!=null&&ST.cn){const j=+el.dataset.ctcf;ST.cn.focus=ST.cn.focus.filter(x=>x!==j);if(el.checked){if(ST.cn.focus.length>=3){el.checked=false;msg('Up to 3 tasks.',true);return}ST.cn.focus.push(j)}}});
@@ -14772,7 +14808,7 @@ try{if(typeof importPractice==='function'&&!importPractice.__ct){const ip0=impor
 const menu=o=>(window.SCMenuQueue=window.SCMenuQueue||[]).push(['add',o]);
 menu({menu:'Tools',id:'cx-classtasks',label:'Class tasks: coach tasks from your teacher, or make a set…',run:()=>open(),group:'Practice tools',order:59,keywords:'class teacher assignment homework tasks set code answers rhythm tuning phrasing coach'});
 window.SCStrict={k:strictK,planMin,name:()=>{const s=CS.set;return s&&s.strict?STRICT[s.strict].w:'Normal'}};
-window.SCCoachSets={open,close,_t:{TERM,setTerm,MT,myTerm,myTermLines,myTermPage,takePhrase,phraseNext,phraseLine,termSets,termShared,termData,termPage,takeBow,bowNext,bowLine,repPage,repRows,nextFx,takeVib,vibNext,vibLine,takeDyn,dynNext,dynLine,snapTake,sinceLast,sinceW,PG,afterOf,takeCross,crossNext,takeShift,shiftNext,cleanTake,takeTune,tuneNext,takeRhythm,rhythmNext,rhythmRanges,strictK,STRICT,cleanClassNote,cnSuggest,cnBuilt,useClassNote,startSpec,nextSet,fromLabel,summary,sumText,sumPage,CS,ST,cleanSet,cleanAns,toCode,fromText,useSet,builtSet,readAnswers,start,saveAnswers,progressFor,draw}};
+window.SCCoachSets={open,close,_t:{artMarks,takeArt,artNext,artLine,cleanTerm,TERM,setTerm,MT,myTerm,myTermLines,myTermPage,takePhrase,phraseNext,phraseLine,termSets,termShared,termData,termPage,takeBow,bowNext,bowLine,repPage,repRows,nextFx,takeVib,vibNext,vibLine,takeDyn,dynNext,dynLine,snapTake,sinceLast,sinceW,PG,afterOf,takeCross,crossNext,takeShift,shiftNext,cleanTake,takeTune,tuneNext,takeRhythm,rhythmNext,rhythmRanges,strictK,STRICT,cleanClassNote,cnSuggest,cnBuilt,useClassNote,startSpec,nextSet,fromLabel,summary,sumText,sumPage,CS,ST,cleanSet,cleanAns,toCode,fromText,useSet,builtSet,readAnswers,start,saveAnswers,progressFor,draw}};
 })();
 /* ---- end class tasks for the coaches ---- */
 /* ===================== Progress over takes (creative round 21; sharing with a teacher, round 22b) =====================

@@ -164,6 +164,8 @@ These were tested in simulated browsers only, not yet on real screens, devices o
 
 - Also on 25 December: students can choose to add their term summary (numbers only) to the answers file they send; articulation from students' takes in class sets (staccato notes that weren't short, slurred notes that weren't joined).
 
+- On 26 December: Articulation coach (Tools menu) for the bowed strings and winds: lists the bars with staccato notes or slurs, plays the bar as written, listens, and names each note held too long or each slur that broke. The class set's articulation task opens it and ticks when the bar comes through.
+
 Students show as Student 1, 2… with no names, and no recordings leave the device. These were tested in simulated browsers only, not yet on real screens, devices, takes or with a real class.
 
 ## Credits and licences

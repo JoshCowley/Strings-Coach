@@ -168,6 +168,15 @@ These were tested in simulated browsers only, not yet on real screens, devices o
 
 Students show as Student 1, 2… with no names, and no recordings leave the device. These were tested in simulated browsers only, not yet on real screens, devices, takes or with a real class.
 
+## Added 30 December 2026 and 1 January 2027
+
+- Long menus open to a few categories, and menus respond to taps on iPad and iPhone (30 December).
+- The 3D, notation and font files now sit in `lib/` instead of loading from outside sites, so a school filter that blocks those sites no longer leaves an empty screen. If a library still doesn't arrive, the page says so.
+- Save or restore everything (File menu and start screen): one file with the progress, practice log, goals, settings, music files and, if ticked, recordings on this device. Restoring replaces what is there, after a check and a confirmation, and puts the old data back if there isn't room. The microphone and speaker choice stays with each device.
+- Home Screen version (`manifest.webmanifest`, `icons/`) and a saved copy for poor internet (`sw.js`). The page itself is always fetched fresh when the site answers within 6 seconds. Sounds and models are saved as they are used, so an instrument not opened before still needs the internet. On iPhone and iPad the Home Screen version starts empty: save everything in Safari first, then restore it there.
+
+Tested in desktop Chrome with simulated screens only: outside sites blocked, a save and restore between two clean browsers, damaged files, a full device, and offline opening. Not yet tried on a real iPad or iPhone, in Safari, or on a school network.
+
 ## Credits and licences
 
 - 3D instruments (CC BY 4.0): “Cello” by VM-Models and “Old Double Bass Low Poly Decimated” by Musicmastermatt, on Sketchfab. Textures resized, strings replaced, scaled to real string lengths.
@@ -176,6 +185,6 @@ Students show as Student 1, 2… with no names, and no recordings leave the devi
 - Alto sax and trumpet samples (`snd/altosax`, `snd/trumpet`): tonejs-instruments collection (CC BY 3.0).
 - Articulation samples (`snd/*-pizz`, `snd/*-spic`, `snd/*-trem`, `snd/trumpet-stac`, `snd/trumpet-mute`): VSCO 2 Community Edition by Versilian Studios (Sam Gossner) and Ivy Audio (Simon Dalzell), public domain (CC0).
 - Hands: WebXR Input Profiles generic hand (MIT).
-- Libraries loaded from CDNs: three.js r128 (MIT), VexFlow 4 (MIT).
+- Libraries kept in `lib/`: three.js r128 with OrbitControls and GLTFLoader (MIT), VexFlow 4.2.3 (MIT). Fonts in `lib/fonts/`: Inter and Spectral (SIL Open Font License 1.1). Licence texts sit beside them.
 - Shared lesson link: Trystero 0.27.0 by Dan Motzenbecker (MIT), with @noble/secp256k1 by Paul Miller (MIT), bundled in `lib/trystero-0.27.0.mjs`.
 - Pitch detection: Note Pong detector (McLeod Pitch Method), from Music Theory Tools.

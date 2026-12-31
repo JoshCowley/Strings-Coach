@@ -6,8 +6,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Strings Coach</title>
 <meta name="claude:search" content="Strings Coach is a practice studio for violin, cello, double bass and guitar students. Students play along with a 3D instrument and scrolling score, get feedback on pitch, timing and tone from the microphone, follow a practice routine, and keep a practice log with reflections and progress charts. Teachers read imported student logs and send back comments. Step-by-step technique guides cover bow hold, posture, tone, intonation and shifting. A shared lesson mode lets a teacher and online students follow the same screen, and a small layered recorder lets them jam by recording parts over each other.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Spectral:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Strings Coach">
+<style>/* fonts kept beside the page (SIL Open Font License, lib/fonts) */
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(lib/fonts/inter-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(lib/fonts/inter-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Inter;font-weight:500;font-display:swap;src:url(lib/fonts/inter-latin-ext-500-normal.woff2) format('woff2');unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Inter;font-weight:500;font-display:swap;src:url(lib/fonts/inter-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Inter;font-weight:600;font-display:swap;src:url(lib/fonts/inter-latin-ext-600-normal.woff2) format('woff2');unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Inter;font-weight:600;font-display:swap;src:url(lib/fonts/inter-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Inter;font-weight:700;font-display:swap;src:url(lib/fonts/inter-latin-ext-700-normal.woff2) format('woff2');unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Inter;font-weight:700;font-display:swap;src:url(lib/fonts/inter-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Spectral;font-weight:600;font-display:swap;src:url(lib/fonts/spectral-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Spectral;font-style:italic;font-weight:400;font-display:swap;src:url(lib/fonts/spectral-latin-400-italic.woff2) format('woff2')}
+</style>
 <style>
 /* VOICE: calm studio teacher — clear, unhurried, student-facing (Sumi Editorial, Inter body).
    IDEA: a luthier's bench — the fingerboard lies on warm paper under a lamp, marked in ink.
@@ -739,10 +753,13 @@ window.SCMenuQueue.push(...q);
 </aside>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.3/build/cjs/vexflow.js"></script>
+<script src="lib/three-r128.min.js"></script>
+<script src="lib/OrbitControls-r128.js"></script>
+<script src="lib/GLTFLoader-r128.js"></script>
+<script src="lib/vexflow-4.2.3.js"></script>
+<script>/* say so plainly if a part didn't arrive, instead of showing an empty screen */
+if(!window.THREE||!THREE.OrbitControls||!THREE.GLTFLoader||!window.Vex){const d=document.createElement('div');d.id='scloadfail';d.setAttribute('role','alert');d.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:var(--bg);color:var(--ink)';
+d.innerHTML='<h2 style="margin:0">Part of Strings Coach didn’t load</h2><p style="margin:0;max-width:34em">Check the internet connection, then reload. If it keeps happening at school, ask IT whether this site’s files are blocked. Your saved progress hasn’t been changed.</p><button type="button" onclick="location.reload()">Reload</button>';document.body.appendChild(d)}</script>
 <!-- Hand model: WebXR Input Profiles generic-hand (left.glb).
 MIT License
 
@@ -9306,7 +9323,7 @@ const MENUS={
 const isTeacher=()=>(typeof roleOf==='function'?roleOf():document.documentElement.dataset.role)==='teacher';
 const menuNames=()=>Object.keys(MENUS).filter(m=>m!=='Teacher'||isTeacher());
 const barNames=()=>{const N=menuNames();try{return window.SCLayout?SCLayout.barFilter(N):N.filter(m=>m!=='Window')}catch(_){return N}};
-const itemsOf=m=>(MENUS[m]()||[]).filter(Boolean).filter((x,i,a)=>!(x.sep&&(i===0||a[i-1].sep||i===a.length-1)));
+const itemsOf=m=>{const L=(MENUS[m]()||[]).filter(Boolean).filter((x,i,a)=>!(x.sep&&(i===0||a[i-1].sep||i===a.length-1)));/* round 13: menus in categories */try{return window.SCLayout&&SCLayout.cats?SCLayout.cats(m,L):L}catch(e){console.error(e);return L}};
 /* ---------- menu bar behaviour ---------- */
 let openM=null,cur=[],cur2=[];
 function drawBar(){U$('scmenus').innerHTML=barNames().map(m=>`<button type="button" class="scmb" data-m="${m}" aria-haspopup="menu" aria-expanded="false">${m}</button>`).join('')}
@@ -9353,7 +9370,7 @@ function syncRoleSel(){const r=isTeacher()?'teacher':'student';U$('scrole').valu
 U$('scrole').addEventListener('change',()=>{const s=U$('fnrole');if(s){s.value=U$('scrole').value;fire(s)}setTimeout(syncRoleSel,0)});
 new MutationObserver(syncRoleSel).observe(document.documentElement,{attributes:true,attributeFilter:['data-role']});
 /* ---------- find a function ---------- */
-function flat(){const R=[];for(const m of menuNames()){for(const x of itemsOf(m)){if(x.sep||x.head||x.off)continue;if(x.sub){for(const s of x.sub.filter(Boolean))if(!s.off)R.push({path:x.label+' › '+s.label,m,x:s,kw:(x.kw||'')+' '+(s.kw||'')})}else R.push({path:x.label,m,x,kw:x.kw||''})}}return R}
+function flat(){const R=[];for(const m of menuNames()){for(const x of itemsOf(m)){if(x.sep||x.head||x.off)continue;if(x.sub){for(const s of x.sub.filter(Boolean))if(!s.off&&!s.head&&!s.sep)R.push({path:x.label+' › '+s.label,lb:x.cat?s.label:'',m,x:s,kw:(x.kw||'')+' '+(s.kw||'')})}else R.push({path:x.label,m,x,kw:x.kw||''})}}return R}
 let palL=[];
 function palExtra(){const R=[];try{for(const b of instBtns()){const n=b.textContent.trim();R.push({path:'Instrument › '+n,m:'Instrument',x:{run:()=>b.click()},kw:'instrument change switch '+n,low:1})}}catch(_){}
  try{const P=PATHS[inst.id]||{};for(const g of GRADE_KEYS)(P[g]||[]).forEach((st,i)=>{let t='';try{t=stTitle(st)}catch(_){return}const gn=((GRADES[g]||{}).n||g).replace(/ style$/,'');R.push({path:'Learning path › '+gn+' › '+t,m:'Learn',x:{run:()=>loadStep(g,i)},kw:'piece step lesson '+gn,low:1})})}catch(_){}return R}
@@ -9386,7 +9403,7 @@ function palWords(w){const v=[w];if(w.length>3&&w.endsWith('s'))v.push(w.slice(0
 function palDraw(){const q=palPhr(U$('scq').value.trim()).replace(/[^\p{L}\p{N}\s'-]/gu,' ').split(/\s+/).filter(w=>w&&!PALSTOP.has(w)).map(palFix);
  const rec=ust.get(PALR,[]);let R;
  if(!q.length)R=palL.slice().sort((a,b)=>{const i=rec.indexOf(a.path),j=rec.indexOf(b.path);return (i<0?99:i)-(j<0?99:j)}).slice(0,60);
- else R=palL.map(r=>{const lb=r.path.toLowerCase(),h=(r.path+' '+r.m+' '+r.kw).toLowerCase();let sc=0;
+ else R=palL.map(r=>{const lb=(r.lb||r.path).toLowerCase(),h=(r.path+' '+r.m+' '+r.kw).toLowerCase();let sc=0;
   let hit=0;for(const w of q){let best=0;for(const [k,v] of palWords(w).entries()){const f=k?.6:1;if(new RegExp('(^|[\\s›(:\'-])'+v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).test(lb))best=Math.max(best,3*f);else if(lb.includes(v))best=Math.max(best,2*f);else if(h.includes(v))best=Math.max(best,1*f)}if(best)hit++;sc+=PALWEAK.has(w)?best*.3:best}
   if(!hit)return null;if(r.low)sc*=.75;if(rec.includes(r.path))sc+=.5;return {r,sc,all:hit===q.length}}).filter(Boolean);
  if(q.length){const A=R.filter(x=>x.all);R=(A.length?A:R).sort((a,b)=>b.sc-a.sc).map(x=>x.r).slice(0,60)}
@@ -9397,9 +9414,11 @@ U$('scpres').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagati
 U$('scpres').addEventListener('click',e=>{const b=e.target.closest('.scit');if(!b)return;U$('scpal').hidden=true;const r=palL[+b.dataset.pi];ust.set(PALR,[r.path].concat(ust.get(PALR,[]).filter(p=>p!==r.path)).slice(0,6));try{window.SCLayout&&SCLayout.fromMenu(r.m)}catch(_){}runIt(r.x)});
 U$('scfind').addEventListener('click',palOpen);
 /* ---------- phone list ---------- */
-function drawDrawer(){const D=U$('scdrawer');D.innerHTML=menuNames().map(m=>{const L=itemsOf(m).filter(x=>!x.sep&&!x.head);
-  return `<details data-dm="${m}"><summary>${m}</summary>${L.map((x,i)=>x.sub?x.sub.filter(Boolean).map((s,j)=>`<button type="button" class="scit" data-dm="${m}" data-i="${i}" data-j="${j}" ${s.off?'disabled':''}><span class="ck">${s.check?'✓':''}</span><span class="lb">${uesc(x.label)}: ${uesc(s.label)}</span></button>`).join(''):`<button type="button" class="scit" data-dm="${m}" data-i="${i}" ${x.off?'disabled':''}><span class="ck">${x.check?'✓':''}</span><span class="lb">${uesc(x.label)}</span>${x.tag?`<span class="tag">${uesc(x.tag)}</span>`:''}</button>`).join('')}</details>`}).join('')+`<details><summary>Instrument</summary>${instBtns().map(b=>`<button type="button" class="scit" data-di="${uesc(b.dataset.inst)}"><span class="ck">${b.getAttribute('aria-pressed')==='true'?'✓':''}</span><span class="lb">${uesc(b.textContent.trim())}</span></button>`).join('')}</details>`;
- D._L={};menuNames().forEach(m=>D._L[m]=itemsOf(m).filter(x=>!x.sep&&!x.head))}
+function drawDrawer(){const D=U$('scdrawer');D._L={};/* round 13: menus in categories */
+ D.innerHTML=menuNames().map(m=>{const L=itemsOf(m).filter(x=>!x.sep&&!x.head);D._L[m]=L;
+  const btn=(x,i,j,lab)=>`<button type="button" class="scit" data-dm="${m}" data-i="${i}"${j!=null?` data-j="${j}"`:''} ${x.off?'disabled':''}><span class="ck">${x.check?'✓':''}</span><span class="lb">${uesc(lab)}</span>${x.tag?`<span class="tag">${uesc(x.tag)}</span>`:''}</button>`;
+  return `<details data-dm="${m}"><summary>${m}</summary>${L.map((x,i)=>{if(!x.sub)return btn(x,i,null,x.label);const inner=x.sub.filter(Boolean).map((s,j)=>s.sep?'':s.head?`<div class="schd">${uesc(s.head)}</div>`:btn(s,i,j,s.label)).join('');
+   return x.cat?`<details class="lycat"><summary>${uesc(x.label)}</summary>${inner}</details>`:`<div class="schd">${uesc(x.label)}</div>${inner}`}).join('')}</details>`}).join('')+`<details><summary>Instrument</summary>${instBtns().map(b=>`<button type="button" class="scit" data-di="${uesc(b.dataset.inst)}"><span class="ck">${b.getAttribute('aria-pressed')==='true'?'✓':''}</span><span class="lb">${uesc(b.textContent.trim())}</span></button>`).join('')}</details>`;}
 U$('scburger').addEventListener('click',()=>{const D=U$('scdrawer'),o=D.hidden;if(o)drawDrawer();D.hidden=!o;U$('scburger').setAttribute('aria-expanded',String(o));if(o){const s=D.querySelector('summary');if(s)s.focus()}});
 U$('scdrawer').addEventListener('click',e=>{const b=e.target.closest('.scit');if(!b||b.disabled)return;if(b.dataset.di){const r=instBtns().find(x=>x.dataset.inst===b.dataset.di);if(r)r.click();runIt(null);return}
  const x=U$('scdrawer')._L[b.dataset.dm][+b.dataset.i];try{window.SCLayout&&SCLayout.fromMenu(b.dataset.dm)}catch(_){}runIt(b.dataset.j!=null?x.sub.filter(Boolean)[+b.dataset.j]:x)});
@@ -9619,7 +9638,7 @@ function draw(){const B=H$('schomeIn');if(!B)return;tileRuns=[];hubRuns=[];
  const op=find('File',/^Open a MusicXML or MIDI/),sc=find('File',/^Load a scale or arpeggio/);
  h+=`<div class="hbbar">${op?`<button type="button" data-hx="${hubAct(op)}">Open a file…</button>`:''}${sc?`<button type="button" data-hx="${hubAct(sc)}">Scale or arpeggio…</button>`:''}<span class="sp"></span><button type="button" class="pri" data-h="close">Go to the music</button></div>`;
  h+=`</div>${hubHelp()}</div>`;
- h+=`<div class="foot"><label><input type="checkbox" id="schomeOn" ${hst.get('sc-ux-home',true)?'checked':''}> Show this when the coach opens</label><button type="button" data-h="all">Every menu and setting</button></div>`;
+ h+=`<div class="foot"><label><input type="checkbox" id="schomeOn" ${hst.get('sc-ux-home',true)?'checked':''}> Show this when the coach opens</label><button type="button" data-h="all">Every menu and setting</button><button type="button" data-bkopen>Save or restore everything</button></div>`;
  B.innerHTML=h;
  /* on phones and upright iPads the hub ends exactly where the tab bar starts */
  try{const tb=H$('sctabbar'),hm=H$('schome');const r=tb&&tb.getBoundingClientRect();hm.style.bottom=r&&r.height>0?Math.max(0,Math.round(innerHeight-r.top))+'px':''}catch(_){}}
@@ -13040,6 +13059,15 @@ body.ly-b.ly-ph .sctabbar,body.ly-b.ly-ph .scstat{display:none!important}
 @media(max-width:600px){body.ly-b.ly-ph:not(.ly-min) .scmain{display:none!important}body.ly-b.ly-ph:not(.ly-min) .ribbon .score{flex:1 1 auto;height:auto!important;min-height:120px}body.ly-b.ly-ph:not(.ly-min) #lysplit{display:none}}
 body.ly-r.ly-tight .sclesson{display:none!important}
 /* round 12: when a side panel leaves the top bar too narrow for every menu (iPad across with the Looper open), the menus fold into the Menu button as on a phone */
+/* round 13b: on touch screens a tapped menu name doesn't keep a "selected" look once its menu is closed (iPad and iPhone keep :hover after a tap) */
+@media (hover:none){.scmb:hover:not([aria-expanded=true]){background:none!important}}
+/* round 13: the toolbar's More list drops down from its button and stays on screen */
+#scdd2{max-width:min(460px,94vw)!important}
+#rmorep{z-index:72!important;overflow:auto!important;overscroll-behavior:contain}
+/* round 13: menu categories in the phone list fold open one at a time */
+/* round 13: the phone list stops above the phone tab bar, so its last rows can be reached */
+.scdrawer{bottom:var(--ly-tabh,0px)!important}
+.scdrawer details.lycat{border-bottom:0!important;margin:0 0 0 12px}.scdrawer details.lycat>summary{min-height:44px;font-weight:500}.scdrawer details.lycat[open]>summary{color:var(--ink)}
 body.ly-hn .scmenus,body.ly-hn .scword{display:none!important}body.ly-hn .scburger{display:inline-flex!important}body.ly-hn .scfind kbd,body.ly-hn .scfind .t{display:none!important}
 /* round 12: one line of music at Fit has no reason to scroll up and down */
 #score:not(.lywrap):not(.lyzv){overflow-y:hidden!important}
@@ -13217,6 +13245,7 @@ function closeFront(){sync();const p=ACTIVE;if(!p||p.hidden)return false;closePa
 window.__lyEsc=e=>{if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;
  if(shown(L$('lycpmenu'))){e.preventDefault();e.stopImmediatePropagation();cpMenu(false);return}
  if(shown(L$('lyrowmenu'))){e.preventDefault();e.stopImmediatePropagation();rowMenu(null);return}
+ if(shown(L$('rmorep'))){e.preventDefault();e.stopImmediatePropagation();rmoreClose(true);return}
  if(escLayer())return;
  if(!panels().some(p=>!p.hidden))return;
  e.preventDefault();e.stopImmediatePropagation();
@@ -13475,7 +13504,7 @@ function windowItems(){const les=L$('sclesson'),R=[];
   (()=>{const c=lastClosed();return{label:c?'Reopen '+c.t:'Reopen the last closed panel',key:KM+'8',off:!c,run:reopenLast,kw:'reopen undo close bring back panel again'}})());
  if(ORDER.length){R.push({sep:1},{head:'Open panels'},{label:'Close '+titleOf(ACTIVE||ORDER[0]),key:'Esc',run:closeFront,kw:'close panel escape dismiss'});ORDER.forEach(p=>R.push({label:titleOf(p),check:p===ACTIVE&&!S.min,radio:1,run:()=>{ACTIVE=p;S.min=false;save();sync()}}))}
  R.push({sep:1},{label:'Where panels open',sub:[['auto','Automatic: beside on wide screens, below on narrow ones'],['right','Beside the music'],['bottom','Below the music'],['float','Over the music (the old way)']].map(([k,n])=>({label:n,check:S.dock===k,radio:1,run:()=>{S.dock=k;save();sync()}}))},
-  {label:'Music layout',sub:[['auto','Automatic: page view on computers, one line on smaller screens'],['wrap','Page view: wrapped lines'],['one','One long line']].map(([k,n])=>({label:n,check:(S.lines||'auto')===k,radio:1,run:()=>setLines(k)})),kw:'galley page view wrap lines one line system'},
+  {label:'Music layout',sub:[['auto','Automatic: page view when two whole lines fit, otherwise one line'],['wrap','Page view: wrapped lines'],['one','One long line']].map(([k,n])=>({label:n,check:(S.lines||'auto')===k,radio:1,run:()=>setLines(k)})),kw:'galley page view wrap lines one line system'},
   {label:'Music size',sub:[{label:'Fit the music to its space',check:S.zoom==='fit',radio:1,run:()=>zoom('fit')},{label:'Bigger',run:()=>zoom('in')},{label:'Smaller',run:()=>zoom('out')},{label:'Actual size (100%)',check:S.zoom==1,radio:1,run:()=>zoom(1)}],kw:'zoom bigger smaller notes'},
   {label:'Give the music more room',run:()=>{const sp=L$('lysplit');if(sp){sp.focus();const h=scoreBox.getBoundingClientRect().height;document.documentElement.style.setProperty('--ly-sh',Math.round(h*1.5)+'px');B.classList.add('ly-sh');S.sh=Math.round(h*1.5);save();kick()}},kw:'bigger score taller divider'},
   {label:'Show every menu in the menu bar',check:!!S.all,run:()=>{S.all=!S.all;save();try{SCUI.refresh()}catch(_){}},kw:'all menus modes'},
@@ -13490,7 +13519,66 @@ document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||!e.shiftKey|
  if(c==='Digit7'){e.preventDefault();lesson()}else if(c==='Digit9'){if(ORDER.length){e.preventDefault();setMin(!S.min)}}else if(c==='Digit0'){e.preventDefault();focusToggle()}else if(c==='Digit8'){if(lastClosed()){e.preventDefault();reopenLast()}}});
 /* ---------- start ---------- */
 drawTool();sync();setTimeout(()=>{try{window.SCUI&&SCUI.refresh&&SCUI.refresh()}catch(_){}if(lineWidth(true))reflow();zoomApply()},0);
-window.SCLayout={lineWidth:()=>lineWidth(),wrapped,held,needH,setLines,state:()=>JSON.parse(JSON.stringify(S)),sync,mode:()=>S.mode,setMode,fromMenu,barFilter,windowItems,zoom,zoomApply,get zf(){return ZF},lesson,setMin,focus:focusToggle,reset,side:()=>SIDE,open:()=>ORDER.map(p=>p.id),active:()=>ACTIVE&&ACTIVE.id,_t:{S,DEF,MODES,QUICK,sizes,panels,titleOf}};
+
+/* ---------- round 13 (Josh's iPad note, 30 Dec): every long menu opens to a few categories, with the features nested under them.
+   Items are matched by their words, so other parts can keep adding items; anything new lands in that menu's "More" category.
+   A category with one feature shows the feature itself. Features that already had their own list come in under a heading. ---------- */
+const CATS={
+ File:{top:[/^Open music/],g:[['Open a file',/^Open a MusicXML|^Recent files|^Load a scale/],['Save',/^Save as|^Save or restore|^Music files/],['Recordings and sharing',/^Recordings and takes|^Summary for my teacher|^Shared lesson/]]},
+ View:{g:[['Instrument',/^Instrument view|^Reset the 3D view|^Hand$|^Finger guides|^Smooth moves|^Flip|left.?hand/i],['Notation',/^Note names|^Notes to show|^Octave|notes changed by the key/i],['Waveform and pitch',/waveform|^Live pitch line|^Intonation display/i],['Screen',/^Lesson panel|^Customise the toolbar|^Display preferences|full screen|^Start screen/i]]},
+ Learn:{top:[/^Learning hub/],g:[['Learning path',/^Learning path/],['Pieces and scales',/^Rock school|^Scales and arpeggios|^Repertoire/],['Technique guides',/^Technique guides/],['Theory and the fingerboard',/^Theory|^Fingerboard|^Harmony/]]},
+ Practice:{top:[/^Start listening/],g:[['Practice mode and marking',/^Practice mode|^Marking level/],['Practice helpers',/^Wait for me|^Looper|^Grow the piece|^Interleaved|^Rhythm circle|^Backing/],['Plan and track',/^Today|^Weekly|^Goals|^Session notes|^Technique tracking|^Practice log/],['Review your playing',/^Analysis|^Takes and compare|^Record marked|^Summary for my teacher/]]},
+ Tools:{top:[/^Tuner$/,/^Metronome$/],g:[['Practice tools',/^Practice tools|^Metronome studio|^Play it games|^Guided lessons/],['Bow and camera',/bow mirror|^Bow |^Contact-point|^Picking mirror|^String crossing/i],['Left hand and tuning',/^Shifting|^Vibrato|^Positions|^Tuning in the key/],['Sound, rhythm and expression',/^Articulation|^Long-tone|^Phrase|^Dynamics|^Soft and loud|^Rhythm feel/],['After a take',/^About this note|^Practice plan|^Progress over takes/],['Lessons and class',/^Remote lessons|^Class tasks/]],tail:[/^Auto arranger/,/^Audio setup/]},
+ Window:{g:[['Mode',/^(Learn|Practise|Create)$/],['Panels',/^Lesson panel|^Open panels|^Just the music|^Show the panels|^Reopen|^Close |^Where panels open|^Tuck/],['Music on screen',/^Music layout|^Music size|^Give the music more room/],['Layout',/^Show every menu|^Put the layout back/]]},
+ Help:{top:[/^Find a function/,/^Keyboard shortcuts/],g:[['Learn the coach',/^Getting started|^Take the tour|^Finger colours/],['Pop-up help',/^Help mode|^Pop-up help|^Show how to play/],['About',/^About Strings Coach|^Developer page/]]}};
+const CATMIN=8;
+function cats(m,list){const C=CATS[m];if(!C||!Array.isArray(list))return list;
+ const its=list.filter(x=>x&&!x.sep&&!x.head);if(its.length<=CATMIN||its.some(x=>x.cat))return list;
+ const top=[],tail=[],G=C.g.map(g=>({label:g[0],re:g[1],e:[]})),more={label:'More',e:[]};
+ for(const x of its){const L=String(x.label||'');
+  if((C.top||[]).some(r=>r.test(L)))top.push(x);else if((C.tail||[]).some(r=>r.test(L)))tail.push(x);
+  else{const g=G.find(g=>g.re.test(L));(g||more).e.push(x)}}
+ const sortBy=(arr,res)=>arr.sort((a,b)=>res.findIndex(r=>r.test(a.label))-res.findIndex(r=>r.test(b.label)));sortBy(top,C.top||[]);sortBy(tail,C.tail||[]);
+ const out=top.slice();if(out.length)out.push({sep:1});
+ for(const g of G.concat(more.e.length?[more]:[])){if(!g.e.length)continue;
+  if(g.e.length===1){out.push(g.e[0]);continue}
+  const sub=[];let inBlock=false;for(const x of g.e){if(x.sub){if(sub.length&&!inBlock)sub.push({sep:1});if(x.label!==g.label)sub.push({head:x.label});for(const s of x.sub)if(s&&!s.sep&&!s.head)sub.push(s);inBlock=true}else{if(inBlock)sub.push({sep:1});inBlock=false;sub.push(x)}}
+  out.push({label:g.label,sub,cat:1})}
+ if(tail.length){out.push({sep:1});out.push(...tail)}
+ return out}
+/* ---------- round 13b (Josh, 30 Dec): on iPad and iPhone a tap also sends a pretend mouse "hover". The menu bar opens a menu on hover,
+   so tapping a second menu opened it on the hover and closed it again on the tap, and nothing seemed to happen. Hover from a finger or pen
+   is now ignored on the menu bar and in the menus; a tap opens or closes, a mouse still opens menus by hovering. ---------- */
+{let lastTouch=-1e9;const isTouch=e=>e.pointerType&&e.pointerType!=='mouse';
+ addEventListener('pointerdown',e=>{lastTouch=isTouch(e)?performance.now():-1e9},true);
+ addEventListener('touchstart',()=>{lastTouch=performance.now()},{capture:true,passive:true});
+ addEventListener('mouseover',e=>{const t=e.target,b=t&&t.closest&&t.closest('#scmenus .scmb');
+  if(performance.now()-lastTouch<=1200){if(t&&t.closest&&t.closest('#scmenus,#scdd,#scdd2'))e.stopImmediatePropagation();return}
+  /* a mouse moving onto another menu name opens that menu; remember it so the click that follows doesn't shut it straight away */
+  if(b&&b.getAttribute('aria-expanded')!=='true'&&document.querySelector('#scmenus .scmb[aria-expanded=true]'))hov={m:b.dataset.m,t:performance.now()}},true);
+ let hov=null;
+ /* round 13c: on a touch screen a short tap on a menu name or a category is handled at the end of the touch itself, so the browser's own
+    tap rules (pretend hover first, click later or not at all) can't swallow it. Real clicks still reach the menu items, so the shared lesson
+    can copy them. */
+ let tch=null;const TAPSEL='#scmenus .scmb,#scdd .scit.sub';
+ addEventListener('touchstart',e=>{const t=e.touches&&e.touches[0],el=e.target&&e.target.closest&&e.target.closest(TAPSEL);tch=el&&t&&e.touches.length===1?{el,x:t.clientX,y:t.clientY,t:performance.now()}:null},{capture:true,passive:true});
+ addEventListener('touchmove',e=>{const t=e.touches&&e.touches[0];if(tch&&t&&Math.hypot(t.clientX-tch.x,t.clientY-tch.y)>10)tch=null},{capture:true,passive:true});
+ addEventListener('touchend',e=>{const c=tch;tch=null;if(!c||!e.cancelable)return;const t=e.changedTouches&&e.changedTouches[0];if(!t||Math.hypot(t.clientX-c.x,t.clientY-c.y)>10||performance.now()-c.t>800)return;
+  const el=document.elementFromPoint(t.clientX,t.clientY),hit=el&&el.closest&&el.closest(TAPSEL);if(hit!==c.el||c.el.disabled)return;
+  e.preventDefault();lastTouch=performance.now();c.el.click()},{capture:true,passive:false});
+ addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('#scmenus .scmb');if(!b||!hov)return;
+  if(hov.m===b.dataset.m&&performance.now()-hov.t<700&&b.getAttribute('aria-expanded')==='true'){e.stopImmediatePropagation();e.preventDefault()}hov=null},true)}
+/* ---------- round 13: the toolbar's More list opens below its button (it used to open upwards, off the top of the screen) ---------- */
+function rmorePlace(){const P=L$('rmorep'),b=L$('rmore');if(!P||!b||P.hidden)return;const r=b.getBoundingClientRect();
+ P.style.bottom='auto';P.style.maxHeight='';const h=P.scrollHeight,below=innerHeight-r.bottom-12,above=r.top-12;
+ if(below>=Math.min(h,220)||below>=above){P.style.top=Math.round(r.bottom+6)+'px';P.style.maxHeight=Math.max(120,below)+'px'}
+ else{P.style.maxHeight=Math.max(120,above)+'px';P.style.top=Math.round(Math.max(6,r.top-6-Math.min(h,above)))+'px'}
+ const w=P.offsetWidth;P.style.left=Math.round(Math.max(8,Math.min(r.left,innerWidth-w-8)))+'px'}
+function rmoreClose(focus){const P=L$('rmorep'),b=L$('rmore');if(!P||P.hidden)return;P.hidden=true;if(b){b.setAttribute('aria-expanded','false');if(focus)b.focus({preventScroll:true})}}
+{const tb=L$('sctabbar');if(tb&&window.ResizeObserver){const th=()=>{const h=getComputedStyle(tb).display==='none'?0:Math.round(tb.getBoundingClientRect().height);document.documentElement.style.setProperty('--ly-tabh',h+'px')};new ResizeObserver(th).observe(tb);addEventListener('resize',th);th()}}
+{const b=L$('rmore');if(b){b.addEventListener('click',()=>requestAnimationFrame(rmorePlace));b.setAttribute('aria-haspopup','true')}
+ addEventListener('resize',()=>rmoreClose(false));addEventListener('scroll',e=>{const P=L$('rmorep');if(P&&!P.hidden&&!P.contains(e.target))rmorePlace()},true)}
+window.SCLayout={lineWidth:()=>lineWidth(),wrapped,held,needH,cats,CATS,rmorePlace,setLines,state:()=>JSON.parse(JSON.stringify(S)),sync,mode:()=>S.mode,setMode,fromMenu,barFilter,windowItems,zoom,zoomApply,get zf(){return ZF},lesson,setMin,focus:focusToggle,reset,side:()=>SIDE,open:()=>ORDER.map(p=>p.id),active:()=>ACTIVE&&ACTIVE.id,_t:{S,DEF,MODES,QUICK,sizes,panels,titleOf}};
 }catch(err){console.error('Layout block',err)}})();
 
 /* ===================== Vibrato coach (creative round 39; take feedback round 40) =====================
@@ -17972,6 +18060,7 @@ function applyVal(m){let el=null;try{el=document.querySelector(m.sel)}catch(_){}
 function applyMenu(m){if(!window.SCUI||!SCUI.items)return;let items=[];try{items=SCUI.items(m.m)||[]}catch(_){return}
  const find=(arr,l)=>arr.find(x=>x&&!x.sep&&!x.head&&String(x.label).trim()===l);
  let x=null;if(m.p){const par=find(items,m.p);if(par&&par.sub)x=find(par.sub.filter(Boolean),m.l)}else x=find(items,m.l);
+ if(!x&&m.l){for(const y of items.filter(Boolean)){if(y.sep||y.head)continue;if(String(y.label).trim()===m.l&&y.run){x=y;break}if(y.sub){const z=find(y.sub.filter(Boolean),m.l);if(z){x=z;break}}}} /* round 13: menus in categories, so look for the pick by its words */
  if(!x&&m.i!=null){const a=items.filter(Boolean);const y=a[m.i];x=m.j!=null&&y&&y.sub?y.sub.filter(Boolean)[m.j]:y}
  if(x&&x.run){guard(600);try{x.run()}catch(e){console.warn('shared lesson: menu',e)}}}
 
@@ -19059,5 +19148,165 @@ function hook(){const body=document.getElementById('tgbody');if(!body){return fa
 if(!hook())document.addEventListener('DOMContentLoaded',hook);
 window.SCDiagrams={figs:Object.keys(D.FIG),refresh:fill,_D:D};
 /*@@END-DIAGRAMS@@*/})();</script>
+<!-- Save or restore everything (1 January 2027): one file with all this device's coach data, a Home Screen version, and a saved copy for poor internet -->
+<style>
+#bkdlg{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:0;width:min(560px,94vw);max-height:88vh;overflow:auto}
+#bkdlg::backdrop{background:rgba(20,18,14,.45)}
+#bkdlg .bkin{padding:20px 22px 24px}
+#bkdlg h2{font:600 24px/1.2 Spectral,Georgia,serif;margin:0 44px 6px 0}
+#bkdlg h3{font-size:16px;margin:22px 0 4px}
+#bkdlg p,#bkdlg li{font-size:15px;line-height:1.5;margin:6px 0}
+#bkdlg ol{margin:6px 0;padding-left:22px}
+#bkdlg .bkx{position:absolute;top:10px;right:10px;min-width:44px}
+#bkdlg label.bkck{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}
+#bkdlg .bkrow{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+#bkdlg .pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+#bkdlg .bkst{border-left:3px solid var(--line);padding:4px 0 4px 12px}
+#bkdlg .bkst.err{border-color:var(--acc)}
+#bkdlg .bkst:empty{display:none}
+#bkdlg .bkq{border:1px solid var(--acc);border-radius:10px;padding:10px 14px;margin:10px 0}
+</style>
+<dialog id="bkdlg" aria-labelledby="bkh"><div class="bkin">
+<button type="button" class="bkx" data-bk="close" aria-label="Close">✕</button>
+<h2 id="bkh">Save or restore everything</h2>
+<p>Your progress, practice log, goals, settings, music files and recordings live only on this device. Save them to a file now and then, and always before the holidays or before changing device.</p>
+<p id="bklast"></p>
+<h3>Save</h3>
+<label class="bkck"><input type="checkbox" id="bkrec" checked> Include recordings (makes a bigger file)</label>
+<div class="bkrow"><button type="button" class="pri" data-bk="save">Save everything to a file</button><button type="button" data-bk="share" hidden>Save to Files or share…</button></div>
+<p class="small">The file can hold recordings and private notes. Keep it somewhere safe, such as your school drive, and don’t post it publicly.</p>
+<h3>Restore</h3>
+<div class="bkrow"><button type="button" data-bk="pick">Choose a saved file…</button><input type="file" id="bkfile" accept=".json,application/json" hidden></div>
+<div id="bkask"></div>
+<p class="bkst" id="bkst" role="status" aria-live="polite"></p>
+<div id="bkhome"></div>
+</div></dialog>
+<script>
+(function(){
+'use strict';
+const B=id=>document.getElementById(id),D=B('bkdlg'),MARK='sc-backup-last',PRE='sc-';
+/* tied to this device, so never carried to another one: the microphone and speaker choice, and when it was last backed up */
+const LOCAL=new Set([MARK,'sc-audio']);
+const DBS={takes:['strings-coach',['takes','audio'],d=>{d.createObjectStore('takes',{keyPath:'id'});d.createObjectStore('audio')}],
+ files:['sc-files',['files'],d=>{d.createObjectStore('files',{keyPath:'id'})}]};
+let busy=false,made=null,pend=null;
+const say=(t,err)=>{const s=B('bkst');s.textContent=t||'';s.classList.toggle('err',!!err)};
+const el=(t,x)=>{const n=document.createElement(t);if(x!=null)n.textContent=x;return n};
+const when=iso=>{const d=new Date(iso);return isNaN(d)?'an unknown date':d.toLocaleDateString('en-AU',{day:'numeric',month:'long',year:'numeric'})};
+/* ---- the browser's stores ---- */
+function open(k){const[n,,mk]=DBS[k];return new Promise((res,rej)=>{const r=indexedDB.open(n,1);r.onupgradeneeded=()=>mk(r.result);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function readAll(k,store){const db=await open(k);try{return await new Promise((res,rej)=>{const t=db.transaction(store),s=t.objectStore(store),a=s.getAll(),b=s.getAllKeys();t.oncomplete=()=>res(a.result.map((v,i)=>[b.result[i],v]));t.onerror=t.onabort=()=>rej(t.error)})}finally{db.close()}}
+/* all of one database's stores change together or not at all */
+async function writeAll(k,data){const db=await open(k);try{await new Promise((res,rej)=>{const names=Object.keys(data),t=db.transaction(names,'readwrite');
+ t.oncomplete=()=>res();t.onerror=t.onabort=()=>rej(t.error||new Error('not saved'));
+ for(const n of names){const s=t.objectStore(n);s.clear();for(const[key,v]of data[n])s.keyPath?s.put(v):s.put(v,key)}})}finally{db.close()}}
+function settings(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(PRE)&&!LOCAL.has(k))o[k]=localStorage.getItem(k)}return o}
+function putSettings(o){for(const k of Object.keys(settings()))localStorage.removeItem(k);for(const k of Object.keys(o))localStorage.setItem(k,o[k])}
+/* ---- sound and other binary data as text ---- */
+const b64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(r.error);r.readAsDataURL(b instanceof Blob?b:new Blob([b]))});
+const un64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+async function pack(v){
+ if(v instanceof ArrayBuffer)return{$bin:'buf',d:await b64(v)};
+ if(v instanceof Blob)return{$bin:'blob',t:v.type,d:await b64(v)};
+ if(ArrayBuffer.isView(v))return{$bin:v.constructor.name,d:await b64(v.buffer.slice(v.byteOffset,v.byteOffset+v.byteLength))};
+ if(v instanceof Date)return{$bin:'date',d:v.toISOString()};
+ if(Array.isArray(v)){const o=[];for(const x of v)o.push(await pack(x));return o}
+ if(v&&typeof v==='object'){const o={};for(const k of Object.keys(v))o[k]=await pack(v[k]);return o}
+ return v}
+const VIEWS={Int8Array,Uint8Array,Uint8ClampedArray,Int16Array,Uint16Array,Int32Array,Uint32Array,Float32Array,Float64Array};
+function unpack(v){
+ if(Array.isArray(v))return v.map(unpack);
+ if(v&&typeof v==='object'){
+  if(typeof v.$bin==='string'&&typeof v.d==='string'){
+   if(v.$bin==='date')return new Date(v.d);
+   const u=un64(v.d);if(v.$bin==='buf')return u.buffer;if(v.$bin==='blob')return new Blob([u],{type:String(v.t||'')});
+   if(Object.prototype.hasOwnProperty.call(VIEWS,v.$bin))return new VIEWS[v.$bin](u.buffer);throw new Error('damaged')}
+  const o={};for(const k of Object.keys(v))if(k!=='__proto__')o[k]=unpack(v[k]);return o}
+ return v}
+/* ---- save ---- */
+async function build(rec){
+ const parts=[`{"kind":"sc-backup","v":1,"made":${JSON.stringify(new Date().toISOString())},"recordings":${!!rec},"settings":${JSON.stringify(settings())}`];
+ const list=async(name,k,store)=>{parts.push(`,"${name}":[`);let first=true;for(const row of await readAll(k,store)){parts.push((first?'':',')+JSON.stringify(await pack(row)));first=false}parts.push(']')};
+ await list('files','files','files');
+ if(rec){await list('takes','takes','takes');await list('audio','takes','audio')}
+ parts.push('}');return new Blob(parts,{type:'application/json'})}
+const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
+const size=n=>n<1e6?Math.max(1,Math.round(n/1e3))+' KB':(n/1e6).toFixed(1)+' MB';
+const noteSaved=()=>{try{localStorage.setItem(MARK,new Date().toISOString())}catch(_){}last()};
+async function save(){
+ say('Gathering everything…');const blob=await build(B('bkrec').checked),name=`strings-coach-backup-${stamp()}.json`;
+ let dl=null;try{if(window.claude&&window.claude.use)dl=await window.claude.use('downloads')}catch(_){}
+ if(dl){try{await dl.save({filename:name,data:await blob.text()})}catch(e){say(e&&e.code==='declined'?'Not saved.':'This file couldn’t be saved here.',true);return}noteSaved();say(`Saved ${name} (${size(blob.size)}).`);return}
+ try{made=new File([blob],name,{type:'application/json'})}catch(_){made=null}
+ const can=!!(made&&navigator.canShare&&navigator.canShare({files:[made]})&&matchMedia('(pointer:coarse)').matches);
+ D.querySelector('[data-bk=share]').hidden=!can;
+ const a=el('a');a.href=URL.createObjectURL(blob);a.download=name;D.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+ noteSaved();say(`Made ${name} (${size(blob.size)}). Check that it’s in your downloads${can?', or press Save to Files or share':''}.`)}
+/* ---- restore ---- */
+function check(o){
+ const rows=a=>Array.isArray(a)&&a.every(r=>Array.isArray(r)&&r.length===2);
+ if(!o||o.kind!=='sc-backup'||!o.settings||typeof o.settings!=='object'||Array.isArray(o.settings))throw new Error('kind');
+ if(o.v!==1)throw new Error('newer');
+ if(!rows(o.files)||(o.recordings&&(!rows(o.takes)||!rows(o.audio))))throw new Error('damaged');
+ const s={};for(const k of Object.keys(o.settings))if(k.startsWith(PRE)&&!LOCAL.has(k)&&typeof o.settings[k]==='string')s[k]=o.settings[k];
+ const keyed=(a,obj)=>a.map(([k,v])=>[k,unpack(v)]).filter(([k,v])=>typeof k==='string'&&v&&(!obj||v.id===k));
+ return{made:o.made,settings:s,files:keyed(o.files,true),rec:!!o.recordings,takes:o.recordings?keyed(o.takes,true):[],audio:o.recordings?keyed(o.audio):[]}}
+async function pick(f){
+ pend=null;B('bkask').replaceChildren();say('Reading the file…');
+ try{pend=check(JSON.parse(await f.text()))}catch(e){say(e.message==='kind'?'That isn’t a Strings Coach backup file. Student, take and class files open from their own menus.':e.message==='newer'?'That file was made by a newer version of the coach. Reload the page, then try again.':'That file is damaged or incomplete, so nothing was changed.',true);return}
+ say('');const n=pend.takes.length,m=pend.files.length,box=el('div');box.className='bkq';
+ box.append(el('p',`Backup from ${when(pend.made)}: progress and settings, ${m} music ${m===1?'file':'files'}${pend.rec?` and ${n} ${n===1?'recording':'recordings'}`:', no recordings'}.`),
+  el('p',pend.rec?'This replaces all the coach’s data on this device, including anyone else’s work here. It can’t be undone.':'This replaces the coach’s progress, settings and music files on this device, including anyone else’s work here. Recordings already here stay. It can’t be undone.'));
+ const r=el('div');r.className='bkrow';const y=el('button','Replace and restore');y.type='button';y.className='pri';y.dataset.bk='restore';const c=el('button','Cancel');c.type='button';c.dataset.bk='cancel';r.append(y,c);box.append(r);B('bkask').append(box);y.scrollIntoView({block:'nearest'})}
+async function restore(){
+ const p=pend;if(!p)return;say('Restoring…');
+ const old={settings:settings(),files:await readAll('files','files')};
+ if(p.rec){old.takes=await readAll('takes','takes');old.audio=await readAll('takes','audio')}
+ try{
+  if(p.rec)await writeAll('takes',{takes:p.takes,audio:p.audio});
+  await writeAll('files',{files:p.files});
+  putSettings(p.settings);
+ }catch(e){console.error(e);let ok=true;
+  try{putSettings(old.settings)}catch(_){ok=false}
+  try{await writeAll('files',{files:old.files})}catch(_){ok=false}
+  if(p.rec)try{await writeAll('takes',{takes:old.takes,audio:old.audio})}catch(_){ok=false}
+  say(ok?'There wasn’t room to restore this backup, so this device was put back as it was.':'The restore failed and some data here may be missing. Keep your backup file, free up space on the device, then restore again.',true);return}
+ pend=null;B('bkask').replaceChildren();say('Restored. Reloading the coach…');
+ /* the page still holds the old progress in memory: stop it writing that back before the reload */
+ Storage.prototype.setItem=Storage.prototype.removeItem=function(){};
+ addEventListener('beforeunload',e=>e.stopImmediatePropagation(),true);
+ setTimeout(()=>location.reload(),700)}
+/* ---- the panel ---- */
+function last(){let v=null;try{v=localStorage.getItem(MARK)}catch(_){}B('bklast').textContent=v?`Last backup from this device: ${when(v)}.`:'No backup has been made from this device yet.'}
+const installed=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const inClaude=!!window.claude||/(^|\.)claude(usercontent)?\.(ai|com)$/.test(location.hostname);
+let ask=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;home()});addEventListener('appinstalled',()=>{ask=null;home()});
+function home(){const H=B('bkhome');H.replaceChildren();if(inClaude)return;
+ H.append(el('h3','Strings Coach on your Home Screen'));
+ if(installed()){H.append(el('p','You’re using the Home Screen version.'));return}
+ if(ios){H.append(el('p','On iPhone and iPad, Safari can clear a website’s data after a week of browsing without visiting it. The Home Screen version avoids that weekly clear-out. It starts empty, so take your work with you:'));
+  const o=el('ol');['Press Save everything to a file, above.','In Safari, press Share, then Add to Home Screen.','Open Strings Coach from the Home Screen, come back to this panel (File menu) and restore the file.'].forEach(t=>o.append(el('li',t)));H.append(o)}
+ else{H.append(el('p','Install the coach to open it like an app, even on poor internet. Backups are still worth keeping.'));
+  if(ask){const b=el('button','Install Strings Coach');b.type='button';b.dataset.bk='install';H.append(b)}else H.append(el('p','Look for Install or Add to Home Screen in your browser’s menu.'))}}
+function show(){last();home();say('');pend=null;B('bkask').replaceChildren();if(!D.open)D.showModal()}
+const ACT={close:()=>D.close(),save,pick:()=>B('bkfile').click(),cancel:()=>{pend=null;B('bkask').replaceChildren();say('Nothing was changed.')},restore,
+ share:async()=>{try{await navigator.share({files:[made]})}catch(e){if(e.name!=='AbortError')say('Sharing didn’t work here. The file should be in your downloads.',true)}},
+ install:async()=>{const a=ask;ask=null;if(a){await a.prompt();home()}}};
+async function run(f){if(busy)return;busy=true;try{await f()}catch(e){console.error(e);say('That didn’t work, and nothing was changed. '+(e&&e.name==='QuotaExceededError'?'The device is out of space.':'Reload the page and try again.'),true)}finally{busy=false}}
+D.addEventListener('click',e=>{const b=e.target.closest('[data-bk]');if(b)run(ACT[b.dataset.bk])});
+D.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
+D.addEventListener('keydown',e=>e.stopPropagation()); /* the coach's own shortcuts stay quiet behind the panel */
+B('bkfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)run(()=>pick(f))});
+(window.SCMenuQueue=window.SCMenuQueue||[]).push(['add',{menu:'File',id:'backup',label:'Save or restore everything…',run:show,group:'Import and save',order:40,keywords:'backup back up progress restore move device transfer holidays home screen install app offline lose lost data'}]);
+addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bkopen]');if(b)show()});
+window.SCBackup={open:show,_t:{build,check,restore:p=>{pend=p;return restore()}}};
+/* ask the browser not to clear this data when space runs low (Firefox would show a question, so it isn't asked there) */
+try{if(navigator.storage&&navigator.storage.persist&&!/Firefox/.test(navigator.userAgent))navigator.storage.persist().catch(()=>{})}catch(_){}
+/* the saved copy for poor internet: the website only, not inside claude.ai */
+if('serviceWorker'in navigator&&!inClaude&&window.top===window&&(location.protocol==='https:'||location.hostname==='localhost'))
+ addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(e=>console.warn('No offline copy:',e.message)));
+})();
+</script>
 </body>
 </html>

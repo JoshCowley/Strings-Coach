@@ -178,13 +178,24 @@ Students show as Student 1, 2… with no names, and no recordings leave the devi
 
 Tested in desktop Chrome with simulated screens only: outside sites blocked, a save and restore between two clean browsers, damaged files, a full device, and offline opening. Not yet tried on a real iPad or iPhone, in Safari, or on a school network.
 
+## Added later on 1 January 2027
+
+- Menus and the start screen on phones and iPads: the start screen closes when a tap opens a list, panel or menu item, so nothing opens hidden behind it. The phone's Menu list sits above the start screen. The panel tabs no longer redraw themselves every frame while a panel is open, which kept phones busy. Choosing a grade scrolls the music list to the grade buttons.
+- Saved MusicXML files now write naturals and courtesy accidentals bar by bar, plus articulations, ornaments and playing techniques such as pizz. and con sord.
+- The viola has its own bowed sound (`snd/viola`) instead of borrowing the cello and violin. The bass bow hold guide draws the German bow. Nine more pieces for alto sax and trumpet, and two longer Grade 8 wind studies.
+- Teachers can set a green tuning band for marking (Practice or Teacher menu), shared by code or file. View › Colour-blind friendly colours and symbols.
+- The 3D hand moves between notes over a short time instead of jumping: the wrist leads shifts, fingers travel, and reaches open the hand.
+- A simple view for beginners: students see a few items in each menu until they pass a step above Grade 2, teachers see everything, and a switch at the top changes it.
+
+Tested in desktop Chrome with simulated screens only. Not yet tried on a real iPad or iPhone, in Safari, or with a class.
+
 ## Credits and licences
 
 - 3D instruments (CC BY 4.0): “Cello” by VM-Models and “Old Double Bass Low Poly Decimated” by Musicmastermatt, on Sketchfab. Textures resized, strings replaced, scaled to real string lengths.
 - Instrument samples (`snd/`): from the tonejs-instruments collection (CC BY 3.0), full-length copies from the npm tonejs-instrument-*-mp3 packages, retuned, level-matched and looped. Original sources: violin and double bass from Versilian Studios (VSCO), cello and nylon guitar from Freesound, electric guitar from Karoryfer, steel acoustic guitar from the University of Iowa Musical Instrument Samples.
 - 3D alto saxophone, trumpet and electric guitar (CC BY 4.0, Sketchfab): “Alto Saxophone” by Tesseract (https://sketchfab.com/3d-models/alto-saxophone-05fdf0f392af413189afb260821fcc22), “Trumpet” by Charlie Tinley and “Classic Electric Guitar - Game Ready / Low Poly” by Renend Studio. Converted for the web, textures resized, placed and scaled. The viola uses the violin model, scaled.
 - Alto sax and trumpet samples (`snd/altosax`, `snd/trumpet`): tonejs-instruments collection (CC BY 3.0).
-- Articulation samples (`snd/*-pizz`, `snd/*-spic`, `snd/*-trem`, `snd/trumpet-stac`, `snd/trumpet-mute`): VSCO 2 Community Edition by Versilian Studios (Sam Gossner) and Ivy Audio (Simon Dalzell), public domain (CC0).
+- Viola bowed samples (`snd/viola`) and articulation samples (`snd/*-pizz`, `snd/*-spic`, `snd/*-trem`, `snd/trumpet-stac`, `snd/trumpet-mute`): VSCO 2 Community Edition by Versilian Studios (Sam Gossner) and Ivy Audio (Simon Dalzell), public domain (CC0).
 - Hands: WebXR Input Profiles generic hand (MIT).
 - Libraries kept in `lib/`: three.js r128 with OrbitControls and GLTFLoader (MIT), VexFlow 4.2.3 (MIT). Fonts in `lib/fonts/`: Inter and Spectral (SIL Open Font License 1.1). Licence texts sit beside them.
 - Shared lesson link: Trystero 0.27.0 by Dan Motzenbecker (MIT), with @noble/secp256k1 by Paul Miller (MIT), bundled in `lib/trystero-0.27.0.mjs`.

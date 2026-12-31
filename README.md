@@ -171,6 +171,7 @@ Students show as Student 1, 2… with no names, and no recordings leave the devi
 ## Added 30 December 2026 and 1 January 2027
 
 - Long menus open to a few categories, and menus respond to taps on iPad and iPhone (30 December).
+- On iPhone and iPad, a short tap on any button, list heading or tab that Safari sends no click for still presses it after half a second, so menus no longer get stuck after opening a piece (1 January).
 - The 3D, notation and font files now sit in `lib/` instead of loading from outside sites, so a school filter that blocks those sites no longer leaves an empty screen. If a library still doesn't arrive, the page says so.
 - Save or restore everything (File menu and start screen): one file with the progress, practice log, goals, settings, music files and, if ticked, recordings on this device. Restoring replaces what is there, after a check and a confirmation, and puts the old data back if there isn't room. The microphone and speaker choice stays with each device.
 - Home Screen version (`manifest.webmanifest`, `icons/`) and a saved copy for poor internet (`sw.js`). The page itself is always fetched fresh when the site answers within 6 seconds. Sounds and models are saved as they are used, so an instrument not opened before still needs the internet. On iPhone and iPad the Home Screen version starts empty: save everything in Safari first, then restore it there.

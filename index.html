@@ -13566,6 +13566,22 @@ function cats(m,list){const C=CATS[m];if(!C||!Array.isArray(list))return list;
  addEventListener('touchend',e=>{const c=tch;tch=null;if(!c||!e.cancelable)return;const t=e.changedTouches&&e.changedTouches[0];if(!t||Math.hypot(t.clientX-c.x,t.clientY-c.y)>10||performance.now()-c.t>800)return;
   const el=document.elementFromPoint(t.clientX,t.clientY),hit=el&&el.closest&&el.closest(TAPSEL);if(hit!==c.el||c.el.disabled)return;
   e.preventDefault();lastTouch=performance.now();c.el.click()},{capture:true,passive:false});
+ /* round 13d: on iPhone and iPad, Safari can treat a tap as a pretend hover and send no click at all. For every other button, summary, tab
+    or link, a short still tap that gets no click from the browser within 450 ms gets one from the page, so a press never goes nowhere.
+    A real click that arrives later than that, on the same control, is dropped so nothing runs twice. */
+ const FBSEL='button,summary,a[href],[role=button],[role=tab],[role=menuitem],[role=option],label';let fb=null,fbDone=null;
+ addEventListener('touchstart',e=>{const t=e.touches&&e.touches[0],el=e.target&&e.target.closest&&e.target.closest(FBSEL);
+  fb=el&&t&&e.touches.length===1&&!el.closest(TAPSEL)?{el,x:t.clientX,y:t.clientY,t:performance.now(),tm:0}:null},{capture:true,passive:true});
+ addEventListener('touchmove',e=>{const t=e.touches&&e.touches[0];if(fb&&t&&Math.hypot(t.clientX-fb.x,t.clientY-fb.y)>10){clearTimeout(fb.tm);fb=null}},{capture:true,passive:true});
+ addEventListener('touchcancel',()=>{if(fb){clearTimeout(fb.tm);fb=null}},{capture:true,passive:true});
+ addEventListener('touchend',e=>{const c=fb;if(!c)return;const t=e.changedTouches&&e.changedTouches[0];
+  if(e.defaultPrevented||!t||Math.hypot(t.clientX-c.x,t.clientY-c.y)>10||performance.now()-c.t>800){fb=null;return}
+  c.tm=setTimeout(()=>{if(fb!==c)return;fb=null;const el=c.el;if(!el.isConnected||el.disabled||!el.getClientRects().length)return;
+   fbDone={el,t:performance.now()};el.click()},450)},{capture:true,passive:true});
+ addEventListener('click',e=>{if(!e.isTrusted)return;
+  if(fb){clearTimeout(fb.tm);fb=null;return}
+  if(fbDone&&performance.now()-fbDone.t<900&&e.target&&e.target.closest&&e.target.closest(FBSEL)===fbDone.el){fbDone=null;e.stopImmediatePropagation();e.preventDefault()}},true);
+ window.__scTapFallback=()=>!!fb;
  addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('#scmenus .scmb');if(!b||!hov)return;
   if(hov.m===b.dataset.m&&performance.now()-hov.t<700&&b.getAttribute('aria-expanded')==='true'){e.stopImmediatePropagation();e.preventDefault()}hov=null},true)}
 /* ---------- round 13: the toolbar's More list opens below its button (it used to open upwards, off the top of the screen) ---------- */

@@ -1,0 +1,35 @@
+</script>
+<!-- Save or restore everything (1 January 2027): one file with all this device's coach data, a Home Screen version, and a saved copy for poor internet -->
+<style>
+#bkdlg{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:0;width:min(560px,94vw);max-height:88vh;overflow:auto}
+#bkdlg::backdrop{background:rgba(20,18,14,.45)}
+#bkdlg .bkin{padding:20px 22px 24px}
+#bkdlg h2{font:600 24px/1.2 Spectral,Georgia,serif;margin:0 44px 6px 0}
+#bkdlg h3{font-size:16px;margin:22px 0 4px}
+#bkdlg p,#bkdlg li{font-size:15px;line-height:1.5;margin:6px 0}
+#bkdlg ol{margin:6px 0;padding-left:22px}
+#bkdlg .bkx{position:absolute;top:10px;right:10px;min-width:44px}
+#bkdlg label.bkck{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}
+#bkdlg .bkrow{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+#bkdlg .pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+#bkdlg .bkst{border-left:3px solid var(--line);padding:4px 0 4px 12px}
+#bkdlg .bkst.err{border-color:var(--acc)}
+#bkdlg .bkst:empty{display:none}
+#bkdlg .bkq{border:1px solid var(--acc);border-radius:10px;padding:10px 14px;margin:10px 0}
+</style>
+<dialog id="bkdlg" aria-labelledby="bkh"><div class="bkin">
+<button type="button" class="bkx" data-bk="close" aria-label="Close">✕</button>
+<h2 id="bkh">Save or restore everything</h2>
+<p>Your progress, practice log, goals, settings, music files and recordings live only on this device. Save them to a file now and then, and always before the holidays or before changing device.</p>
+<p id="bklast"></p>
+<h3>Save</h3>
+<label class="bkck"><input type="checkbox" id="bkrec" checked> Include recordings (makes a bigger file)</label>
+<div class="bkrow"><button type="button" class="pri" data-bk="save">Save everything to a file</button><button type="button" data-bk="share" hidden>Save to Files or share…</button></div>
+<p class="small">The file can hold recordings and private notes. Keep it somewhere safe, such as your school drive, and don’t post it publicly.</p>
+<h3>Restore</h3>
+<div class="bkrow"><button type="button" data-bk="pick">Choose a saved file…</button><input type="file" id="bkfile" accept=".json,application/json" hidden></div>
+<div id="bkask"></div>
+<p class="bkst" id="bkst" role="status" aria-live="polite"></p>
+<div id="bkhome"></div>
+</div></dialog>
+<script>

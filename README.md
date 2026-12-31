@@ -4,7 +4,8 @@
 
 - Live site: https://joshcowley.github.io/Strings-Coach/
 - `index.html` plus `lib/`, `models/`, `snd/` and `ws/` is the complete site. To run it locally, use a web server (for example `python3 -m http.server` in this folder, then http://localhost:8000), not a double-click: browsers block the 3D models and microphone on `file://` pages.
-- `source/` holds the 6 December build split into parts (the later additions live only in `index.html`): the template (`page.html`), the fingering and file-reading code (`core.js`), the pitch engine (`listen.js`, `chord_check.js`), tone and phrasing measures (`tone.js`), recordings, analysis and takes (`coach.js`), and practice, teacher and menu code (`prac.js`).
+- `src/` is the source of `index.html`, split into 110 modules by feature (`src/MODULES.md` lists them, `src/build.json` gives the order). `node tools/build.js src index.html` joins them back into the page byte for byte; `node tools/split.js index.html src` splits a newer page again. Both need Node and `acorn`. The modules are slices of the page's scripts, styles and markup, not files the browser loads.
+- `source/` is the older 6 December split, kept for reference; it no longer matches `index.html`.
 - Practice modes: Tuner, Find my note, Wait for me, Marked play-through.
 - Marked play-throughs are recorded (in the browser only). The score shows the waveform under the timing worm, coloured by dynamics, note shape, articulation or tone, with flags for a noisy start, an unsteady sustain or a thin sound; tapping a note explains its flags. The Analysis panel shows the take as an annotated waveform with comments and playback. Takes can be saved, exported, imported and compared with a teacher's reference take.
 - Practice tools: a routine that resumes where it stopped and warns before leaving unfinished, weekly and long-term goals, session notes, technique tracking, and a 7-day summary for the teacher (email draft, text or data file). Teacher tab: imported student files, feedback and routine files, and a mock-up of a teacher community. All data stays in the browser; nothing is sent to a server.
@@ -188,6 +189,10 @@ Tested in desktop Chrome with simulated screens only: outside sites blocked, a s
 - A simple view for beginners: students see a few items in each menu until they pass a step above Grade 2, teachers see everything, and a switch at the top changes it.
 
 Tested in desktop Chrome with simulated screens only. Not yet tried on a real iPad or iPhone, in Safari, or with a class.
+
+## Changed 1 January 2027 (source files)
+
+- The page's code is now kept as source modules in `src/`, one per feature, with `tools/build.js` and `tools/split.js` to join and split them. Built from `src/`, the page is identical to `index.html`, so the coach itself is unchanged.
 
 ## Credits and licences
 

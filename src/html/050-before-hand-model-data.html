@@ -1,0 +1,262 @@
+</script>
+</head>
+<body>
+<div class="app">
+<div class="right">
+ <div class="stage" id="stage">
+  <button type="button" id="menuBtn" class="menuBtn" aria-expanded="false" aria-controls="side">☰ Menu</button>
+  <canvas id="cv" aria-label="3D fingerboard showing the current note positions"></canvas>
+  <div class="now" id="now" aria-live="polite"></div>
+  <div class="vseg" role="group" aria-label="Instrument view"><button type="button" data-v="whole" aria-pressed="true">Whole</button><button type="button" data-v="neck" aria-pressed="false">Neck</button><button type="button" data-v="strings" aria-pressed="false">Strings</button></div>
+  <div class="tuner" id="tuner" hidden aria-live="off"><div class="tn" id="tnNote">–</div><div class="tbar" aria-hidden="true"><i class="tz"></i><i id="tnNeedle"></i></div><div class="tc" id="tnC"></div></div>
+  <div id="refs" hidden></div>
+  <div class="pres" id="pres" role="status" aria-live="polite"></div>
+  <div class="hint">Drag to turn · scroll or pinch to zoom · drop a file here to open it</div>
+  <div class="drop">Drop a MusicXML (.musicxml, .xml, .mxl) or MIDI (.mid) file</div>
+ </div>
+</div>
+<div class="ribbon" aria-label="Notation and playback">
+ <div class="rbar">
+  <div class="grp"><button type="button" id="prev" aria-label="Previous note">◀</button><button type="button" id="play" class="primary">▶ Play</button><button type="button" id="next" aria-label="Next note">▶︎|</button></div>
+  <div class="grp tempo"><span class="gl">♩ =</span><button type="button" data-pct="-5" aria-label="5 percent slower">−5%</button><input id="bpm" type="number" min="20" max="300" step="1" value="100" inputmode="numeric" aria-label="Tempo, beats per minute"><button type="button" data-pct="5" aria-label="5 percent faster">+5%</button></div>
+  <div class="grp"><label class="chk"><input type="checkbox" id="metro"> Metronome</label></div>
+  <div class="grp fgw"><button type="button" id="fingBtn" aria-expanded="false" aria-controls="fingPop" title="Edit the fingering">✎ Edit fingering</button><div class="fpop" id="fingPop" hidden role="dialog" aria-label="Fingering editor"></div></div>
+  <div class="grp"><button type="button" id="mic" aria-pressed="false">🎙 Start listening</button><div class="meter" aria-hidden="true"><i id="lvl"></i></div>
+  <button type="button" id="tunerBtn">Tuner</button>
+  <label class="sr" for="pmode">Practice mode</label><select id="pmode">
+    <option value="watch">Watch only</option><option value="tuner">Tuner</option><option value="live">Find my note</option><option value="wait">Wait for me</option><option value="mark">Marked play-through</option></select>
+  <button type="button" id="pstart" hidden>Start</button></div>
+  <p class="msg" id="msg" role="status" aria-live="polite"></p>
+ </div>
+ <div class="score" id="score" aria-label="Notation with fingerings. Select a note to jump to it."></div>
+</div>
+</div>
+<div class="side" id="side" hidden>
+<header class="appbar" aria-label="Menu">
+ <div class="shead"><h1 class="brand">Strings Coach</h1><button type="button" id="menuX" aria-label="Close menu">✕</button></div>
+ <div class="seg inst" role="group" aria-label="Instrument">
+    <button type="button" data-inst="cello" aria-pressed="true">Cello</button>
+    <button type="button" data-inst="bass" aria-pressed="false">Double bass</button>
+    <button type="button" data-inst="violin" aria-pressed="false">Violin</button>
+    <button type="button" data-inst="viola" aria-pressed="false">Viola</button>
+    <button type="button" data-inst="altosax" aria-pressed="false">Alto sax</button>
+    <button type="button" data-inst="trumpet" aria-pressed="false">Trumpet</button>
+    <button type="button" data-inst="guitar" aria-pressed="false">Guitar</button>
+   </div>
+ <label class="sr" for="part">Part or track</label><select id="part"></select>
+ <details class="menu"><summary>Settings</summary><div class="pop">
+  <h4 class="sh">Sound</h4><label class="chk"><input type="checkbox" id="snd" checked> Sound <span class="time" id="sndst" aria-live="polite"></span></label><label class="row2"><span>Metronome volume</span><select id="mvol"><option value=".15">Soft</option><option value=".35" selected>Medium</option><option value=".7">Loud</option></select></label>
+  <h4 class="sh">Practice</h4>
+  <label class="row2"><span>Fingering rules</span><select id="fstyle"><option value="auto">Auto: simple for Preliminary and Grade 1, smooth after</option><option value="smooth">Smooth: break the rules for smooth changes</option><option value="standard">Standard: first position and open strings</option></select></label>
+  <label class="row2"><span>Level</span><select id="plevel">
+    <option value="beginner">Beginner (±49 cents, ±350 ms)</option><option value="intermediate" selected>Intermediate (±35 cents, ±210 ms)</option><option value="advanced">Advanced (±21 cents, ±126 ms)</option><option value="pro">Pro (±15 cents, ±90 ms)</option></select></label>
+  <label class="row2"><span>Room</span><select id="pgate"><option value="-56">Quiet room</option><option value="-50" selected>Classroom</option><option value="-42">Noisy room</option></select></label>
+  <label class="chk"><input type="checkbox" id="pback"> Hear the music while marked (use headphones)</label>
+ 
+  <h4 class="sh">Display</h4>
+  <label class="row2"><span>Notes to show</span><select id="line"><option value="all">All notes</option><option value="top">Top line only</option><option value="bottom">Bottom line only</option></select></label>
+  <label class="row2"><span>Octave</span><select id="oct"><option value="auto">Auto-fit</option><option value="-2">Down 2</option><option value="-1">Down 1</option><option value="0">As written</option><option value="1">Up 1</option><option value="2">Up 2</option></select></label>
+  <label class="chk"><input type="checkbox" id="guides" checked> Finger guides and shift arrows</label>
+  <label class="chk"><input type="checkbox" id="names" checked> Note names instead of finger numbers</label>
+  <label class="chk"><input type="checkbox" id="hand" checked> Hand</label>
+  <label class="chk"><input type="checkbox" id="anim" checked> Smooth moves</label>
+  <label class="chk"><input type="checkbox" id="flip"> <span id="flipLbl">Flip strings</span></label>
+  <button type="button" id="view">Reset view</button>
+  <div class="legend" aria-label="Finger colours">
+  <span><i class="badge b0">0</i> Open string</span>
+  <span><i class="badge b1">1</i> Index</span><span><i class="badge b2">2</i> Middle</span>
+  <span><i class="badge b3">3</i> Ring</span><span><i class="badge b4">4</i> Little</span>
+  <span><i class="badge bT">T</i> Thumb</span>
+  <span>Finger numbers are written above the notes.</span>
+ </div>
+ </div></details>
+ <button type="button" id="learnBtn" class="primary" aria-expanded="false" aria-controls="drawer">Open ▾</button>
+ <div class="sgrp"><span class="gl">Position</span><div class="grp"><input type="range" id="seek" min="0" max="1" step="0.01" value="0" aria-label="Position in the piece"><span class="time" id="time">0:00 / 0:00</span></div></div>
+</header>
+</div>
+<aside class="drawer" id="drawer" hidden aria-label="Open music">
+ <div class="dhead"><h2>Open music</h2><button type="button" id="drawerX" aria-label="Close">✕</button></div>
+ <div class="ofile"><label class="btn primary" for="file">Open a MusicXML or MIDI file…</label><input id="file" type="file"><span class="small">or choose from the learning path, or build a scale, below.</span></div>
+ <section class="practice">
+  <h3>Learning path</h3>
+  <p class="small">A graded course from first open strings to Grade 8 for the chosen instrument. Each grade introduces new technique and sets technical studies, scales and arpeggios, études and original pieces, with a theory strand and questions along the way. It follows how the AMEB and ABRSM syllabuses progress, but it is not an official exam syllabus. Pieces and studies marked “original” were written for Strings Coach. Progress is saved on this computer only.</p>
+  <div class="bar"><div class="seg" role="group" aria-label="Grade" id="pgrades"></div>
+   <span class="small" id="pcount"></span><button type="button" id="preset">Clear progress</button></div>
+  <div id="psteps"></div>
+  <details class="repc"><summary>Repertoire checklist for this grade</summary>
+   <p class="small">Add the pieces chosen for this student and tick them off when they’re ready.</p>
+   <ul id="replist"></ul>
+   <form id="repadd" class="bar"><label class="sr" for="reptitle">Piece title</label><input id="reptitle" placeholder="Piece title and composer" maxlength="120"><button type="submit">Add piece</button></form>
+  </details>
+  <h3>Scales and arpeggios</h3>
+  <div class="bar">
+   <div class="fld"><label for="skey"><span>Key</span></label><select id="skey">
+    <option value="0">C</option><option value="1">C♯ / D♭</option><option value="2" selected>D</option><option value="3">E♭</option><option value="4">E</option><option value="5">F</option><option value="6">F♯</option><option value="7">G</option><option value="8">A♭</option><option value="9">A</option><option value="10">B♭</option><option value="11">B</option></select></div>
+   <div class="fld"><label for="stype"><span>Type</span></label><select id="stype">
+    <optgroup label="Scales"><option value="major">Major</option><option value="harmonic">Harmonic minor</option><option value="melodic">Melodic minor</option><option value="natural">Natural minor</option><option value="chromatic">Chromatic</option><option value="whole">Whole-tone</option><option value="pentM">Major pentatonic</option><option value="pentm">Minor pentatonic</option></optgroup>
+    <optgroup label="Modes"><option value="dorian">Dorian</option><option value="phrygian">Phrygian</option><option value="lydian">Lydian</option><option value="mixolydian">Mixolydian</option><option value="aeolian">Aeolian</option><option value="locrian">Locrian</option></optgroup>
+    <optgroup label="Arpeggios"><option value="arpM">Major</option><option value="arpm">Minor</option><option value="aug">Augmented</option><option value="dom7">Dominant 7th (on this note)</option><option value="dim7">Diminished 7th</option></optgroup></select></div>
+   <div class="fld"><label for="soct"><span>Octaves</span></label><select id="soct"><option>1</option><option selected>2</option><option>3</option></select></div>
+   <div class="fld"><label for="spat"><span>Pattern</span></label><select id="spat"><option value="straight">Straight</option><option value="thirds">Broken thirds</option></select></div>
+   <div class="fld"><label for="sbpm"><span>Tempo (♩ =)</span></label><select id="sbpm"><option>50</option><option>60</option><option selected>72</option><option>88</option><option>100</option><option>120</option></select></div>
+   <button type="button" id="sload">Load scale</button>
+  </div>
+  <p class="small">Scales start on the lowest tonic the instrument has. The fingering is worked out the same way as for pieces, so shifts and string crossings follow the usual conventions.</p>
+ </section>
+ <section class="hpnote">
+  <p class="small">Music files open on this device and are never uploaded. You can open MusicXML (.musicxml, .xml, .mxl) and MIDI (.mid, .midi) files.</p>
+  <button type="button" data-hpdev="">How Strings Coach works, and credits</button>
+ </section>
+<template id="scdevtpl">
+<div class="hpdev">
+<p class="hpdl">How Strings Coach is built, how it works out fingerings and marks playing, what it keeps on this device, how far it has been tested, and who made the sounds and 3D models. Students don’t need any of this to learn: it’s here for teachers, developers and anyone curious.</p>
+<nav class="hptoc" aria-label="On this page">
+<a href="#hpd-what">What it is</a><a href="#hpd-data">Data and privacy</a><a href="#hpd-fing">Fingering</a><a href="#hpd-listen">Listening and marking</a><a href="#hpd-files">Music files</a><a href="#hpd-3d">3D instrument and hand</a><a href="#hpd-sound">Sounds</a><a href="#hpd-server">Accounts and email</a><a href="#hpd-test">Testing</a><a href="#hpd-hist">History</a><a href="#hpd-credits">Credits and licences</a>
+</nav>
+
+<section id="hpd-what"><h3>What it is</h3>
+<p>A practice studio that runs in the web browser: a 3D instrument posed from the fingering, the score with fingerings and bowings, listening feedback from the microphone, a graded learning path (Preliminary to Grade 8, plus Rock school for guitar), learning tools, Workshop lessons, a Jam room and teacher tools.</p>
+<p>Instruments: violin, viola, cello, double bass, guitar (acoustic, and electric in Rock school), alto saxophone and trumpet.</p>
+<p>The page is one HTML file with its sounds and models beside it. The notation uses VexFlow 4.2.3 and the 3D view uses three.js r128, both loaded from public code libraries. Source code: the <a href="https://github.com/JoshCowley/Strings-Coach" target="_blank" rel="noopener">Strings-Coach repository</a> on GitHub.</p>
+</section>
+
+<section id="hpd-data"><h3>Data and privacy</h3>
+<ul>
+<li>Everything runs on this device. Files open in the browser and are never uploaded. Sound and camera pictures are analysed in the browser and never recorded or sent anywhere unless you record and save a file yourself.</li>
+<li>Settings, progress, practice logs and takes are kept in this browser’s storage on this device. Clearing the browser’s site data removes them. Students move work to a teacher by saving a file and sending it themselves.</li>
+<li>No student names or other personal details are needed. Don’t type personal information into notes or comments that might be shared.</li>
+</ul>
+<details><summary>What this browser is keeping for Strings Coach right now</summary><div class="hpstore" data-hpstore></div></details>
+</section>
+
+<section id="hpd-fing"><h3>How the fingering is worked out</h3>
+<p>The coach weighs every way of playing each note and chord, then finds the cheapest route through the whole piece, so each choice takes the next notes into account.</p>
+<ul>
+<li><b>Cello:</b> closed hand spanning a minor third (fingers 1–2–3–4 a semitone apart), with forward and backward extensions to a major third. Thumb position above the octave, without the 4th finger.</li>
+<li><b>Double bass:</b> Simandl-style 1–2–4 across a whole tone in the neck positions, then thumb position (thumb with 1–2–3) from the octave.</li>
+<li><b>Violin and viola:</b> four fingers in a position, with low and high finger placements; positions named half, 1st, 2nd and up.</li>
+<li><b>Guitar:</b> one finger per fret, open strings where they fit, a stretch for the little finger when needed.</li>
+<li><b>Alto sax and trumpet:</b> one note at a time. Sax fingerings follow the Woodwind Fingering Guide; trumpet valves follow standard B♭ trumpet charts.</li>
+<li>Low positions and open strings are preferred. Shifts cost more the further they go and the quicker the note. They cost less when the same finger guides the shift or an open string covers the move.</li>
+<li>On cello and bass, crossing more than one string between quick notes is discouraged, and chords must sit on neighbouring strings.</li>
+<li>Fingering rules (Preferences › Practice): Auto keeps open strings and first position for Preliminary, Grade 1, Rock Debut and Rock 1 and in scale steps, then uses smooth rules; Smooth allows rule-breaking for smooth changes; Standard keeps first position and open strings. “Why this fingering” in the note card gives the reasons for each choice.</li>
+<li>Scales start on the lowest tonic the instrument has and are fingered the same way as pieces.</li>
+<li>Position names (half, 1st, 2nd, 2½, 3rd, 3½, 4th) follow common cello and Simandl naming, and method books differ. Higher neck positions are labelled generally.</li>
+</ul>
+</section>
+
+<section id="hpd-listen"><h3>How listening and marking work</h3>
+<ul>
+<li>Pitch detection uses the Scale Practice engine: the YIN method (de Cheveigné &amp; Kawahara, 2002) on a 43 ms window (85 ms on double bass), every 10.7 ms, timed on the audio clock. Played notes are grouped into notes and matched to the written notes the same way Scale Practice does it; a fresh bow stroke or pluck on the same pitch counts as a new note.</li>
+<li>Chords and double stops are checked note by note in a longer spectrum (about a third of a second): each written note counts when several of its own harmonics stand out. A note exactly an octave (or two) above another chord note has no harmonics of its own, so it can’t be heard separately. In Find my note, chords and double stops are recognised without the music.</li>
+<li>Marking levels (Preferences › Practice › Level): Beginner ±49 cents and ±350 ms, Intermediate ±35 cents and ±210 ms, Advanced ±21 cents and ±126 ms, Pro ±15 cents and ±90 ms.</li>
+<li>The intonation display’s green band is 0.4 of the marking band (about ±20, ±14, ±8 and ±6 cents), so small slips show as sharp or flat. Note starts settle for up to a quarter of a second before the line is drawn, and the line is smoothed.</li>
+<li>The feedback after a take scales its thresholds with the level the take was marked at.</li>
+</ul>
+</section>
+
+<section id="hpd-files"><h3>Music files</h3>
+<ul>
+<li>Opens MusicXML (.musicxml, .xml and compressed .mxl) and MIDI (.mid and .midi). Repeats are written out when a file opens (a setting); grace notes are not played.</li>
+<li>Saves MusicXML 4.0 (with the coach’s fingering, strings and bowings, sharps, flats and naturals written bar by bar, articulations, ornaments and playing techniques such as pizz. and con sord.) and MIDI. Inside the Claude viewer, saved files come out as .zip.</li>
+<li>Notes outside the instrument’s range move by octaves to fit and are marked. Chords that can’t be played lose their lowest notes, and this is marked too.</li>
+<li>Note names use <i>written</i> pitch: bass and guitar sound an octave lower than written; alto sax and trumpet are written transposed and sound at concert pitch.</li>
+<li>Opened files are kept on this device (up to 30) so they can be opened again from File › Recent.</li>
+</ul>
+</section>
+
+<section id="hpd-3d"><h3>3D instrument and hand</h3>
+<ul>
+<li>The hand is the open-source WebXR Input Profiles hand model (MIT licence), posed live from the fingering, with joint limits and checks that keep the skin out of the neck and body.</li>
+<li>Hand shapes follow common teaching: cello thumb opposite the 2nd finger with fingers left down; bass thumb between the 1st and 2nd fingers, with the 3rd finger moving with the 4th; guitar knuckles parallel to the neck with fingertips just behind the fret.</li>
+<li>Cello and bass fingerboards are curved across their width (cello about 64–70 mm radius, with the flatter Romberg bevel under the C string). The bass curve is an estimate. Widths are exaggerated on screen so the fingers are easier to see.</li>
+<li>Finger guides show typical first-position tape spots, not frets.</li>
+<li>On the sax and trumpet both hands are shown holding the instrument, with each finger on its key or valve; pressed keys light up in that finger’s colour, as on the note card’s fingering chart.</li>
+<li>Known small gaps: on violin and guitar a fingertip can briefly clip the board by up to about 5 mm during moves; cello fifths use one finger across both strings.</li>
+</ul>
+</section>
+
+<section id="hpd-sound"><h3>Sounds</h3>
+<ul>
+<li>Sounds are real recordings. Notes between recordings are retuned from the nearest one, with crossfaded loops, a limiter and reverb. If they can’t load, a simple synthesiser plays instead.</li>
+<li>Articulations (slurs, dynamics, staccato, accents, pizzicato, tremolo, harmonics, mutes, bends and more) are played from their own recordings where there are some, and otherwise shaped from the main recordings or synthesised.</li>
+</ul>
+</section>
+
+<section id="hpd-server"><h3>Accounts, email and teacher access</h3>
+<ul>
+<li>There are no accounts and no server. “Email to teacher” opens your own email app with the summary filled in; Strings Coach doesn’t send email itself. Automatic weekly emails, real teacher-only access, and posting in the teacher community would need accounts and a server, set out in the design document “Strings Coach: security and backend design”.</li>
+<li>The Student/Teacher switch is not protected: anyone using the device can change it.</li>
+<li>The teacher community is a mock-up with sample posts only.</li>
+</ul>
+</section>
+
+<section id="hpd-test"><h3>Testing</h3>
+<ul>
+<li>Each feature is checked with automated tests that run the real page in a simulated browser (with the real notation library where it matters), including simulated students playing in and out of tune.</li>
+<li>Not yet checked with real players: the listening, marking and feedback thresholds still need checking against real student recordings.</li>
+<li>Not yet checked by a person on a real screen, by ear, or with a real microphone, camera, audio interface or video call, unless noted in the history below.</li>
+</ul>
+</section>
+
+<section id="hpd-hist"><h3>Development history</h3>
+<ul class="hphist">
+<li><b>12 December 2026:</b> musical feedback from the microphone, practice plan builder, technique guides (bow hold, posture, intonation, shifting, tone), practice log, marking levels made easier with a new Pro level.</li>
+<li><b>13 December:</b> learning tools, Rock school for guitar, better sounds, remote lessons, fingering rules and a realistic hand, Jam room, Workshop (improvisation, ensemble, bowing), new menu bar, MusicXML and MIDI open and save, Grades 5–8.</li>
+<li><b>14 December:</b> viola, alto sax, trumpet and electric guitar; wind technique guides and hands; auto arranger (one part or a whole ensemble); a second round of graded pieces (four original pieces a grade); start screen and Find; learning hub, Echo, Long notes and Fingering quiz.</li>
+<li><b>15 December:</b> live pitch line, Wait for me hint, mistake looper, Play it games, Grow the piece, granular lab, articulation sounds, transport and intonation display in the bottom ribbon, layouts for phone, tablet and laptop, practice loop after each take with highlighted bars. Sound start-up confirmed working on a real device.</li>
+<li><b>17 December:</b> notes changed by the key signature highlighted with a watercolour stroke.</li>
+<li><b>18 December:</b> smoother intonation display that shows sharp and flat, metronome that follows the piece, Metronome studio, audio setup (microphones, interfaces and speakers), this developer page, hover help, note fingering pop-ups, help mode and the tour.</li>
+<li><b>21 December:</b> hover help and note pop-ups now start switched off, and the tour is no longer offered by itself; both can be switched on in the Help menu, and help mode (? or F1) still works when you ask for it.</li>
+</ul>
+</section>
+
+<section id="hpd-credits"><h3>Credits and licences</h3>
+<ul>
+<li>Main instrument recordings: <a href="https://github.com/nbrosowsky/tonejs-instruments" target="_blank" rel="noopener">tonejs-instruments</a> collection by Nicholas Brosowsky and contributors, licensed <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>: violin and double bass from Versilian Studios VSCO 2, cello from Freesound user flcellogrl, nylon guitar from Freesound, electric guitar from Karoryfer, steel-string acoustic guitar from the University of Iowa Musical Instrument Samples, and the alto sax and trumpet recordings.</li>
+<li>Sustained (bowed) viola recordings, and pizzicato, spiccato and tremolo recordings for violin, viola, cello and double bass, and trumpet staccato and straight-mute recordings: <a href="http://vis.versilstudios.net/vsco-community.html" target="_blank" rel="noopener">VSCO 2 Community Edition</a> by Versilian Studios (Sam Gossner) and Ivy Audio (Simon Dalzell), public domain (CC0).</li>
+<li>3D instruments (CC BY 4.0): <a href="https://sketchfab.com/3d-models/cello-ece053225f3a42f1939528b9c9014775" target="_blank" rel="noopener">“Cello”</a> by VM-Models and <a href="https://sketchfab.com/3d-models/old-double-bass-low-poly-decimated-66ab8bded2d54dcd97ceb60aebc13f04" target="_blank" rel="noopener">“Old Double Bass Low Poly Decimated”</a> by Musicmastermatt, both on Sketchfab, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Changes: textures resized, strings replaced with Strings Coach’s own, scaled to a 69 cm and 106 cm string length.</li>
+<li>Alto saxophone, trumpet and electric guitar models (CC BY 4.0, from Sketchfab): <a href="https://sketchfab.com/3d-models/alto-saxophone-05fdf0f392af413189afb260821fcc22" target="_blank" rel="noopener">“Alto Saxophone”</a> by Tesseract, “Trumpet” by Charlie Tinley and “Classic Electric Guitar - Game Ready / Low Poly” by Renend Studio, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Changes: converted for the web, textures resized and the models placed and scaled for Strings Coach.</li>
+<li>Violin model: supplied for Strings Coach, strings removed and simplified; the viola uses the same model scaled to a 37 cm string length.</li>
+<li>Hand: <a href="https://github.com/immersive-web/webxr-input-profiles" target="_blank" rel="noopener">WebXR Input Profiles</a> generic hand, MIT licence, © 2019 Amazon.</li>
+<li>Notation: <a href="https://www.vexflow.com/" target="_blank" rel="noopener">VexFlow</a> (MIT licence). 3D: <a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a> (MIT licence).</li>
+<li>Graded pieces, studies, exercises, drum patterns, backing grooves and quizzes are original and written for Strings Coach. The graded courses are modelled on how the AMEB, ABRSM and graded rock syllabuses progress; they are not official syllabuses, and no exam material is copied.</li>
+</ul>
+</section>
+</div>
+</template>
+</aside>
+</div>
+
+<script src="lib/three-r128.min.js"></script>
+<script src="lib/OrbitControls-r128.js"></script>
+<script src="lib/GLTFLoader-r128.js"></script>
+<script src="lib/vexflow-4.2.3.js"></script>
+<script>/* say so plainly if a part didn't arrive, instead of showing an empty screen */
+if(!window.THREE||!THREE.OrbitControls||!THREE.GLTFLoader||!window.Vex){const d=document.createElement('div');d.id='scloadfail';d.setAttribute('role','alert');d.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:var(--bg);color:var(--ink)';
+d.innerHTML='<h2 style="margin:0">Part of Strings Coach didn’t load</h2><p style="margin:0;max-width:34em">Check the internet connection, then reload. If it keeps happening at school, ask IT whether this site’s files are blocked. Your saved progress hasn’t been changed.</p><button type="button" onclick="location.reload()">Reload</button>';document.body.appendChild(d)}</script>
+<!-- Hand model: WebXR Input Profiles generic-hand (left.glb).
+MIT License
+
+Copyright (c) 2019 Amazon
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is furnished
+to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice (including the next
+paragraph) shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS
+OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF
+OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+-->
+<script>

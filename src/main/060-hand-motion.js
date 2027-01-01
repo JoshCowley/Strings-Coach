@@ -75,6 +75,7 @@ function setHandGoal(cand,maxT){
   }else if(k==='T'){const w=thumbWay(a,b,g);if(w){A.rel=false;A.t0=.1*T;A.t1=.55*T;A.b=w;A.next={b,t0:.55*T,t1:T,lift:0,world:true}}else{A.t0=.5*lam*T}}
   else if(shift){if(lands){A.t0=(k===newF?.6:.35)*T;A.lift=.025*W}else if(was){A.t1=.55*T;A.lift=hold.has(k)?0:.012*W}else{A.t0=.1*T;A.t1=.9*T;A.lift=.012*W}}
   else{if(lands){A.t0=.3*T;A.lift=hold.has(k)?0:.05*W}else if(was){A.t0=.45*T;A.lift=hold.has(k)?0:.03*W}else{A.t0=.1*T;A.t1=.9*T;A.lift=.012*W}}
+  if(shift&&!A.str&&!hold.has(k))A.ride=true; /* in a shift every finger but the guide eases off its note and travels with the hand */
   tr.arcs[k]=A}
  /* a reach: a finger landing well away from where it sat in the hand (an extension, or across to a far string) */
  if(!shift){const pf=prev&&prev.fr&&prev.fr.f||{},cf=cand.fr&&cand.fr.f||{};let ext=false;for(const k of['1','2','3','4'])if(pf[k]!=null&&cf[k]!=null&&Math.abs(cf[k]-pf[k])>=.5)ext=true; /* the hand frame opens or closes (an extension) */
@@ -107,12 +108,12 @@ function stepHand(dt){
  const zs=c.mir?-1:1;
  for(const k in tr.arcs){const A=tr.arcs[k],tip=c.tips[k];
   if(t<A.t0){if(A.ride)tip.copy(A.a).sub(tr.K0).add(K);continue} /* waiting: a finger in the air rides along with the hand; one on the string stays on its note */
-  if(!A.go){A.go=1;A.a=tip.clone();A.ar=tip.clone().sub(K);A.br=A.b.clone().sub(tr.Kg)} /* sets off from wherever it is now */
+  if(!A.go){if(A.ride)tip.copy(A.a).sub(tr.K0).add(K);A.go=1;A.a=tip.clone();A.ar=tip.clone().sub(K);A.br=A.b.clone().sub(tr.Kg)} /* sets off from wherever it is now */
   const u=Math.min(1,(t-A.t0)/Math.max(1e-3,A.t1-A.t0)),s=hmE(u);
   if(A.str){const x=A.str.xa+(A.str.xb-A.str.xa)*s;tip.set(x,yS(A.str.s,x)+A.str.dy,zs*Z(A.str.s,x)+A.str.dz)}
   else if(A.rel)tip.copy(A.ar).lerp(A.br,s).add(K);
   else tip.copy(A.a).lerp(A.b,s);
-  tip.y+=A.lift*Math.sin(Math.PI*u);
+  tip.y+=A.lift*(1-Math.cos(2*Math.PI*u))/2; /* rises and lands without a kick at either end */
   if(u>=1&&A.next){tr.arcs[k]={a:tip.clone(),b:A.next.b,t0:A.next.t0,t1:A.next.t1,lift:A.next.lift,rel:!A.next.world,ride:false}}
  }
  if(tr.t>=T){for(const k of FK)c.tips[k].copy(g.tips[k]);c.K.copy(g.K);c.G=g.G.clone();c.Gb=g.G.clone();c.fq=null;c.sc=g.sc;c.Wb=g.Wb;c.sh=hmShape(g);c.tr=null;hand.guide=null}

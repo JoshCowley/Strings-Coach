@@ -96,7 +96,7 @@ function init3d(){
  },{capture:true,passive:false});
  new ResizeObserver(resize).observe(stage);
  {let rt=0,lw=0;new ResizeObserver(()=>{const w=$('score').clientWidth;if(Math.abs(w-lw)<30)return;lw=w;clearTimeout(rt);rt=setTimeout(()=>{if(events.length){renderScore();markScore(cur)}},200)}).observe($('score'))}
- let lt=performance.now();const loop=()=>{requestAnimationFrame(loop);const now=performance.now(),dt=Math.min(.05,(now-lt)/1000);lt=now;if(playing)tick();if(hand&&stepHand(dt))dirty=true;followHand();if(vibs.length&&animVib(now))dirty=true;ctl.update();if(dirty){renderer.render(scene,cam);dirty=false}};loop();
+ let lt=performance.now();const loop=()=>{requestAnimationFrame(loop);const now=performance.now(),dt=Math.min(.05,(now-lt)/1000);lt=now;if(playing)tick();if(hand&&stepHand(dt))dirty=true;if(stepBow(dt))dirty=true;followHand();if(vibs.length&&animVib(now))dirty=true;ctl.update();if(dirty){renderer.render(scene,cam);dirty=false}};loop();
  return true;
 }
 function resize(){if(!renderer)return;const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;

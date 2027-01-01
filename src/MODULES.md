@@ -1,6 +1,6 @@
 # Strings Coach modules
 
-Made by tools/split.js from live-938c.html (sha256 5296f545cac4…). Order = build order.
+Made by tools/split.js from live-0150.html (sha256 f5182337ee21…). Order = build order.
 
 | File | Size | First section header |
 | --- | --- | --- |
@@ -31,74 +31,75 @@ Made by tools/split.js from live-938c.html (sha256 5296f545cac4…). Order = bui
 | main/040-fingerboard-shape.js | 18 KB | Fingerboard shape |
 | main/050-left-hand-rigged-gltf-hand.js | 39 KB | Left hand: rigged glTF hand (WebXR Input Profiles "generic-hand", MIT licence) |
 | main/060-hand-motion.js | 36 KB | Hand motion (Jan 2027, hand motion thread) |
-| main/070-bow-on-the-strings.js | 3 KB | Bow on the strings (Dec 2026, bow hair thread) |
-| main/080-bow.js | 9 KB | Bow |
-| main/090-music.js | 1 KB | Music |
-| main/100-notation.js | 1 KB | Notation (VexFlow, MIT) |
-| main/110-engraving-rules.js | 34 KB | Engraving rules (Dec 2026, engraving thread) |
-| main/120-sound-and-playback.js | 13 KB | Sound and playback (sound upgrade, Dec 2026) |
-| main/130-articulations-and-playing-styles.js | 22 KB | Articulations and playing styles (sound sets, Dec 2026) |
-| main/140-loading.js | 2 KB | Loading |
-| main/150-practice-strings-coach-listens.js | 27 KB | Practice: Strings Coach listens |
-| main/160-learning-path.js | 15 KB | Learning path |
-| main/170-grades-1-6.js | 25 KB | Grades 1–6 |
-| main/180-christmas-songs.js | 6 KB | Christmas songs (traditional carols, public domain) |
-| main/190-bowing-technique.js | 7 KB | Bowing technique (cello and double bass) |
-| main/200-violin-course.js | 3 KB | Violin course |
-| main/210-viola-course.js | 7 KB | Viola course |
-| main/220-fingering-choices.js | 10 KB | Fingering choices |
-| main/230-events.js | 3 KB | Events |
-| main/240-coach-recordings-tone-and-phrasing.js | 39 KB | Coach (Dec 2026): recordings, tone and phrasing, analysis, takes |
-| main/250-practice-routine-goals-notes-technique.js | 30 KB | Practice (Dec 2026): routine, goals, notes, technique, summary; teacher space |
-| main/260-menu-every-function-in-one-list.js | 9 KB | Menu: every function in one list; a tick pins it to the ribbon |
-| main/270-practice-log-what-was-practised-how-long.js | 25 KB | Practice log (Dec 2026): what was practised, how long, how, how it went, and the student's reflection; |
-| main/280-weekly-practice-plan.js | 14 KB | Weekly practice plan (Dec 2026) |
-| main/290-learning-sequence-preliminary-to-grade-4.js | 170 KB | Learning sequence, Preliminary to Grade 4: original pieces and a theory strand |
-| main/300-rock-school-for-guitar-an-original.js | 125 KB | Rock school for guitar (Dec 2026): an original graded rock program, Rock Debut to Rock Grade 8 |
-| main/310-learning-tools.js | 115 KB | Learning tools (Dec 2026) |
-| main/320-jam-room-mic-effects-looper-recordings.js | 75 KB | Jam room (window.SCJam): mic, effects, looper, recordings, motif lab. Source: strings-coach-jam/ |
-| main/330-menu-bar-and-shell-menu-bar-toolbar.js | 47 KB | Menu bar and shell (Dec 2026): menu bar, toolbar, instrument picker, preferences, lesson panel, status bar. So |
-| main/340-start-screen-and-finding-things-home.js | 29 KB | Start screen and finding things (Dec 2026): Home start screen with the next step, tiles by job, phone tab bar, |
-| main/350-music-files-save-musicxml-and-midi-part.js | 42 KB | Music files (window.SCFiles): save MusicXML and MIDI, part chooser, repeats, files kept on this device. Source |
-| main/360-auto-arranger-simplifies-a-part-for-a.js | 60 KB | Auto arranger (window.SCArrange): simplifies a part for a grade. Source: strings-coach-arranger/ |
-| main/370-interactive-practice.js | 58 KB | Interactive practice (Dec 2026) |
-| main/380-granular-lab.js | 21 KB | Granular lab (Dec 2026) |
-| main/390-transport-on-the-bottom-ribbon-and.js | 22 KB | Transport on the bottom ribbon and intonation display (Dec 2026, round 3) |
-| main/400-key-signature-highlights-each-sharp-or.js | 6 KB | Key signature highlights (keycol thread): each sharp or flat in the key signature gets its own colour, |
-| main/410-metronome-that-follows-the-piece.js | 11 KB | Metronome that follows the piece (Dec 2026) |
-| main/420-metronome-studio.js | 48 KB | Metronome studio (Dec 2026) |
-| main/430-help-developer-page-hover-help-note.js | 30 KB | Help: developer page, hover help, note fingering pop-ups, help mode and tour (help thread, Dec 18) |
-| main/440-creative-tools-round-2.js | 23 KB | Creative tools round 2 (creative thread, 22 Dec 2026) |
-| main/450-layout-dorico-style-zones-round-the.js | 85 KB | Layout (interface thread, 22 Dec 2026): Dorico-style zones round the music |
-| main/460-vibrato-coach.js | 25 KB | Vibrato coach (creative round 39; take feedback round 40) |
-| main/470-bow-speed-coach.js | 18 KB | Bow speed coach (creative round 39; in your piece round 46) |
-| main/480-articulation-coach.js | 16 KB | Articulation coach (creative round 52) |
-| main/490-string-crossing-coach.js | 17 KB | String crossing coach (creative round 33) |
-| main/500-shifting-coach.js | 30 KB | Shifting coach (creative round 32) |
-| main/510-about-this-note.js | 18 KB | About this note (creative round 24) |
-| main/520-class-tasks-for-the-coaches.js | 99 KB | Class tasks for the coaches (creative round 22; class summary, round 25) |
-| main/530-progress-over-takes.js | 28 KB | Progress over takes (creative round 21; sharing with a teacher, round 22b) |
-| main/540-practice-plan-from-a-take.js | 19 KB | Practice plan from a take (creative round 20) |
-| main/550-tuning-in-the-key.js | 22 KB | Tuning in the key (creative round 18) |
-| main/560-rhythm-feel-coach.js | 23 KB | Rhythm feel coach (creative round 17) |
-| main/570-phrase-shaping-coach.js | 53 KB | Phrase shaping coach (creative round 16) |
-| main/580-long-tone-coach.js | 17 KB | Long-tone coach (creative round 15) |
-| main/590-guided-technique-lessons.js | 17 KB | Guided technique lessons (creative round 14) |
-| main/600-motif-lab-challenges.js | 14 KB | Motif lab challenges (creative round 13) |
-| main/610-class-motif-cards.js | 21 KB | Class motif cards (creative round 11) |
-| main/620-start-when-i-play-looping.js | 7 KB | Start-when-I-play looping (creative round 10) |
-| main/630-bow-mirror.js | 66 KB | Bow mirror (creative thread, round 2, 22 Dec 2026) |
-| main/640-fingerboard-explorer-and-interleaved.js | 31 KB | Fingerboard explorer + Interleaved practice (Dec 2026, interactive thread) |
-| main/650-harmony-view.js | 21 KB | Harmony view (Dec 2026, interactive thread) |
-| main/660-rhythm-circle.js | 18 KB | Rhythm circle (Dec 2026, interactive thread) |
-| main/670-backing-that-follows-you.js | 13 KB | Backing that follows you (Dec 2026, interactive thread) |
-| main/680-green-tuning-band-and-colour-blind.js | 24 KB | Green tuning band + colour-blind option (Jan 2027, tuning band thread) |
-| main/690-simple-student-view.js | 12 KB | Simple student view (Jan 2027, simple-view thread; Josh's list item 11) |
-| main/700-shared-lesson-and-jam-session-recorder.js | 50 KB | Shared lesson + jam session recorder (Dec 2026) |
-| main/710-class-ensemble-pieces-one-original-piece.js | 8 KB | Class ensemble pieces (Dec 23 curriculum round 14): one original piece with a part for every instrument, pitch |
-| main/720-class-ensemble-second-piece-lamplight.js | 5 KB | Class ensemble, second piece (Dec 23 curriculum round 17): Lamplight Waltz, about ABODA Level 2 (an estimate:  |
-| main/730-trial-calibration.js | 22 KB | Trial calibration (Jan 2027, prep thread; Josh's list item 5) |
-| main/740-startup.js | 0 KB |  |
+| main/070-bow-on-the-strings.js | 4 KB | Bow on the strings (Dec 2026, bow hair thread) |
+| main/080-bow.js | 8 KB | Bow |
+| main/090-bow-motion.js | 6 KB | Bow motion (Jan 2027, hand motion thread) |
+| main/100-music.js | 1 KB | Music |
+| main/110-notation.js | 1 KB | Notation (VexFlow, MIT) |
+| main/120-engraving-rules.js | 34 KB | Engraving rules (Dec 2026, engraving thread) |
+| main/130-sound-and-playback.js | 13 KB | Sound and playback (sound upgrade, Dec 2026) |
+| main/140-articulations-and-playing-styles.js | 22 KB | Articulations and playing styles (sound sets, Dec 2026) |
+| main/150-loading.js | 2 KB | Loading |
+| main/160-practice-strings-coach-listens.js | 27 KB | Practice: Strings Coach listens |
+| main/170-learning-path.js | 15 KB | Learning path |
+| main/180-grades-1-6.js | 25 KB | Grades 1–6 |
+| main/190-christmas-songs.js | 6 KB | Christmas songs (traditional carols, public domain) |
+| main/200-bowing-technique.js | 7 KB | Bowing technique (cello and double bass) |
+| main/210-violin-course.js | 3 KB | Violin course |
+| main/220-viola-course.js | 7 KB | Viola course |
+| main/230-fingering-choices.js | 10 KB | Fingering choices |
+| main/240-events.js | 3 KB | Events |
+| main/250-coach-recordings-tone-and-phrasing.js | 39 KB | Coach (Dec 2026): recordings, tone and phrasing, analysis, takes |
+| main/260-practice-routine-goals-notes-technique.js | 30 KB | Practice (Dec 2026): routine, goals, notes, technique, summary; teacher space |
+| main/270-menu-every-function-in-one-list.js | 9 KB | Menu: every function in one list; a tick pins it to the ribbon |
+| main/280-practice-log-what-was-practised-how-long.js | 25 KB | Practice log (Dec 2026): what was practised, how long, how, how it went, and the student's reflection; |
+| main/290-weekly-practice-plan.js | 14 KB | Weekly practice plan (Dec 2026) |
+| main/300-learning-sequence-preliminary-to-grade-4.js | 170 KB | Learning sequence, Preliminary to Grade 4: original pieces and a theory strand |
+| main/310-rock-school-for-guitar-an-original.js | 125 KB | Rock school for guitar (Dec 2026): an original graded rock program, Rock Debut to Rock Grade 8 |
+| main/320-learning-tools.js | 115 KB | Learning tools (Dec 2026) |
+| main/330-jam-room-mic-effects-looper-recordings.js | 75 KB | Jam room (window.SCJam): mic, effects, looper, recordings, motif lab. Source: strings-coach-jam/ |
+| main/340-menu-bar-and-shell-menu-bar-toolbar.js | 47 KB | Menu bar and shell (Dec 2026): menu bar, toolbar, instrument picker, preferences, lesson panel, status bar. So |
+| main/350-start-screen-and-finding-things-home.js | 29 KB | Start screen and finding things (Dec 2026): Home start screen with the next step, tiles by job, phone tab bar, |
+| main/360-music-files-save-musicxml-and-midi-part.js | 42 KB | Music files (window.SCFiles): save MusicXML and MIDI, part chooser, repeats, files kept on this device. Source |
+| main/370-auto-arranger-simplifies-a-part-for-a.js | 60 KB | Auto arranger (window.SCArrange): simplifies a part for a grade. Source: strings-coach-arranger/ |
+| main/380-interactive-practice.js | 58 KB | Interactive practice (Dec 2026) |
+| main/390-granular-lab.js | 21 KB | Granular lab (Dec 2026) |
+| main/400-transport-on-the-bottom-ribbon-and.js | 22 KB | Transport on the bottom ribbon and intonation display (Dec 2026, round 3) |
+| main/410-key-signature-highlights-each-sharp-or.js | 6 KB | Key signature highlights (keycol thread): each sharp or flat in the key signature gets its own colour, |
+| main/420-metronome-that-follows-the-piece.js | 11 KB | Metronome that follows the piece (Dec 2026) |
+| main/430-metronome-studio.js | 48 KB | Metronome studio (Dec 2026) |
+| main/440-help-developer-page-hover-help-note.js | 30 KB | Help: developer page, hover help, note fingering pop-ups, help mode and tour (help thread, Dec 18) |
+| main/450-creative-tools-round-2.js | 23 KB | Creative tools round 2 (creative thread, 22 Dec 2026) |
+| main/460-layout-dorico-style-zones-round-the.js | 85 KB | Layout (interface thread, 22 Dec 2026): Dorico-style zones round the music |
+| main/470-vibrato-coach.js | 25 KB | Vibrato coach (creative round 39; take feedback round 40) |
+| main/480-bow-speed-coach.js | 18 KB | Bow speed coach (creative round 39; in your piece round 46) |
+| main/490-articulation-coach.js | 16 KB | Articulation coach (creative round 52) |
+| main/500-string-crossing-coach.js | 17 KB | String crossing coach (creative round 33) |
+| main/510-shifting-coach.js | 30 KB | Shifting coach (creative round 32) |
+| main/520-about-this-note.js | 18 KB | About this note (creative round 24) |
+| main/530-class-tasks-for-the-coaches.js | 99 KB | Class tasks for the coaches (creative round 22; class summary, round 25) |
+| main/540-progress-over-takes.js | 28 KB | Progress over takes (creative round 21; sharing with a teacher, round 22b) |
+| main/550-practice-plan-from-a-take.js | 19 KB | Practice plan from a take (creative round 20) |
+| main/560-tuning-in-the-key.js | 22 KB | Tuning in the key (creative round 18) |
+| main/570-rhythm-feel-coach.js | 23 KB | Rhythm feel coach (creative round 17) |
+| main/580-phrase-shaping-coach.js | 53 KB | Phrase shaping coach (creative round 16) |
+| main/590-long-tone-coach.js | 17 KB | Long-tone coach (creative round 15) |
+| main/600-guided-technique-lessons.js | 17 KB | Guided technique lessons (creative round 14) |
+| main/610-motif-lab-challenges.js | 14 KB | Motif lab challenges (creative round 13) |
+| main/620-class-motif-cards.js | 21 KB | Class motif cards (creative round 11) |
+| main/630-start-when-i-play-looping.js | 7 KB | Start-when-I-play looping (creative round 10) |
+| main/640-bow-mirror.js | 66 KB | Bow mirror (creative thread, round 2, 22 Dec 2026) |
+| main/650-fingerboard-explorer-and-interleaved.js | 31 KB | Fingerboard explorer + Interleaved practice (Dec 2026, interactive thread) |
+| main/660-harmony-view.js | 21 KB | Harmony view (Dec 2026, interactive thread) |
+| main/670-rhythm-circle.js | 18 KB | Rhythm circle (Dec 2026, interactive thread) |
+| main/680-backing-that-follows-you.js | 13 KB | Backing that follows you (Dec 2026, interactive thread) |
+| main/690-green-tuning-band-and-colour-blind.js | 24 KB | Green tuning band + colour-blind option (Jan 2027, tuning band thread) |
+| main/700-simple-student-view.js | 12 KB | Simple student view (Jan 2027, simple-view thread; Josh's list item 11) |
+| main/710-shared-lesson-and-jam-session-recorder.js | 50 KB | Shared lesson + jam session recorder (Dec 2026) |
+| main/720-class-ensemble-pieces-one-original-piece.js | 8 KB | Class ensemble pieces (Dec 23 curriculum round 14): one original piece with a part for every instrument, pitch |
+| main/730-class-ensemble-second-piece-lamplight.js | 5 KB | Class ensemble, second piece (Dec 23 curriculum round 17): Lamplight Waltz, about ABODA Level 2 (an estimate:  |
+| main/740-trial-calibration.js | 22 KB | Trial calibration (Jan 2027, prep thread; Josh's list item 5) |
+| main/750-startup.js | 0 KB |  |
 | html/080-before-technique-guides.html | 0 KB |  |
 | scripts/030-technique-guides.js | 86 KB | Technique guides (Dec 2026) |
 | html/090-before-remote-lessons.html | 0 KB |  |

@@ -2199,7 +2199,7 @@ function init3d(){
  },{capture:true,passive:false});
  new ResizeObserver(resize).observe(stage);
  {let rt=0,lw=0;new ResizeObserver(()=>{const w=$('score').clientWidth;if(Math.abs(w-lw)<30)return;lw=w;clearTimeout(rt);rt=setTimeout(()=>{if(events.length){renderScore();markScore(cur)}},200)}).observe($('score'))}
- let lt=performance.now();const loop=()=>{requestAnimationFrame(loop);const now=performance.now(),dt=Math.min(.05,(now-lt)/1000);lt=now;if(playing)tick();if(hand&&stepHand(dt))dirty=true;followHand();if(vibs.length&&animVib(now))dirty=true;ctl.update();if(dirty){renderer.render(scene,cam);dirty=false}};loop();
+ let lt=performance.now();const loop=()=>{requestAnimationFrame(loop);const now=performance.now(),dt=Math.min(.05,(now-lt)/1000);lt=now;if(playing)tick();if(hand&&stepHand(dt))dirty=true;if(stepBow(dt))dirty=true;followHand();if(vibs.length&&animVib(now))dirty=true;ctl.update();if(dirty){renderer.render(scene,cam);dirty=false}};loop();
  return true;
 }
 function resize(){if(!renderer)return;const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;
@@ -2783,6 +2783,7 @@ function setHandGoal(cand,maxT){
   }else if(k==='T'){const w=thumbWay(a,b,g);if(w){A.rel=false;A.t0=.1*T;A.t1=.55*T;A.b=w;A.next={b,t0:.55*T,t1:T,lift:0,world:true}}else{A.t0=.5*lam*T}}
   else if(shift){if(lands){A.t0=(k===newF?.6:.35)*T;A.lift=.025*W}else if(was){A.t1=.55*T;A.lift=hold.has(k)?0:.012*W}else{A.t0=.1*T;A.t1=.9*T;A.lift=.012*W}}
   else{if(lands){A.t0=.3*T;A.lift=hold.has(k)?0:.05*W}else if(was){A.t0=.45*T;A.lift=hold.has(k)?0:.03*W}else{A.t0=.1*T;A.t1=.9*T;A.lift=.012*W}}
+  if(shift&&!A.str&&!hold.has(k))A.ride=true; /* in a shift every finger but the guide eases off its note and travels with the hand */
   tr.arcs[k]=A}
  /* a reach: a finger landing well away from where it sat in the hand (an extension, or across to a far string) */
  if(!shift){const pf=prev&&prev.fr&&prev.fr.f||{},cf=cand.fr&&cand.fr.f||{};let ext=false;for(const k of['1','2','3','4'])if(pf[k]!=null&&cf[k]!=null&&Math.abs(cf[k]-pf[k])>=.5)ext=true; /* the hand frame opens or closes (an extension) */
@@ -2815,12 +2816,12 @@ function stepHand(dt){
  const zs=c.mir?-1:1;
  for(const k in tr.arcs){const A=tr.arcs[k],tip=c.tips[k];
   if(t<A.t0){if(A.ride)tip.copy(A.a).sub(tr.K0).add(K);continue} /* waiting: a finger in the air rides along with the hand; one on the string stays on its note */
-  if(!A.go){A.go=1;A.a=tip.clone();A.ar=tip.clone().sub(K);A.br=A.b.clone().sub(tr.Kg)} /* sets off from wherever it is now */
+  if(!A.go){if(A.ride)tip.copy(A.a).sub(tr.K0).add(K);A.go=1;A.a=tip.clone();A.ar=tip.clone().sub(K);A.br=A.b.clone().sub(tr.Kg)} /* sets off from wherever it is now */
   const u=Math.min(1,(t-A.t0)/Math.max(1e-3,A.t1-A.t0)),s=hmE(u);
   if(A.str){const x=A.str.xa+(A.str.xb-A.str.xa)*s;tip.set(x,yS(A.str.s,x)+A.str.dy,zs*Z(A.str.s,x)+A.str.dz)}
   else if(A.rel)tip.copy(A.ar).lerp(A.br,s).add(K);
   else tip.copy(A.a).lerp(A.b,s);
-  tip.y+=A.lift*Math.sin(Math.PI*u);
+  tip.y+=A.lift*(1-Math.cos(2*Math.PI*u))/2; /* rises and lands without a kick at either end */
   if(u>=1&&A.next){tr.arcs[k]={a:tip.clone(),b:A.next.b,t0:A.next.t0,t1:A.next.t1,lift:A.next.lift,rel:!A.next.world,ride:false}}
  }
  if(tr.t>=T){for(const k of FK)c.tips[k].copy(g.tips[k]);c.K.copy(g.K);c.G=g.G.clone();c.Gb=g.G.clone();c.fq=null;c.sc=g.sc;c.Wb=g.Wb;c.sh=hmShape(g);c.tr=null;hand.guide=null}
@@ -3095,7 +3096,7 @@ function poseHandFor(h){
    double stop rests on both strings. Heights come from the strings as drawn: from the stopping finger (or the nut) to the
    bridge, over the ribbon's width, with each string's thickness. The hair then sits on whichever string is highest at that
    tilt, so no string can reach above it. */
-function bowFit1(c,xb,hx,hy){
+function bowFit1(c,xb,hx,hy,angF){ /* angF: a tilt to use instead of working one out (the bow rolling between strings); the hair still sits on the highest string at that tilt */
  const n=inst.open.length,L=inst.L,xe=xEnd(),EPS=.002,CLR=.03;
  const ends=s=>{const i=c.ss.indexOf(s),o=i>=0?c.os[i]:0;return[o?pressPt(s,o):new V3(-.7,yS(s,-.7),Z(s,-.7)),new V3(L,yS(s,L),Z(s,xe)*1.05)]};
  const S=[];for(let s=0;s<n;s++){const[A,B]=ends(s),r=strR(s);S.push([xb-hx,xb,xb+hx].map(x=>{const t=(x-A.x)/((B.x-A.x)||1);return{y:A.y+(B.y-A.y)*t,z:A.z+(B.z-A.z)*t,r}}))}
@@ -3103,8 +3104,9 @@ function bowFit1(c,xb,hx,hy){
  const pairAng=(p,q)=>{const f=a=>top(p,a)-top(q,a);let lo=-1.3,hi=1.3,flo=f(lo);if(flo*f(hi)>0)return 0;
   for(let k=0;k<60;k++){const m=(lo+hi)/2,fm=f(m);if((fm<0)===(flo<0)){lo=m;flo=fm}else hi=m}return(lo+hi)/2};
  const ord=[...Array(n).keys()].sort((p,q)=>S[p][1].z-S[q][1].z),P=c.ss.filter(s=>s>=0&&s<n).sort((p,q)=>ord.indexOf(p)-ord.indexOf(q));
- let ang=0,ok=true;
- if(P.length>=2){ang=pairAng(P[0],P[P.length-1]);const dP=Math.min(...P.map(s=>top(s,ang)));ok=ord.filter(s=>!P.includes(s)).every(s=>top(s,ang)<=dP-CLR)}
+ let ang=angF??0,ok=true;
+ if(angF!=null){}
+ else if(P.length>=2){ang=pairAng(P[0],P[P.length-1]);const dP=Math.min(...P.map(s=>top(s,ang)));ok=ord.filter(s=>!P.includes(s)).every(s=>top(s,ang)<=dP-CLR)}
  else if(P.length===1){const k=ord.indexOf(P[0]),pa=j=>pairAng(ord[j],ord[j+1]);
   if(k>0&&k<n-1)ang=(pa(k-1)+pa(k))/2;
   else if(n>=3)ang=k===0?pa(0)+(pa(0)-pa(1))/2:pa(n-2)+(pa(n-2)-pa(n-3))/2;
@@ -3115,7 +3117,7 @@ function bowFit1(c,xb,hx,hy){
  const N=new V3(0,Math.cos(ang),Math.sin(ang)),d=Math.max(...S.map((_,s)=>top(s,ang)));
  const pc=P.length?P:[ord[0]],C=new V3(xb,pc.reduce((a,s)=>a+S[s][1].y,0)/pc.length,pc.reduce((a,s)=>a+S[s][1].z,0)/pc.length);
  const base=C.clone().addScaledVector(N,d+EPS+hy-(C.y*N.y+C.z*N.z));
- return{ang,base,N,ok,xb};
+ return{ang,base,N,ok,xb,C};
 }
 /* High on the fingerboard a stopped string dips below its neighbours where the bow usually plays; a player then brings the
    bow nearer the bridge, where the string sits higher. Do the same: move towards the bridge until the played string stands clear. */
@@ -3158,6 +3160,7 @@ function drawBow(c,e,dirn){
  const dirS=(pl.b>pl.a?1:-1)*f;
  const sp=label(dirn==='down'?'⊓':'V','#fff','#1fb5a8');sp.position.copy(BF.base).add(new V3(-3.2*MS(),.35,0));sp.scale.set(2.6*MS(),2.6*MS(),1);marks.add(sp);
  bowObj={g,base:BF.base.clone(),axis,fe:f,BL,a:pl.a,b:pl.b,ar,dirS,t:e.t,d:Math.max(.12,e.d)};
+ bmStart(bowObj,c,BF.xb,BF,.25*m,.04); /* glides from where the bow is now (Bow motion) */
  slideBow(e.t);
 
  poseBowHand(g,fe,m,BL);
@@ -3217,9 +3220,61 @@ function bowWords(pl){if(!pl)return'';const amt=Math.abs(pl.b-pl.a),lo=Math.min(
  const how=amt>.85?'whole bow':amt>.55?'about two-thirds of the bow':amt>.4?'half the bow':amt>.25?'a third of the bow':'a little bow';
  const where=amt>.85?'':mid<.35?' near the frog':mid>.65?' near the tip':' in the middle';return how+where}
 function bowPos(p){const o=bowObj;return o.base.clone().addScaledVector(o.axis,o.fe*o.BL*.9*(2*p-1))}
-function slideBow(t){if(!bowObj)return;const o=bowObj,u=Math.min(1,Math.max(0,(t-o.t)/o.d)),p=o.a+(o.b-o.a)*u;
- o.g.position.copy(bowPos(p));
- dirty=true}
+function slideBow(t){if(!bowObj)return;bmApply(bmP(t),t)}
+/* ---------- Bow motion (Jan 2027, hand motion thread) ----------
+   Josh: "Continue to improve the smoothness of hand and bow movements". The bow used to jump to each new note: its tilt to
+   the new string level, its place along its length, and its contact point all changed in one frame, and in playback it
+   reversed direction instantly. Now:
+   - string crossings: the bow rolls to the new string level (about 0.1 s in playback, less for quick notes; 0.25 s when
+     stepping through notes). At every moment of the roll the hair sits on the highest string at that tilt (the same
+     rule as the bow hair fix), so it never passes through a string;
+   - bow changes: the stroke slows into the change and speeds up out of it, instead of reversing in one frame; notes
+     slurred in one bow keep an even speed through them;
+   - retakes (the bow has to start somewhere else): the bow lifts a little off the string and travels there;
+   - a change of contact point (nearer the bridge for high notes) and of where on the bow the note starts glide too.
+   Smooth moves off, or reduced motion, still jumps. */
+let BMS=null; /* what the bow shows now: tilt, contact point, place along the bow, lift */
+const bmE=u=>{u=u<0?0:u>1?1:u;return u*u*(3-2*u)};
+/* place along the stroke for a share u of the note: slows to a stop at a bow change, steady through a slur */
+function bmStroke(u,r1,r2){u=u<0?0:u>1?1:u;const A=1-r1/2-r2/2;
+ if(r1&&u<r1)return u*u/(2*r1)/A;if(r2&&u>1-r2)return(A-(1-u)*(1-u)/(2*r2))/A;return(u-r1/2)/A}
+function bmRamps(i,o){const pl=bowPlan[i];if(!pl)return[0,0];const d=Math.max(.05,o.d/rate()),r=Math.min(.25,.07/d);
+ const pv=bowPlan[i-1],nx=bowPlan[i+1],dir=Math.sign(pl.b-pl.a);
+ const joinP=pv&&Math.sign(pv.b-pv.a)===dir&&Math.abs(pv.b-pl.a)<.02,joinN=nx&&Math.sign(nx.b-nx.a)===dir&&Math.abs(nx.a-pl.b)<.02; /* carries straight on from / into its neighbour */
+ return[joinP?0:r,joinN?0:r]}
+function bmStart(o,c,xb,BF,hx,hy){
+ const still=!$('anim').checked||matchMedia('(prefers-reduced-motion: reduce)').matches,key=inst.id+'|'+($('flip').checked?1:0)+'|'+VIEW;
+ const fast=playing||!!liveOv,d=Math.max(.05,o.d/rate());
+ o.c=c;o.xb=xb;o.hx=hx;o.hy=hy;o.ang=BF.ang;o.C=BF.C?BF.C.clone():null;o.r=bmRamps(cur,o);o.angN=null;
+ /* in playback the arm starts rolling towards the next string just before the change, as players do */
+ if(fast&&sol[cur+1]&&bows[cur+1]&&!liveOv){try{const N=bowFit(sol[cur+1],(xEnd()+inst.L)*.5,hx,hy);if(Math.abs(N.ang-BF.ang)>1e-3){o.angN=N.ang;o.xbN=N.xb}}catch(_){}}
+ if(still||!BMS||BMS.key!==key||!BMS.C){o.mv=null;BMS={key,ang:BF.ang,xb,p:o.a,C:o.C,lift:0};return}
+ const dp=Math.abs(BMS.p-o.a),retake=dp>(fast?.06:.35)&&!(bowPlan[cur-1]&&Math.abs(bowPlan[cur-1].b-o.a)<.02);
+ const Tc=fast?Math.max(.05,Math.min(.14,.35*d)):.25,Tr=retake?(fast?Math.max(.05,Math.min(.16,.35*d)):.3):0;
+ o.ts=retake&&playing?o.t+Tr*rate():o.t;
+ o.mv={t:0,Tc,Tr,ang0:BMS.ang,xb0:BMS.xb,p0:BMS.p,C0:BMS.C?BMS.C.clone():o.C,lift0:BMS.lift||0,retake,lift:retake?.9*MS():0,sameP:!fast};
+ if(Math.abs(BMS.ang-BF.ang)<1e-4&&Math.abs(BMS.xb-xb)<1e-3&&dp<1e-3&&!BMS.lift)o.mv=null}
+/* pose the bow for place p along it (0 frog, 1 tip) and the crossing's progress */
+function bmApply(p,t){const o=bowObj;if(!o)return;const m=o.mv;let ang=o.ang,xb=o.xb,lift=0,base=o.base,axis=o.axis,pre=0;
+ if(o.angN!=null&&t!=null&&playing){const d=o.d/rate(),Tp=Math.min(.12,.3*d),left=(o.t+o.d-t)/rate();if(left<Tp)pre=.45*bmE(1-left/Tp)} /* up to about halfway to the next string's level, so the hair rests on both strings at the change */
+ if(m){const s=bmE(m.t/Math.max(1e-3,m.Tc));
+  if(s<1||m.xb0!==o.xb||pre){ang=m.ang0+(o.ang-m.ang0)*s;xb=m.xb0+(o.xb-m.xb0)*s;if(pre){ang+=(o.angN-ang)*pre;xb+=(o.xbN-xb)*pre}
+   const F=bowFit1(o.c,xb,o.hx,o.hy,ang);axis=new V3(0,0,1).applyAxisAngle(new V3(1,0,0),ang);base=F.base.clone();
+   if(F.C&&m.C0&&o.C){const zc=m.C0.clone().lerp(o.C,s);base.addScaledVector(axis,zc.clone().sub(F.C).dot(axis))}} /* the contact slides across with the roll, not in one step */
+  if(m.Tr){const u=Math.min(1,m.t/m.Tr),e=bmE(u);p=m.p0+(p-m.p0)*e;lift=m.lift*(1-Math.cos(2*Math.PI*u))/2+m.lift0*(1-e)}
+  else if(m.sameP){const e=bmE(m.t/Math.max(1e-3,m.Tc));p=m.p0+(p-m.p0)*e;lift=m.lift0*(1-e)}
+  else if(m.lift0)lift=m.lift0*(1-bmE(m.t/Math.max(1e-3,m.Tc)))}
+ if(!m&&pre){ang=o.ang+(o.angN-o.ang)*pre;xb=o.xb+(o.xbN-o.xb)*pre;const F=bowFit1(o.c,xb,o.hx,o.hy,ang);axis=new V3(0,0,1).applyAxisAngle(new V3(1,0,0),ang);base=F.base.clone();if(F.C&&o.C)base.addScaledVector(axis,o.C.clone().sub(F.C).dot(axis))}
+ o.g.rotation.set(ang,0,0);o.g.position.copy(base).addScaledVector(axis,o.fe*o.BL*.9*(2*p-1));
+ if(lift)o.g.position.add(new V3(0,Math.cos(ang),Math.sin(ang)).multiplyScalar(lift)); /* off the string: always upwards, away from every string */
+ BMS.ang=ang;BMS.xb=xb;BMS.p=p;BMS.lift=lift;if(o.C&&m){const s=bmE(m.t/Math.max(1e-3,m.Tc));BMS.C=m.C0.clone().lerp(o.C,s)}else BMS.C=o.C;
+ o.pNow=p;dirty=true}
+function bmP(t){const o=bowObj;if(!playing&&!liveOv)return o.a;const t0=o.ts??o.t,u=(t-t0)/Math.max(.02,o.d-(t0-o.t));return o.a+(o.b-o.a)*bmStroke(u,o.r[0],o.r[1])} /* after a retake the stroke starts once the bow is back on the string */
+function stepBow(dt){const o=bowObj;if(!o||!o.mv)return false;o.mv.t+=dt;const m=o.mv;
+ if(!playing)bmApply(bmP(0));
+ if(m.t>=Math.max(m.Tc,m.Tr)){o.mv=null;if(!playing)bmApply(bmP(0))}
+ return true}
+/*@@END-BOWMOT@@*/
 function applyTheme(){if(!scene)return;scene.background=new THREE.Color(cssCol('--stage'));buildBoard();drawMarks()}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
 new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});

@@ -32,6 +32,7 @@ function drawBow(c,e,dirn){
  const dirS=(pl.b>pl.a?1:-1)*f;
  const sp=label(dirn==='down'?'⊓':'V','#fff','#1fb5a8');sp.position.copy(BF.base).add(new V3(-3.2*MS(),.35,0));sp.scale.set(2.6*MS(),2.6*MS(),1);marks.add(sp);
  bowObj={g,base:BF.base.clone(),axis,fe:f,BL,a:pl.a,b:pl.b,ar,dirS,t:e.t,d:Math.max(.12,e.d)};
+ bmStart(bowObj,c,BF.xb,BF,.25*m,.04); /* glides from where the bow is now (Bow motion) */
  slideBow(e.t);
 
  poseBowHand(g,fe,m,BL);
@@ -91,10 +92,4 @@ function bowWords(pl){if(!pl)return'';const amt=Math.abs(pl.b-pl.a),lo=Math.min(
  const how=amt>.85?'whole bow':amt>.55?'about two-thirds of the bow':amt>.4?'half the bow':amt>.25?'a third of the bow':'a little bow';
  const where=amt>.85?'':mid<.35?' near the frog':mid>.65?' near the tip':' in the middle';return how+where}
 function bowPos(p){const o=bowObj;return o.base.clone().addScaledVector(o.axis,o.fe*o.BL*.9*(2*p-1))}
-function slideBow(t){if(!bowObj)return;const o=bowObj,u=Math.min(1,Math.max(0,(t-o.t)/o.d)),p=o.a+(o.b-o.a)*u;
- o.g.position.copy(bowPos(p));
- dirty=true}
-function applyTheme(){if(!scene)return;scene.background=new THREE.Color(cssCol('--stage'));buildBoard();drawMarks()}
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
-new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-
+function slideBow(t){if(!bowObj)return;bmApply(bmP(t),t)}

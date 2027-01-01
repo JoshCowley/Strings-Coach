@@ -204,6 +204,15 @@ Tested in desktop Chrome with simulated screens only. Not yet tried on a real iP
 
 Tested in desktop Chrome with simulated screens only. Not yet tried on a real iPad or iPhone, in Safari, or with a class.
 
+## Changed in the evening of 1 January 2027
+
+- The bow rolls across to a new string instead of snapping to it, and in playback it starts rolling just before the change. At every moment of the roll the hair rests on the highest string, so it never passes through a string (checked on every note of the Learning path for violin, viola, cello and bass).
+- The bow slows into each change of direction and speeds up out of it; notes slurred in one bow keep an even speed. When the bow has to start somewhere else, it lifts slightly and glides there.
+- Left hand: fingers keep up with the hand as they set off for a new note and lift without a kick; in a shift every finger but the guide finger travels with the hand.
+- `src/` is updated to match, and still builds to `index.html` byte for byte.
+
+Tested with simulated playback in desktop Chrome only. Not yet tried on a real iPad or iPhone.
+
 ## Credits and licences
 
 - 3D instruments (CC BY 4.0): “Cello” by VM-Models and “Old Double Bass Low Poly Decimated” by Musicmastermatt, on Sketchfab. Textures resized, strings replaced, scaled to real string lengths.

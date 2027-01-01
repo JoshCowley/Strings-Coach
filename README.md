@@ -4,7 +4,7 @@
 
 - Live site: https://joshcowley.github.io/Strings-Coach/
 - `index.html` plus `lib/`, `models/`, `snd/` and `ws/` is the complete site. To run it locally, use a web server (for example `python3 -m http.server` in this folder, then http://localhost:8000), not a double-click: browsers block the 3D models and microphone on `file://` pages.
-- `src/` is the source of `index.html`, split into 110 modules by feature (`src/MODULES.md` lists them, `src/build.json` gives the order). `node tools/build.js src index.html` joins them back into the page byte for byte; `node tools/split.js index.html src` splits a newer page again. Both need Node and `acorn`. The modules are slices of the page's scripts, styles and markup, not files the browser loads.
+- `src/` is the source of `index.html`, split into modules by feature (`src/MODULES.md` lists them, `src/build.json` gives the order). `node tools/build.js src index.html` joins them back into the page byte for byte; `node tools/split.js index.html src` splits a newer page again. Both need Node and `acorn`. The modules are slices of the page's scripts, styles and markup, not files the browser loads.
 - `source/` is the older 6 December split, kept for reference; it no longer matches `index.html`.
 - Practice modes: Tuner, Find my note, Wait for me, Marked play-through.
 - Marked play-throughs are recorded (in the browser only). The score shows the waveform under the timing worm, coloured by dynamics, note shape, articulation or tone, with flags for a noisy start, an unsteady sustain or a thin sound; tapping a note explains its flags. The Analysis panel shows the take as an annotated waveform with comments and playback. Takes can be saved, exported, imported and compared with a teacher's reference take.
@@ -193,6 +193,16 @@ Tested in desktop Chrome with simulated screens only. Not yet tried on a real iP
 ## Changed 1 January 2027 (source files)
 
 - The page's code is now kept as source modules in `src/`, one per feature, with `tools/build.js` and `tools/split.js` to join and split them. Built from `src/`, the page is identical to `index.html`, so the coach itself is unchanged.
+
+## Added on 1 January 2027 (afternoon)
+
+- On phones and upright iPads, the panel below the music shows its information one page at a time instead of scrolling. Swipe, tap ‹ and ›, use the mouse wheel or Page Up / Page Down to turn. Lines are never cut across two pages. Window › Pages in the bottom panel switches back to scrolling; side panels still scroll.
+- Technique guides have "See it move" cards: 15 looping drawings that show the movement (bow hold, tone, articulation, phrasing, shifting, vibrato, left hand, breathing, hand position).
+- Teacher › Trial calibration… saves a class trial's numbers and marks to a file for setting the marking thresholds. It keeps no recordings or names.
+- On slower phones the 3D picture drops its resolution only while the hand is moving, and goes back to sharp once it stops, so the hand moves smoothly.
+- `src/` is updated to match, and still builds to `index.html` byte for byte.
+
+Tested in desktop Chrome with simulated screens only. Not yet tried on a real iPad or iPhone, in Safari, or with a class.
 
 ## Credits and licences
 

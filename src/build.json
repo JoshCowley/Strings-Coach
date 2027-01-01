@@ -1,8 +1,8 @@
 {
  "what": "Strings Coach page, split into modules. Build with: node tools/build.js src out.html",
- "from": "live-1311.html",
- "sha256": "c16b6d21ae8aaa9eda370305219891bbbf2de7d505b4a45acff2872d8cc7ec4e",
- "bytes": 2929305,
+ "from": "live-938c.html",
+ "sha256": "5296f545cac41a29d22692de36111505e5484f51d4848179e57111abeeee2478",
+ "bytes": 3186750,
  "parts": [
   "html/010-head.html",
   "css/010-style.css",
@@ -97,7 +97,8 @@
   "main/700-shared-lesson-and-jam-session-recorder.js",
   "main/710-class-ensemble-pieces-one-original-piece.js",
   "main/720-class-ensemble-second-piece-lamplight.js",
-  "main/730-startup.js",
+  "main/730-trial-calibration.js",
+  "main/740-startup.js",
   "html/080-before-technique-guides.html",
   "scripts/030-technique-guides.js",
   "html/090-before-remote-lessons.html",
@@ -111,8 +112,10 @@
   "remote/080-open-close-events.js",
   "html/100-before-technique-diagrams.html",
   "scripts/040-technique-diagrams.js",
-  "html/110-before-backup.html",
-  "scripts/050-backup.js",
-  "html/120-end.html"
+  "html/110-before-script.html",
+  "scripts/050-script.js",
+  "html/120-before-backup.html",
+  "scripts/060-backup.js",
+  "html/130-end.html"
  ]
 }

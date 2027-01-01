@@ -1,6 +1,6 @@
 # Strings Coach modules
 
-Made by tools/split.js from live-1311.html (sha256 c16b6d21ae8a…). Order = build order.
+Made by tools/split.js from live-938c.html (sha256 5296f545cac4…). Order = build order.
 
 | File | Size | First section header |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ Made by tools/split.js from live-1311.html (sha256 c16b6d21ae8a…). Order = bui
 | main/030-whole-instrument-models.js | 4 KB | Whole-instrument models (CC BY 4.0: cello "Cello" by VM-Models; double bass "Old Double Bass Low Poly Decimate |
 | main/040-fingerboard-shape.js | 18 KB | Fingerboard shape |
 | main/050-left-hand-rigged-gltf-hand.js | 39 KB | Left hand: rigged glTF hand (WebXR Input Profiles "generic-hand", MIT licence) |
-| main/060-hand-motion.js | 34 KB | Hand motion (Jan 2027, hand motion thread) |
+| main/060-hand-motion.js | 36 KB | Hand motion (Jan 2027, hand motion thread) |
 | main/070-bow-on-the-strings.js | 3 KB | Bow on the strings (Dec 2026, bow hair thread) |
 | main/080-bow.js | 9 KB | Bow |
 | main/090-music.js | 1 KB | Music |
@@ -69,7 +69,7 @@ Made by tools/split.js from live-1311.html (sha256 c16b6d21ae8a…). Order = bui
 | main/420-metronome-studio.js | 48 KB | Metronome studio (Dec 2026) |
 | main/430-help-developer-page-hover-help-note.js | 30 KB | Help: developer page, hover help, note fingering pop-ups, help mode and tour (help thread, Dec 18) |
 | main/440-creative-tools-round-2.js | 23 KB | Creative tools round 2 (creative thread, 22 Dec 2026) |
-| main/450-layout-dorico-style-zones-round-the.js | 75 KB | Layout (interface thread, 22 Dec 2026): Dorico-style zones round the music |
+| main/450-layout-dorico-style-zones-round-the.js | 85 KB | Layout (interface thread, 22 Dec 2026): Dorico-style zones round the music |
 | main/460-vibrato-coach.js | 25 KB | Vibrato coach (creative round 39; take feedback round 40) |
 | main/470-bow-speed-coach.js | 18 KB | Bow speed coach (creative round 39; in your piece round 46) |
 | main/480-articulation-coach.js | 16 KB | Articulation coach (creative round 52) |
@@ -97,7 +97,8 @@ Made by tools/split.js from live-1311.html (sha256 c16b6d21ae8a…). Order = bui
 | main/700-shared-lesson-and-jam-session-recorder.js | 50 KB | Shared lesson + jam session recorder (Dec 2026) |
 | main/710-class-ensemble-pieces-one-original-piece.js | 8 KB | Class ensemble pieces (Dec 23 curriculum round 14): one original piece with a part for every instrument, pitch |
 | main/720-class-ensemble-second-piece-lamplight.js | 5 KB | Class ensemble, second piece (Dec 23 curriculum round 17): Lamplight Waltz, about ABODA Level 2 (an estimate:  |
-| main/730-startup.js | 0 KB |  |
+| main/730-trial-calibration.js | 22 KB | Trial calibration (Jan 2027, prep thread; Josh's list item 5) |
+| main/740-startup.js | 0 KB |  |
 | html/080-before-technique-guides.html | 0 KB |  |
 | scripts/030-technique-guides.js | 86 KB | Technique guides (Dec 2026) |
 | html/090-before-remote-lessons.html | 0 KB |  |
@@ -111,6 +112,8 @@ Made by tools/split.js from live-1311.html (sha256 c16b6d21ae8a…). Order = bui
 | remote/080-open-close-events.js | 4 KB | open / close / events |
 | html/100-before-technique-diagrams.html | 0 KB |  |
 | scripts/040-technique-diagrams.js | 224 KB |  |
-| html/110-before-backup.html | 2 KB |  |
-| scripts/050-backup.js | 13 KB | the browser's stores |
-| html/120-end.html | 0 KB |  |
+| html/110-before-script.html | 0 KB |  |
+| scripts/050-script.js | 217 KB |  |
+| html/120-before-backup.html | 2 KB |  |
+| scripts/060-backup.js | 13 KB | the browser's stores |
+| html/130-end.html | 0 KB |  |

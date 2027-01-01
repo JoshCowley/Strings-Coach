@@ -63,7 +63,7 @@ for(let k=0;k<files.length;k++){const f=files[k];if(!f.file.startsWith('html'+pa
    build to the page their build.json came from, unless --force */
 const mf=srcDir&&path.join(srcDir,'build.json');
 if(fs.existsSync(mf)&&!force){const om=JSON.parse(fs.readFileSync(mf,'utf8'));let cur='';try{cur=om.parts.map(f=>fs.readFileSync(path.join(srcDir,f),'utf8')).join('')}catch(_){}
- if(crypto.createHash('sha256').update(cur).digest('hex')!==om.sha256){console.error('The modules in '+srcDir+' have changes that are not in '+om.from+'. Build and publish them first, or run again with --force to drop them.');process.exit(3)}}
+ if(cur!==page&&crypto.createHash('sha256').update(cur).digest('hex')!==om.sha256){ /* fine when the modules build to this page (it was published from them) */console.error('The modules in '+srcDir+' have changes that are not in '+om.from+'. Build and publish them first, or run again with --force to drop them.');process.exit(3)}}
 if(fs.existsSync(srcDir)){for(const g of ['html','css','scripts','main','core','listen','remote']){const d=path.join(srcDir,g);if(fs.existsSync(d))for(const f of fs.readdirSync(d))fs.unlinkSync(path.join(d,f))}}
 for(const f of files){const fp=path.join(srcDir,f.file);fs.mkdirSync(path.dirname(fp),{recursive:true});fs.writeFileSync(fp,f.text)}
 const sha=crypto.createHash('sha256').update(page).digest('hex');

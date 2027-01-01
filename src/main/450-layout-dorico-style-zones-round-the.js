@@ -366,7 +366,7 @@ function sync(){
  trackClosed();if(RMOPEN&&(L$(RMOPEN).hidden||L$(RMOPEN).classList.contains('ly-bg')))rowMenu(null);
  drawBar(on);trayFill();try{fitSvgs()}catch(_){}
  const sig=[on,SIDE,S.min,z.w,z.h,S.big].join();if(sig!==lastSig){lastSig=sig;kick()}
- zbtns()}
+ zbtns();pgQueue()}
 /* round 13f: the bar, and the views row in Practice and progress, are only rewritten when something in them changed. Rewriting them on
    every pass made the page watcher below run again every frame while a panel was open, which kept phones busy enough to drop taps. */
 let barHTML=null;const setTxt=(el,t)=>{if(el.textContent!==t)el.textContent=t};const setAt=(el,k,v)=>{if(el.getAttribute(k)!==v)el.setAttribute(k,v)};
@@ -468,6 +468,91 @@ if(ribbon&&scoreBox){ribbon.insertAdjacentHTML('afterbegin',`<div id="lysplit" r
  sp.addEventListener('dblclick',()=>shReset());
  if(S.sh>0){document.documentElement.style.setProperty('--ly-sh',S.sh+'px');B.classList.add('ly-sh')}}
 function shReset(){S.sh=0;B.classList.remove('ly-sh');save();kick()}
+/* ---------- round 14: pages in the bottom panel (Josh, 1 Jan 2027: "instead of scrolling for the information have the information
+   on pages that swipe/turn"). When panels sit below the music, the front panel no longer scrolls: its content is cut into pages at
+   whole blocks (a paragraph, a row, a card), never through one unless the block is taller than a page. Swipe left or up for the next
+   page, right or down for the one before, or use the arrows and the page count at its foot; the mouse wheel and Page Up / Page Down
+   turn pages too. Tabbing to something on another page turns to it. Window › Pages in the bottom panel switches back to scrolling. */
+var PG={i:0,pageH:200,starts:[0],p:null,first:null,last:0,qd:0,mo:null,mt:0};
+B.insertAdjacentHTML('beforeend','<div id="lypg" role="group" aria-label="Pages" hidden><button type="button" class="lypgb" data-pg="-1" aria-label="Previous page">‹</button><span class="lypgn" aria-live="polite"></span><button type="button" class="lypgb" data-pg="1" aria-label="Next page">›</button></div>');
+{const st=document.createElement('style');st.textContent=`body.ly-b .ly-pg{overflow-y:hidden!important;overscroll-behavior:contain}
+.ly-pg::after{content:'';display:block;height:var(--ly-pgpad,0px)}
+#lypg{position:fixed;display:flex;align-items:flex-end;justify-content:center;gap:14px;height:40px;box-sizing:border-box;padding-bottom:2px!important;background:var(--card,#fff);border-top:1px solid var(--line,#ddd);padding:0 8px}
+#lypg[hidden]{display:none!important}
+.lypgb{min-width:48px;min-height:36px;font-size:22px;line-height:1;border-radius:8px}
+.lypgb:disabled{opacity:.3}
+.lypgn{font-variant-numeric:tabular-nums;min-width:64px;text-align:center;font-size:14px;line-height:36px}`;document.head.appendChild(st)}
+var pgBar=L$('lypg'),PGH=40;
+function pgPanel(){if(S.pages===false||!B.classList.contains('ly-b')||!B.classList.contains('ly-on')||S.min)return null;
+ const p=ACTIVE;return p&&!p.hidden&&p.classList.contains('ly-dk')&&!p.classList.contains('ly-bg')?p:null}
+function pgHead(p){const h=p.firstElementChild;return h&&getComputedStyle(h).position==='sticky'?h:null}
+function pgQueue(){if(!PG||!pgBar||PG.qd)return;PG.qd=requestAnimationFrame(()=>{PG.qd=0;pgLayout()})}
+function pgOff(p){if(!p)return;p.classList.remove('ly-pg');p.style.removeProperty('--ly-pgpad')}
+function pgLayout(){const p=pgPanel();
+ if(PG.p&&PG.p!==p){pgOff(PG.p);if(PG.mo){PG.mo.disconnect();PG.mo=null}if(PG.ro){PG.ro.disconnect();PG.ro=null}}
+ if(!p){PG.p=null;if(!pgBar.hidden)pgBar.hidden=true;return}
+ if(PG.p!==p){PG.p=p;PG.i=0;PG.first=null;PG.mo=new MutationObserver(ms=>{for(const m of ms)if(m.type==='childList'||m.type==='characterData'){clearTimeout(PG.mt);PG.mt=setTimeout(pgLayout,120);return}});
+  PG.mo.observe(p,{childList:true,subtree:true,characterData:true});
+  /* something else scrolled the panel (a list bringing the current piece into view): turn to the page that now shows */
+  if(!p._lyPgScroll){p._lyPgScroll=1;p.addEventListener('scroll',()=>{if(PG.p!==p||PG.starts.length<2)return;const t=p.scrollTop;if(Math.abs(t-PG.starts[PG.i])<=2)return;
+   clearTimeout(PG.st);PG.st=setTimeout(()=>{if(PG.p!==p)return;const y=p.scrollTop,was=PG.starts[PG.i];if(Math.abs(y-was)<=2)return;const head=pgHead(p),vis=p.clientHeight-(head?head.getBoundingClientRect().height:0);
+    /* scrolled down: what it wanted to show sits at the bottom edge; scrolled up: at the top */
+    const at=y>was?y+vis-36:y+2;let k=0;for(let j=0;j<PG.starts.length;j++)if(PG.starts[j]<=at)k=j;pgGo(k,0)},60)},{passive:true})}
+  /* text that reflows later (a font arriving, a picture loading) changes where blocks fall, so sizes are watched too */
+  if(PG.ro)PG.ro.disconnect();if(window.ResizeObserver){PG.ro=new ResizeObserver(()=>{clearTimeout(PG.mt);PG.mt=setTimeout(pgLayout,120)});for(const c of p.children)PG.ro.observe(c)}}
+ if(!p.classList.contains('ly-pg'))p.classList.add('ly-pg');
+ const head=pgHead(p),hh=head?head.getBoundingClientRect().height:0,ch=p.clientHeight,pageH=Math.max(80,Math.floor(ch-hh-PGH-6));
+ const pr=p.getBoundingClientRect(),top0=pr.top-p.scrollTop+hh+(parseFloat(getComputedStyle(p).borderTopWidth)||0),out=[];
+ const walk=el=>{for(const c of el.children){if(c===head||c.hidden)continue;const r=c.getBoundingClientRect();if(r.height<1&&r.width<1)continue;
+  const t=r.top-top0,b=r.bottom-top0;if(c.tagName==='DETAILS'&&!c.open){out.push([t,b]);continue}const spill=[...c.children].some(k=>{const q=k.getBoundingClientRect();return q.height>0&&(q.bottom>r.bottom+2||q.top<r.top-2)});
+  if((r.height>pageH||spill)&&c.children.length&&!c.matches('svg,canvas,img,video,table,select,textarea,pre'))walk(c);else out.push([t,b])}};
+ walk(p);out.sort((a,b)=>a[0]-b[0]);
+ const starts=[0];let s=0;
+ for(let g=0;g<80;g++){const over=out.filter(x=>x[1]>s+pageH+1);if(!over.length)break;
+  const nxt=over.filter(x=>x[0]>s+1).map(x=>x[0]);let ns=nxt.length?Math.min(...nxt):s+pageH;if(ns>s+pageH)ns=s+pageH;
+  /* never break inside a block that fits on a page, even where blocks overlap */
+  for(let k=0;k<20;k++){const inside=out.filter(x=>x[0]<ns-1&&x[1]>ns+1&&x[1]-x[0]<=pageH&&x[0]>s+1);if(!inside.length)break;ns=Math.min(...inside.map(x=>x[0]))}
+  if(ns<s+24)ns=s+pageH;starts.push(Math.round(ns));s=ns}
+ const firstEl=out.length?Math.round(out[0][0])+':'+out.length:'';
+ if(PG.first!==null&&firstEl!==PG.first&&Math.abs(out.length-(+PG.first.split(':')[1]||0))>2)PG.i=0;PG.first=firstEl;
+ const last=starts[starts.length-1];p.style.setProperty('--ly-pgpad','0px');const nat=p.scrollHeight;const pad=Math.max(0,Math.ceil(last+ch-nat)+2);
+ if(pad)p.style.setProperty('--ly-pgpad',pad+'px');
+ PG.starts=starts;PG.pageH=pageH;if(PG.i>=starts.length)PG.i=starts.length-1;
+ pgGo(PG.i,0)}
+/* the foot covers everything below the end of the page, so the next page's first line never shows cut in half */
+function pgPlace(){const p=PG.p;if(!p)return;const n=PG.starts.length;if(n<2){if(!pgBar.hidden)pgBar.hidden=true;return}
+ const head=pgHead(p),hh=head?head.getBoundingClientRect().height:0,s=PG.starts[PG.i],end=PG.i+1<n?PG.starts[PG.i+1]:s+PG.pageH,len=Math.min(end-s,PG.pageH);
+ const r=p.getBoundingClientRect(),top=Math.round(Math.min(r.bottom-PGH,r.top+hh+len)),z=(+getComputedStyle(p).zIndex||60)+1,css=`left:${Math.round(r.left)}px;width:${Math.round(r.width)}px;top:${top}px;height:${Math.round(r.bottom-top)}px;z-index:${z}`;
+ if(pgBar.getAttribute('style')!==css)pgBar.setAttribute('style',css);if(pgBar.hidden)pgBar.hidden=false}
+function pgGo(i,dir){const p=PG.p;if(!p)return;const n=PG.starts.length;i=Math.max(0,Math.min(n-1,i));const was=PG.i;PG.i=i;
+ p.scrollTop=PG.starts[i];pgPlace();setTxt(pgBar.querySelector('.lypgn'),`${i+1} / ${n}`);
+ const [a,b]=pgBar.querySelectorAll('.lypgb');if(a.disabled!==(i===0))a.disabled=i===0;if(b.disabled!==(i===n-1))b.disabled=i===n-1;
+ if(dir&&i!==was&&p.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const head=pgHead(p);
+  for(const c of p.children)if(c!==head&&!c.hidden)try{c.animate([{transform:`translateX(${dir>0?36:-36}px)`,opacity:.35},{transform:'none',opacity:1}],{duration:170,easing:'ease-out'})}catch(_){}}}
+function pgTurn(d){if(!PG.p||PG.starts.length<2)return false;const n=PG.i+d;if(n<0||n>=PG.starts.length)return false;PG.last=performance.now();pgGo(n,d);return true}
+pgBar.addEventListener('click',e=>{const b=e.target.closest('[data-pg]');if(b&&!b.disabled)pgTurn(+b.dataset.pg)});
+addEventListener('resize',()=>pgQueue());try{document.fonts&&document.fonts.addEventListener('loadingdone',()=>pgQueue())}catch(_){}
+/* swipes: touch events, so a swipe still counts where the browser would otherwise pan */
+{let t0=null;const NOSW='input,select,textarea,[contenteditable],canvas,[draggable=true],#lypg';
+ const hScroll=el=>{for(let e=el;e&&e!==PG.p;e=e.parentElement){if(e.scrollWidth>e.clientWidth+4&&/(auto|scroll)/.test(getComputedStyle(e).overflowX))return true}return false};
+ addEventListener('touchstart',e=>{const p=PG.p,t=e.touches[0];t0=null;if(!p||e.touches.length!==1||!p.contains(e.target))return;const head=pgHead(p);
+  if((head&&head.contains(e.target))||(e.target.closest&&e.target.closest(NOSW)))return;
+  t0={x:t.clientX,y:t.clientY,t:performance.now(),h:hScroll(e.target)}},{capture:true,passive:true});
+ addEventListener('touchend',e=>{const s=t0;t0=null;if(!s||!PG.p)return;const t=e.changedTouches[0],dx=t.clientX-s.x,dy=t.clientY-s.y,ms=performance.now()-s.t;if(ms>900)return;
+  let d=0;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.4&&!s.h)d=dx<0?1:-1;else if(Math.abs(dy)>45&&Math.abs(dy)>Math.abs(dx)*1.4)d=dy<0?1:-1;
+  if(d&&pgTurn(d)){const eat=c=>{c.stopPropagation();c.preventDefault()};document.addEventListener('click',eat,true);setTimeout(()=>document.removeEventListener('click',eat,true),400)}},{capture:true,passive:true})}
+/* wheel and keys */
+{let acc=0,accT=0;addEventListener('wheel',e=>{const p=PG.p;if(!p||!p.contains(e.target)||e.ctrlKey)return;
+  for(let el=e.target;el&&el!==p;el=el.parentElement)if(el.scrollHeight>el.clientHeight+4&&/(auto|scroll)/.test(getComputedStyle(el).overflowY))return;
+  e.preventDefault();const now=performance.now();if(now-accT>400)acc=0;accT=now;acc+=Math.abs(e.deltaY)>Math.abs(e.deltaX)?e.deltaY:e.deltaX;
+  if(Math.abs(acc)>60&&now-PG.last>380){pgTurn(acc>0?1:-1);acc=0}},{passive:false})}
+addEventListener('keydown',e=>{const p=PG.p;if(!p||e.altKey||e.ctrlKey||e.metaKey)return;if(e.key!=='PageDown'&&e.key!=='PageUp')return;
+ const a=document.activeElement;if(a&&a!==document.body&&!p.contains(a)&&!pgBar.contains(a))return;if(pgTurn(e.key==='PageDown'?1:-1))e.preventDefault()},true);
+/* turn to the page that holds an element (used for focus and for the grade buttons) */
+function pgShow(el){const p=PG.p;if(!p||!p.contains(el)||PG.starts.length<2)return false;const head=pgHead(p);if(head&&head.contains(el))return true;
+ const r=el.getBoundingClientRect(),hh=head?head.getBoundingClientRect().height:0,c=r.top-p.getBoundingClientRect().top-hh+p.scrollTop;
+ let k=0;for(let j=0;j<PG.starts.length;j++)if(PG.starts[j]<=c+1)k=j;pgGo(k,0);return true}
+document.addEventListener('focusin',e=>{const p=PG.p;if(!p||!p.contains(e.target))return;const t=e.target;requestAnimationFrame(()=>pgShow(t))});
 /* ---------- Window menu (built fresh each time it opens) ---------- */
 function windowItems(){const les=L$('sclesson'),R=[];
  R.push({head:'Mode'});for(const [k,n] of MODES)R.push({label:n,check:S.mode===k,radio:1,run:()=>setMode(k)});
@@ -477,6 +562,7 @@ function windowItems(){const les=L$('sclesson'),R=[];
   (()=>{const c=lastClosed();return{label:c?'Reopen '+c.t:'Reopen the last closed panel',key:KM+'8',off:!c,run:reopenLast,kw:'reopen undo close bring back panel again'}})());
  if(ORDER.length){R.push({sep:1},{head:'Open panels'},{label:'Close '+titleOf(ACTIVE||ORDER[0]),key:'Esc',run:closeFront,kw:'close panel escape dismiss'});ORDER.forEach(p=>R.push({label:titleOf(p),check:p===ACTIVE&&!S.min,radio:1,run:()=>{ACTIVE=p;S.min=false;save();sync()}}))}
  R.push({sep:1},{label:'Where panels open',sub:[['auto','Automatic: beside on wide screens, below on narrow ones'],['right','Beside the music'],['bottom','Below the music'],['float','Over the music (the old way)']].map(([k,n])=>({label:n,check:S.dock===k,radio:1,run:()=>{S.dock=k;save();sync()}}))},
+  {label:'Pages in the bottom panel',check:S.pages!==false,run:()=>{S.pages=S.pages===false;save();pgOff(PG.p);PG.p=null;pgLayout()},kw:'pages swipe turn page scroll bottom panel'},
   {label:'Music layout',sub:[['auto','Automatic: page view when two whole lines fit, otherwise one line'],['wrap','Page view: wrapped lines'],['one','One long line']].map(([k,n])=>({label:n,check:(S.lines||'auto')===k,radio:1,run:()=>setLines(k)})),kw:'galley page view wrap lines one line system'},
   {label:'Music size',sub:[{label:'Fit the music to its space',check:S.zoom==='fit',radio:1,run:()=>zoom('fit')},{label:'Bigger',run:()=>zoom('in')},{label:'Smaller',run:()=>zoom('out')},{label:'Actual size (100%)',check:S.zoom==1,radio:1,run:()=>zoom(1)}],kw:'zoom bigger smaller notes'},
   {label:'Give the music more room',run:()=>{const sp=L$('lysplit');if(sp){sp.focus();const h=scoreBox.getBoundingClientRect().height;document.documentElement.style.setProperty('--ly-sh',Math.round(h*1.5)+'px');B.classList.add('ly-sh');S.sh=Math.round(h*1.5);save();kick()}},kw:'bigger score taller divider'},
@@ -500,9 +586,9 @@ const CATS={
  File:{top:[/^Open music/],g:[['Open a file',/^Open a MusicXML|^Recent files|^Load a scale/],['Save',/^Save as|^Save or restore|^Music files/],['Recordings and sharing',/^Recordings and takes|^Summary for my teacher|^Shared lesson/]]},
  View:{g:[['Instrument',/^Instrument view|^Reset the 3D view|^Hand$|^Finger guides|^Smooth moves|^Flip|left.?hand/i],['Notation',/^Note names|^Notes to show|^Octave|notes changed by the key/i],['Waveform and pitch',/waveform|^Live pitch line|^Intonation display/i],['Screen',/^Lesson panel|^Customise the toolbar|^Display preferences|full screen|^Start screen/i]]},
  Learn:{top:[/^Learning hub/],g:[['Learning path',/^Learning path/],['Pieces and scales',/^Rock school|^Scales and arpeggios|^Repertoire/],['Technique guides',/^Technique guides/],['Theory and the fingerboard',/^Theory|^Fingerboard|^Harmony/]]},
- Practice:{top:[/^Start listening/],g:[['Practice mode and marking',/^Practice mode|^Marking level/],['Practice helpers',/^Wait for me|^Looper|^Grow the piece|^Interleaved|^Rhythm circle|^Backing/],['Plan and track',/^Today|^Weekly|^Goals|^Session notes|^Technique tracking|^Practice log/],['Review your playing',/^Analysis|^Takes and compare|^Record marked|^Summary for my teacher/]]},
+ Practice:{top:[/^(Start|Stop) listening/],g:[['Practice mode and marking',/^Practice mode|^Marking level|^Green tuning band/],['Practice helpers',/^Wait for me|^Looper|^Grow the piece|^Interleaved|^Rhythm circle|^Backing/],['Plan and track',/^Today|^Weekly|^Goals|^Session notes|^Technique tracking|^Practice log/],['Review your playing',/^Analysis|^Takes and compare|^Record marked|^Summary for my teacher/]]},
  Tools:{top:[/^Tuner$/,/^Metronome$/],g:[['Practice tools',/^Practice tools|^Metronome studio|^Play it games|^Guided lessons/],['Bow and camera',/bow mirror|^Bow |^Contact-point|^Picking mirror|^String crossing/i],['Left hand and tuning',/^Shifting|^Vibrato|^Positions|^Tuning in the key/],['Sound, rhythm and expression',/^Articulation|^Long-tone|^Phrase|^Dynamics|^Soft and loud|^Rhythm feel/],['After a take',/^About this note|^Practice plan|^Progress over takes/],['Lessons and class',/^Remote lessons|^Class tasks/]],tail:[/^Auto arranger/,/^Audio setup/]},
- Window:{g:[['Mode',/^(Learn|Practise|Create)$/],['Panels',/^Lesson panel|^Open panels|^Just the music|^Show the panels|^Reopen|^Close |^Where panels open|^Tuck/],['Music on screen',/^Music layout|^Music size|^Give the music more room/],['Layout',/^Show every menu|^Put the layout back/]]},
+ Window:{g:[['Mode',/^(Learn|Practise|Create)$/],['Panels',/^Lesson panel|^Open panels|^Just the music|^Show the panels|^Reopen|^Close |^Where panels open|^Pages in|^Tuck/],['Music on screen',/^Music layout|^Music size|^Give the music more room/],['Layout',/^Show every menu|^Put the layout back/]]},
  Help:{top:[/^Find a function/,/^Keyboard shortcuts/],g:[['Learn the coach',/^Getting started|^Take the tour|^Finger colours/],['Pop-up help',/^Help mode|^Pop-up help|^Show how to play/],['About',/^About Strings Coach|^Developer page/]]}};
 const CATMIN=8;
 function cats(m,list){const C=CATS[m];if(!C||!Array.isArray(list))return list;
@@ -568,6 +654,7 @@ function cats(m,list){const C=CATS[m];if(!C||!Array.isArray(list))return list;
   addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('#scdd .scit:not(.sub),#scdd2 .scit,#scdrawer button,#scpal .scit');if(!t||t.disabled)return;
    const H=document.getElementById('schome');if(H&&!H.hidden){try{if(window.SCHome)SCHome.close()}catch(_){}}},true);
   const toGrades=()=>{const g=document.getElementById('pgrades'),el=g&&(g.closest('.bar')||g);if(!el||!el.getClientRects().length)return;
+   if(typeof PG!=='undefined'&&PG&&PG.p&&PG.p.contains(el)){pgLayout();pgShow(el);return}
    let sc=el.parentElement;while(sc&&sc!==document.body&&!(sc.scrollHeight>sc.clientHeight+1&&/(auto|scroll)/.test(getComputedStyle(sc).overflowY)))sc=sc.parentElement;
    if(!sc||sc===document.body)return;const d=el.getBoundingClientRect().top-sc.getBoundingClientRect().top-8;if(Math.abs(d)>2)sc.scrollTop+=d};
   addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('#pgrades [data-grade]')){setTimeout(toGrades,120);setTimeout(toGrades,420)}},true)}

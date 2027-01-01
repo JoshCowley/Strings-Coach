@@ -24,7 +24,22 @@ function handGoal(c){
 /* work out the next fingerings' poses ahead of time, one per task so frames still get drawn in between */
 let HMA=0;
 function hmAhead(){clearTimeout(HMA);let j=cur+1;const end=()=>cur+(playing?5:10),run=()=>{if(!hand||inst.wind)return;
- while(j<=end()&&j<sol.length){const c=sol[j++];if(!c)continue;if(HGK===hgEnv()&&HGC.has(hgKey(c)))continue;try{handGoal(c)}catch(_){}HMA=setTimeout(run,playing?0:40);return}};HMA=setTimeout(run,playing?0:80)}
+ while(j<=end()&&j<sol.length){const c=sol[j];if(!c||(HGK===hgEnv()&&HGC.has(hgKey(c)))){j++;continue}
+  /* not while the hand is on its way (it would stall the move), unless it is the very next note in playback */
+  if(hand.cur&&hand.cur.tr&&!(playing&&j===cur+1)){HMA=setTimeout(run,60);return}
+  j++;try{handGoal(c)}catch(_){}HMA=setTimeout(run,playing?0:40);return}};HMA=setTimeout(run,playing?0:80)}
+/* Frame pacing on phones and tablets: while the hand moves, if frames come slower than about 40 a second the 3D view
+   draws at a lower resolution (a step at a time, down to 1 pixel per point) so the move stays smooth; once the hand has
+   been still for 2.5 s (1.5 s after playback stops) it goes back to full sharpness. Changing the resolution costs a frame,
+   so it changes as seldom as it can: a later move starts straight at the resolution that kept the last one smooth. */
+const HMQ={ts:[],last:0,calm:0,low:0,on:false};
+function hmPace(moving){if(!renderer||!renderer.getPixelRatio)return;const now=performance.now(),full=Math.min(2,devicePixelRatio||1),pr=renderer.getPixelRatio();
+ if(moving){if(!HMQ.on){HMQ.on=true;HMQ.ts.length=0;HMQ.last=0;if(HMQ.low&&HMQ.low<pr-.01){renderer.setPixelRatio(HMQ.low);dirty=true}} /* start the move at the resolution that kept the last one smooth */
+  if(HMQ.last&&now-HMQ.last<250)HMQ.ts.push(now-HMQ.last);if(HMQ.ts.length>8)HMQ.ts.shift();HMQ.last=now;HMQ.calm=0;
+  if(HMQ.ts.length>=4){const p2=renderer.getPixelRatio(),m=[...HMQ.ts].sort((a,b)=>a-b)[Math.floor(HMQ.ts.length/2)];
+   if(m>24&&p2>1.01){HMQ.low=Math.max(1,Math.min(p2-.25,Math.round(p2*Math.sqrt(18/m)*20)/20)); /* drawing time goes with the number of pixels, so one step to about 55 frames a second */renderer.setPixelRatio(HMQ.low);HMQ.ts.length=0;dirty=true}
+   else if(m<13&&HMQ.low&&HMQ.ts.length>=8){HMQ.low=Math.min(full,HMQ.low+.2);if(HMQ.low>=full-.01)HMQ.low=0;HMQ.ts.length=0}}} /* smooth with room to spare: next move may be sharper */
+ else{HMQ.on=false;HMQ.last=0;HMQ.ts.length=0;if(pr<full-.01){if(!HMQ.calm)HMQ.calm=now;else if(now-HMQ.calm>(playing?1500:2500)){renderer.setPixelRatio(full);HMQ.calm=0;dirty=true}}else HMQ.calm=0}}
 const hmE=x=>{x=x<0?0:x>1?1:x;return x*x*x*(x*(x*6-15)+10)}; /* smooth start and stop */
 const hmEo=x=>{x=x<0?0:x>1?1:x;return 1-(1-x)*(1-x)*(1-x)}; /* already moving: carry on without stopping first */
 function hmShape(g){return{cup:Object.assign({},g.cup||{'1':-.08,'2':.03,'3':.18,'4':.32}),arch:g.arch,cpr:g.cpr,cp:g.cp,curl:g.curl,fore:(g.fore||[0,0,-1]).slice(),foreLen:g.foreLen}}
@@ -70,7 +85,7 @@ function setHandGoal(cand,maxT){
 function stepHand(dt){
  if(!hand||!hand.goal||!hand.cur)return false;
  if(ICF.sync()&&hand.lastCand)setHandGoal(hand.lastCand);
- const g=hand.goal,c=hand.cur,tr=c.tr;if(!tr)return false;
+ const g=hand.goal,c=hand.cur,tr=c.tr;hmPace(!!tr);if(!tr)return false;
  tr.t+=dt;const T=tr.T,t=Math.min(tr.t,T),l=tr.lam,sp=T*(1-l),ease=tr.moving?(x=>.5*hmE(x)+.5*hmEo(x)):hmE;
  const uw=ease(t/sp),uk=ease((t-l*T)/sp),ur=ease((t-.5*l*T)/sp);
  /* knuckles, and the hand's turn, on their way */
